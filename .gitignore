@@ -1,0 +1,41 @@
+# ===== Data (원본·가공 데이터는 공개 금지, 용량 큼) =====
+data/*
+!data/.gitkeep
+*.csv
+*.csv.gz
+*.gz
+*.parquet
+*.npz
+*.npy
+*.pkl
+*.feather
+*.zip
+
+# 결과 표(CSV)는 올려야 하므로 예외 처리
+!outputs/**/*.csv
+
+# ===== Models (기본은 제외, 최종 모델만 git add -f 로 추가) =====
+models/*
+!models/.gitkeep
+
+# ===== Personal notes / secrets =====
+.private-notes/
+.env
+.env.*
+*.key
+secrets*
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# ===== Editors / OS =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
