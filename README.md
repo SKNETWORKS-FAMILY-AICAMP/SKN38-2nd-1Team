@@ -61,5 +61,5 @@ pip install -r requirements.txt
 | --- | --- |
 | (TODO) | 데이터 전처리 |
 | (TODO) | 머신러닝 |
-| (TODO) | 부스팅 · 딥러닝 |
+| JIVVOOW | 부스팅 · 딥러닝 |
 | JJY_GO | Hello World |
