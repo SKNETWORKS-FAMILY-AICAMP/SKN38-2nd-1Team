@@ -1,0 +1,44 @@
+name: Discord 알림
+
+on:
+  push:
+  pull_request:
+    types: [opened, reopened, closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - name: Discord 로 보내기
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL_KEEPGO }}
+        run: |
+          [ -n "$WEBHOOK" ] || { echo "DISCORD_WEBHOOK_URL_KEEPGO 시크릿이 없어요"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            jq '{
+              content: (
+                "📌 **\(.repository.name)** \(.pusher.name) 님이 `\(.ref | sub("^refs/(heads|tags)/"; ""))` 에 "
+                + (if (.commits | length) == 0 then "올렸어요"
+                   else "커밋 \(.commits | length)개를 올렸어요\n"
+                     + ([.commits[-5:][] | "• `\(.id[0:7])` \(.message | split("\n")[0]) (\(.author.name))"] | join("\n"))
+                   end)
+                + "\n<\(.compare)>"
+              )[0:1900],
+              allowed_mentions: {parse: []}
+            }' "$GITHUB_EVENT_PATH" > msg.json
+          else
+            jq '.pull_request as $p | {
+              content: (
+                (if .action == "closed" and $p.merged then "✅ PR 병합"
+                 elif .action == "closed" then "🚫 PR 닫힘"
+                 elif .action == "opened" then "🔀 새 PR"
+                 else "🔁 PR 다시 열림" end)
+                + " #\($p.number) **\($p.title)** (\($p.user.login))\n`\($p.head.ref)` → `\($p.base.ref)`\n<\($p.html_url)>"
+              )[0:1900],
+              allowed_mentions: {parse: []}
+            }' "$GITHUB_EVENT_PATH" > msg.json
+          fi
+          curl -fsS -H "Content-Type: application/json" -d @msg.json "$WEBHOOK"
