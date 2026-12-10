@@ -64,6 +64,15 @@ def test_evening_reminder_follows_the_latest_model_probability(learner):
     assert after["push"] == dict(zip(("message", "level"), push_reminder(X.iloc[0], prob, threshold)))
 
 
+def test_diagnosis_preview_gets_the_same_alert_as_the_phone(learner):
+    """기준 아래라도 예방 알림이 가는 답: 진단 미리보기가 기준만 보면 '알림을 쉬어요'로 휴대폰과 어긋나요."""
+    row, example, threshold = learner()
+    answers = {"slots": [1, 2, 3, 4, 5], "counts": [2, 4, 4], "n_languages": 1, "accuracy_band": 2}
+    phone = phone_payload(row, example, threshold, {"id": "p", "step": 6, "answers": answers})
+    outcome = phone["diagnosis"]["outcome"]
+    assert outcome["prob"] < threshold and outcome["push"] == phone["push"] and phone["push"]["level"] == "prevent"
+
+
 def test_phone_names_each_24h_slot_by_the_day_it_starts(learner):
     """칸은 예측 시점(토 01:14 KST)에서 거꾸로 센 24시간. 끝난 날로 부르면 목요일 03:13 연습이 금요일 칸에 찍혀요."""
     row, example, threshold = learner()

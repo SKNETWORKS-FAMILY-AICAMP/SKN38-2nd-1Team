@@ -191,8 +191,10 @@ def test_c10_counts_are_recomputed_from_validation_predictions(app):
     assert (half["missed"] - now["missed"], now["false_alarm"] - half["false_alarm"]) == (358, 405)
     assert dict(tiles(app, 10))["기준 0.42 · 검증셋 8,969명"] == "TP 4,640 · FN 524 · FP 2,105 · TN 1,700"
     assert "놓친 이탈자 358명을 줄이고, 잘못 잡은 유지자 405명은 감수했어요." in text(app, 10)
-    assert "팀 백엔드에서 만드는 중" in text(app, 10)
-    assert "검증셋 6,745명(75.2%)에게 저녁 8시 알림이 가요" in text(app, 10) and 4640 + 2105 == 6745
+    levels = sc.alert_levels(0.42)  # components/reminder.py 의 push_reminder 를 검증셋 학습자마다 실행
+    assert levels == {"light": 5676, "coach": 1069, "prevent": 399, "none": 1825} and levels["light"] + levels["coach"] == 4640 + 2105
+    assert dict(tiles(app, 10))["알림 4단계"] == ("기준 0.42 이상 6,745명(75.2%) 중 학습 2일 이하 5,676명은 짧은 복습, 나머지 1,069명은 맞춤 코칭. "
+                                              "기준 아래여도 4일 이상 학습하고 24시간 넘게 쉰 399명은 예방 알림, 1,825명은 알림 없음")
 
 
 def test_c11_inference_table_and_counts_come_from_ui(app):

@@ -7,6 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 import core
 from components.home import VOCAB_LESSONS
+from components.reminder import push_reminder
 
 NOTE = "모델 예측끼리 비교한 값이에요. 실험으로 잰 효과가 아니에요."
 
@@ -68,15 +69,19 @@ def test_diagnosis_without_prob_shows_notice_and_no_cards():
     assert [t.value for t in at.title] == ["학습 코칭"]
 
 
-def test_notification_tone_follows_verdict():
+def test_evening_preview_is_the_phone_alert():
+    """코칭 페이지 저녁 알림 = 휴대폰 잠금 화면과 같은 push_reminder 문구와 단계."""
     diagnosis = real_diagnosis()
-    at = coach(diagnosis)
-    risky = next(h.value for h in at.get("html") if "dg-notif" in h.value)
-    assert diagnosis["prob"] >= at.session_state["threshold"] and "dg-notif risk" in risky
-    at.session_state["threshold"] = 0.99
-    at.run()
-    calm = next(h.value for h in at.get("html") if "dg-notif" in h.value)
-    assert "dg-notif risk" not in calm and ("잘하고 있어" in calm or "흐름 좋아" in calm)
+    X = core.features_from_answers(**diagnosis["answers"])[0].iloc[0]
+    at, levels = coach(diagnosis), []
+    for threshold in (at.session_state["threshold"], 0.99):
+        at.session_state["threshold"] = threshold
+        at.run()
+        message, level = push_reminder(X, diagnosis["prob"], threshold)
+        shown = next(h.value for h in at.get("html") if "dg-notif" in h.value)
+        assert f'data-level="{level}"' in shown and escape(message) in shown and ("dg-notif risk" in shown) == (level != "none")
+        levels.append(level)
+    assert levels[0] in ("light", "coach") and levels[1] in ("prevent", "none")
     at.segmented_control(key="_push_time").set_value("21:00").run()
     assert at.session_state["coach"]["push_time"] == "21:00"
 

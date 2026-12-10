@@ -91,15 +91,12 @@ const KGDiag = (() => {
         ${button("edit",`질문 ${p.step+1} 다시 보기`,`data-value="${p.step}"`)}
         ${paged ? button("warning-next",`다음 안내 · ${root.warningIndex+1}/${prompts.length}`) : ""}</div></div>`).join("");
     }
-    function coachPreview() {
-      const notify = outcome.prob >= outcome.threshold;
-      const band = progress.answers.accuracy_band;
-      const suggestion = band == null ? "짧은 레슨 하나만 같이 하자!" :
-        band < 2 ? "기초 영단어를 한 문제 더 풀어 볼까?" : "다음 영단어 문제도 같이 풀어 보자!";
+    function coachPreview() {  // 휴대폰 잠금 화면과 같은 알림 (components/reminder.py 의 단계)
+      const push = outcome.push, notify = !!push && push.level !== "none";
       const face = notify ? data.worried : data.happy;
       return `<aside class="coach-preview" aria-label="내 답으로 보는 코칭">${face ? `<img alt="" src="${escape(face)}">` : ""}<div>
         <h3>${notify ? `${escape(outcome.push_time)} 연습 알림` : "오늘은 알림을 쉬어요"}</h3>
-        <p>${notify ? suggestion : "유지 예상이에요. 코칭에서 다음 연습 계획을 살펴보세요."}</p></div></aside>`;
+        <p>${notify ? escape(push.message) : "유지 예상이에요. 코칭에서 다음 연습 계획을 살펴보세요."}</p></div></aside>`;
     }
     function panelButton(panel, label, attrs = "") {
       return button("review-panel", label, `data-panel="${panel}" ${attrs}`);

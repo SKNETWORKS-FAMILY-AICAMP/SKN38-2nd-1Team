@@ -13,6 +13,7 @@ import streamlit as st
 
 import core
 import ui
+from components.reminder import push_reminder
 
 ROOT = Path(__file__).resolve().parent.parent
 FACTS = ROOT / "assets" / "showcase" / "facts.json"
@@ -65,6 +66,13 @@ def inference_frame():
     kind = np.where(cases["결과"].str.startswith(("이탈 위험", "유지 예상")), "예측",
                     np.where(cases["결과"].str.startswith("보류"), "보류", "입력 오류"))
     return cases.assign(종류=kind)
+
+
+@st.cache_data
+def alert_levels(threshold):
+    """검증셋 학습자마다 components/reminder.py 의 push_reminder 로 매긴 알림 단계별 인원."""
+    val = core.load_val()[["user_id", "prob"]].merge(core.load_table(), on="user_id", validate="1:1")
+    return pd.Series([push_reminder(r, r["prob"], threshold)[1] for r in val.to_dict("records")]).value_counts().to_dict()
 
 
 def gain_frame(top=8):

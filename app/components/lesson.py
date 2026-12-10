@@ -5,6 +5,7 @@ import streamlit as st
 import core
 import ui
 from components.frame import FRAME_CSS, PHONE_ICONS_JS, PHONE_MOTION_JS, phone
+from components.reminder import push_reminder
 
 HERE = Path(__file__).parent
 KG_DIAG_JS = (HERE / "lesson.js").read_text(encoding="utf-8")
@@ -45,11 +46,13 @@ def lesson_payload(mode, user, progress, reference, threshold, push_time):
          "range": f"{start:%m/%d %H:%M} ~ {end:%m/%d %H:%M}"}
         for start, end in core.answer_slots(reference)
     ]
+    prob = None if X is None else float(core.predict(X)[0])
+    push = None if X is None else dict(zip(("message", "level"), push_reminder(X.iloc[0], prob, threshold)))
     return {
         "mode": mode, "user": user, "questions": DIAG_QUESTIONS, "terms": DIAG_TERMS, "periods": periods, "caps": core.answer_rules()["count_p99"],
         "bands": [f"{low:.0%} 미만", f"{low:.0%} 이상 {mid:.0%} 미만", f"{mid:.0%} 이상 {high:.0%} 미만", f"{high:.0%} 이상"],
         "progress": progress, "logo": ui.mascot_url("basic"), "happy": ui.mascot_url("happy"), "worried": ui.mascot_url("worried"),
-        "outcome": {"prob": None if X is None else float(core.predict(X)[0]), "threshold": threshold,
+        "outcome": {"prob": prob, "threshold": threshold, "push": push,
                     "prompts": [warning_prompt(code) for code in warnings],
                     "scenarios": core.what_if(answers)[:3] if X is not None else [], "push_time": push_time},
     }

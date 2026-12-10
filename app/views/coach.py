@@ -6,6 +6,7 @@ import core
 import ui
 from components.frame import CLOSE_SVG, FRAME_CSS, phone
 from components.home import VOCAB_LESSONS
+from components.reminder import push_reminder
 
 state = st.session_state
 diagnosis = state["diagnosis"]
@@ -108,6 +109,12 @@ PUSH_TIMES = ["19:00", "20:00", "21:00"]
 ICONS = {"today_plus_one": "exposure_plus_1", "today_plus_two": "exposure_plus_2", "accuracy_up": "target"}
 
 
+LEVEL_NOTE = {"light": "위험 학습자 중 학습한 날이 적은 사람에게 가는 짧은 복습 알림이에요.",
+              "coach": "위험 학습자 중 여러 날 학습한 사람에게 가는 맞춤 코칭 알림이에요.",
+              "prevent": "위험은 낮지만 꾸준히 하다 하루 넘게 쉰 사람에게 가는 예방 알림이에요.",
+              "none": "알림 없음 단계라 보내지 않고, 앱 안에서 이 격려 문구만 보여요."}
+
+
 def set_push():
     state["coach"] = {**state["coach"], "push_time": state["_push_time"]}
 
@@ -132,17 +139,9 @@ with side:
         st.info("이 답으로는 예측을 계산하지 못해서 코칭을 보여 드릴 수 없어요. 진단에서 답을 다시 확인해 주세요.")
         st.stop()
 
-    # 알림 미리보기(반말): 위험이면 따뜻하게 붙잡고, 유지면 가볍게 칭찬하거나 쉬게 한다
-    edges = core.answer_rules()["edges_seconds"]
-    recent = min(answers["slots"])
-    band = answers["accuracy_band"]
-    if risk:
-        first = "오늘도 들러 줘서 고마워." if recent == 0 else f"마지막 연습 뒤로 {edges[recent] // 3600}시간이 넘었어. 보고 싶었어!"
-        second = ("영단어 한 문제만 같이 풀어 볼래?" if band is None
-                  else f"'{review['prompt']}'의 뜻을 같이 복습할래?" if band < 2 else "다음 영단어 문제도 같이 풀어 볼래?")
-    else:
-        first = f"최근 {edges[1] // 3600}시간 안에도 왔구나, 잘하고 있어!" if recent == 0 else "요즘 흐름 좋아!"
-        second = "오늘은 푹 쉬고 내일 또 보자." if recent == 0 else "오늘은 가볍게 영단어 한 문제만 풀어 볼까?"
+    # 저녁 알림 미리보기: 휴대폰 잠금 화면과 같은 문구와 단계 (components/reminder.py)
+    message, level = push_reminder(core.features_from_answers(**answers)[0].iloc[0], prob, threshold)
+    alert = level != "none"
 
     cards = st.container(key="dg-cards")
     with cards, st.container(key="coach_now"):
@@ -151,10 +150,10 @@ with side:
         ui.gauge(prob, threshold)
     with cards, st.container(key="coach_push"):
         st.subheader("저녁 알림", anchor=False)
-        st.html(f'<div class="dg-notif{" risk" if risk else ""}"><img src="{ui.mascot_url("worried" if risk else "happy")}" alt="">'
+        st.html(f'<div class="dg-notif{" risk" if alert else ""}" data-level="{level}"><img src="{ui.mascot_url("worried" if alert else "happy")}" alt="">'
                 f'<div><p class="dg-notif-head"><b>킵고</b><span>{escape(push)} · 예시 시각</span></p>'
-                f"<p>{escape(first)} {escape(second)}</p></div></div>")
-        st.caption("위험 학습자에게 보낼 알림 예시예요." if risk else "유지 예상이라 오늘은 알림을 쉬어요.")
+                f"<p>{escape(message)}</p></div></div>")
+        st.caption(LEVEL_NOTE[level])
         state["_push_time"] = push
         st.segmented_control("알림 시각", PUSH_TIMES, required=True, key="_push_time", on_change=set_push)
 

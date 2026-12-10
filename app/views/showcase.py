@@ -14,6 +14,7 @@ import config
 import core
 from components import showcase_charts as sc
 from components.home import phone_column
+from components.reminder import LIGHT_MAX_DAYS, PREVENT_MIN_DAYS, PREVENT_MIN_HOURS
 
 FIGURES = sc.ROOT / "assets" / "showcase"
 PHASES = ("비즈니스 이해", "데이터 이해", "데이터 준비", "모델링", "평가", "배포")
@@ -50,7 +51,8 @@ def sections():
     split = nb["split"]
     ref = pd.Timestamp(fun["ref_utc"]).strftime("%Y-%m-%d %H:%M UTC")
     top_precision = max(rows.values(), key=lambda r: r["val_precision"])
-    flagged = now["caught"] + now["false_alarm"]  # 기준 이상이라 알림이 가는 학습자
+    flagged = now["caught"] + now["false_alarm"]  # 기준 이상 = 짧은 복습 + 맞춤 코칭
+    lv = sc.alert_levels(t)
     four = {c: st.column_config.NumberColumn(format="%.4f") for c in ("F1", "재현율", "정밀도", "ROC-AUC")}
     dummy = charts["model_comparison"]["baseline"]["rows"][0]
     definitions = f["features"]["definitions"]
@@ -153,10 +155,12 @@ def sections():
                     "caption": f"출처: 06_threshold_selection 셀 15 · 기준 0.5와 {t:g}의 혼동행렬 (검증셋)"},
          "facts": [(f"기준 {t:g} · 검증셋 {n(now['n'])}명",
                     f"TP {n(now['caught'])} · FN {n(now['missed'])} · FP {n(now['false_alarm'])} · TN {n(tn)}"),
-                   ("알림", f"기준 {t:g}면 검증셋 {n(flagged)}명({pct(flagged / now['n'], 1)})에게 저녁 8시 알림이 가요. "
-                            "그래서 세기를 학습 패턴과 위험도로 나눠요 (팀 백엔드에서 만드는 중)"),
+                   ("알림 4단계", f"기준 {t:g} 이상 {n(flagged)}명({pct(flagged / now['n'], 1)}) 중 학습 {LIGHT_MAX_DAYS}일 이하 "
+                                 f"{n(lv.get('light', 0))}명은 짧은 복습, 나머지 {n(lv.get('coach', 0))}명은 맞춤 코칭. "
+                                 f"기준 아래여도 {PREVENT_MIN_DAYS}일 이상 학습하고 {PREVENT_MIN_HOURS}시간 넘게 쉰 "
+                                 f"{n(lv.get('prevent', 0))}명은 예방 알림, {n(lv.get('none', 0))}명은 알림 없음"),
                    ("효과", "알림이 이탈을 줄이는지는 아직 실험 전")],
-         "basis": "models/val_predictions.csv (core.metrics_at) · 06_threshold_selection 셀 15 · components/reminder.py (알림 문구)"},
+         "basis": "models/val_predictions.csv (core.metrics_at) · 06_threshold_selection 셀 15 · components/reminder.py (push_reminder, 알림 4단계)"},
         {"phase": "배포", "title": "모델 추론 테스트",
          "take": (f"앱 추론 테스트 {len(cases)}건이 모두 통과했어요." if passed == len(cases)
                   else f"앱 추론 테스트 {len(cases)}건 중 {passed}건만 통과했어요.") + " 휴대폰에서 직접 답하면 같은 모델이 바로 예측해요.",
