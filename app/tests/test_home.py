@@ -1,15 +1,21 @@
 """무대 앱의 입력 경계, 학습 경로, 두 CCv2 진입점을 확인한다."""
 import json
+from datetime import timedelta
 import re
 import subprocess
 
 import pytest
+from streamlit.components.v2.bidi_component.main import _make_trigger_id
+from streamlit.proto.WidgetStates_pb2 import WidgetStates
+from streamlit.testing.v1 import AppTest
 
 import core
 import ui
 from components.frame import FRAME_CSS
-from components.home import HERE, HOME_JS, LEARNING_PATH, VOCAB_LESSONS, pick_learners, stage_phone_payload, streak
-from components.lesson import DIAG_QUESTIONS, DIAG_TERMS, KG_DIAG_JS, LESSON_JS, initial_progress, warning_prompt
+from components.home import HERE, HOME_JS, KST, LEARNING_PATH, VOCAB_LESSONS, phone_payload, pick_learners, stage_phone_payload, streak
+from components.lesson import (DIAG_QUESTIONS, DIAG_TERMS, KG_DIAG_JS, LEARNER_QUESTIONS, LESSON_JS, initial_progress,
+                               warning_prompt)
+from components.reminder import push_reminder
 
 
 @pytest.fixture(scope="module")
@@ -33,29 +39,54 @@ def test_learners_follow_rules_from_files():
 
 
 @pytest.mark.parametrize("label", ["위험 높음", "경계", "유지 예상"])
-def test_each_scene_signals_one_app_without_replacing_its_data(learner, label):
-    args = learner(label)
-    initial = stage_phone_payload(0, *args)
-    assert initial["view"] == "app" and initial["user"] == args[0].name
-    assert initial["diagnosis"]["progress"] == initial_progress()
-    for index in range(8):
-        data = stage_phone_payload(index, *args)
-        assert data == {**initial, "scene": index}
-        json.dumps(data, allow_nan=False)
+def test_payload_is_one_app_with_a_model_trace_and_a_reminder(learner, label):
+    row, example, threshold = learner(label)
+    data = phone_payload(row, example, threshold)
+    assert data["view"] == "app" and data["user"] == row.name and "scene" not in data and "alert" not in data
+    assert data["diagnosis"]["progress"] == initial_progress()
+    assert data["trace"] == {"prob": example["record_prob"], "threshold": threshold, "basis": "record"}
+    assert data["push"] == dict(zip(("message", "level"), push_reminder(row, example["record_prob"], threshold)))
+    assert stage_phone_payload(3, row, example, threshold) == data
+    json.dumps(data, allow_nan=False)
 
 
-def test_lock_uses_the_actual_record_threshold_and_evening_time(learner):
+def test_evening_reminder_follows_the_latest_model_probability(learner):
     row, example, threshold = learner()
-    phone = stage_phone_payload(6, row, example, threshold)
-    assert phone["push_time"] == "20:00"
-    assert phone["alert"] == f"마지막 연습 후 {round(row.hours_since_last)}시간이 지났어. 영단어 한 문제 같이 풀어 볼까?"
-    assert stage_phone_payload(6, *learner("유지 예상"))["alert"] is None
+    phone = phone_payload(row, example, threshold)
+    assert phone["push_time"] == "20:00" and phone["date"] == "3월 8일 금요일"
+    assert phone["push"] == {"message": "오늘은 가볍게 5분만 복습해 볼까요? 조금씩 학습 습관을 만들어 보세요.", "level": "light"}
+    assert phone_payload(*learner("유지 예상"))["push"]["level"] == "none"
+    answers = example["answers"]
+    after = phone_payload(row, example, threshold, {"id": "a", "step": 6, "answers": answers})
+    X = core.features_from_answers(**answers)[0]
+    prob = float(core.predict(X)[0])
+    assert after["trace"] == {"prob": prob, "threshold": threshold, "basis": "answers"}
+    assert after["push"] == dict(zip(("message", "level"), push_reminder(X.iloc[0], prob, threshold)))
 
 
-def test_only_the_lock_screen_alert_can_float_outside_its_frame():
-    css = (HERE / "home.css").read_text(encoding="utf-8")
-    assert re.search(r"\.dg-phone\.locked \.dg-phone-scr:has\(\.notification\)\s*\{\s*overflow: visible", css)
-    assert re.search(r"@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.notification\s*\{\s*animation:", css)
+def test_diagnosis_preview_gets_the_same_alert_as_the_phone(learner):
+    """기준 아래라도 예방 알림이 가는 답: 진단 미리보기가 기준만 보면 '알림을 쉬어요'로 휴대폰과 어긋나요."""
+    row, example, threshold = learner()
+    answers = {"slots": [1, 2, 3, 4, 5], "counts": [2, 4, 4], "n_languages": 1, "accuracy_band": 2}
+    phone = phone_payload(row, example, threshold, {"id": "p", "step": 6, "answers": answers})
+    outcome = phone["diagnosis"]["outcome"]
+    assert outcome["prob"] < threshold and outcome["push"] == phone["push"] and phone["push"]["level"] == "prevent"
+
+
+def test_phone_names_each_24h_slot_by_the_day_it_starts(learner):
+    """칸은 예측 시점(토 01:14 KST)에서 거꾸로 센 24시간. 끝난 날로 부르면 목요일 03:13 연습이 금요일 칸에 찍혀요."""
+    row, example, threshold = learner()
+    d = phone_payload(row, example, threshold)
+    reference = core.answer_rules()["reference"]
+    starts = [s.astimezone(KST) for s, _ in core.answer_slots(reference.astimezone(KST))]
+    days = "월화수목금토일"
+    assert d["date"] == f"{starts[0].month}월 {starts[0].day}일 {days[starts[0].weekday()]}요일"
+    assert [w["day"] for w in reversed(d["week"])] == [days[s.weekday()] for s in starts[:7]]
+    periods = d["diagnosis"]["periods"]
+    assert periods[0]["week"] == "오늘" and [p["day"] for p in periods] == [f"{s:%m/%d}" for s in starts]
+    last = (reference - timedelta(hours=float(row.hours_since_last))).astimezone(KST)
+    k = min(example["answers"]["slots"])
+    assert d["week"][-1 - k]["on"] and d["week"][-1 - k]["day"] == days[last.weekday()]
 
 
 @pytest.mark.parametrize(("slots", "expected"), [([0, 1, 2, 5], 3), ([1, 2], 2), ([2, 3], 0), ([], 0)])
@@ -127,9 +158,9 @@ def test_only_submitted_habit_fields_reach_the_model(monkeypatch, learner):
                                                  (5, "unobserved_accuracy_band")])
 def test_same_feature_term_in_question_warning_and_result(learner, index, warning):
     row, example, threshold = learner()
-    check = stage_phone_payload(2, row, example, threshold)["diagnosis"]
+    check = phone_payload(row, example, threshold)["diagnosis"]
     term = DIAG_TERMS[index]
-    assert term in DIAG_QUESTIONS[index] == check["questions"][index]
+    assert term in DIAG_QUESTIONS[index] and check["questions"] == LEARNER_QUESTIONS
     prompt = warning_prompt(warning)
     assert term in prompt["text"] and prompt["step"] == index
     assert check["terms"][index] == term and "data.terms.map" in KG_DIAG_JS
@@ -175,15 +206,13 @@ def test_registered_module_has_one_export_and_parses(tmp_path, name, combined):
     subprocess.run(["node", "--check", str(script)], check=True)
 
 
-def test_stage_actions_leave_key_navigation_to_nav_and_only_submit_the_habit_check():
+def test_app_submits_only_the_habit_check_and_offers_a_retry_after_four_seconds():
     app_js = (HERE / "home.js").read_text()
-    assert "keydown" not in app_js and 'role="tab"' not in app_js
     assert app_js.count('mount.emit(') == 1 and 'mount.emit("diagnosis",' in app_js
-    assert 'addEventListener("kg-dawn"' in app_js and 'removeEventListener("kg-dawn"' in app_js
-    assert 'if (app.scene === 7) kgDawn();' in app_js
-    assert 'data-act="submit"' in app_js and 'inert' in app_js
+    assert "RETRY_MS = 4000" in app_js and 'name === "retry"' in app_js and 'button("retry", "다시 시도"' in KG_DIAG_JS
+    assert "kgDawn" not in app_js and "scene" not in app_js
     assert 'setTriggerValue' not in KG_DIAG_JS
-    assert "prefers-reduced-motion" in (HERE / "home.css").read_text()
+    assert "prefers-reduced-motion" in (HERE / "home.css").read_text() and "phoneStill()" in app_js
     assert ui.feature_value("hours_since_last", 37.333056) == "37시간"
 
 
@@ -201,3 +230,51 @@ def test_total_count_warnings_name_the_total_across_all_three_periods():
     for code in ("sessions_out_of_range", "sessions_exceed_imputed_rows"):
         assert warning_prompt(code)["text"].startswith("전체 연습 횟수")
 
+
+# 한 장 페이지 오른쪽 휴대폰(phone_column). 페이지 파일 없이 이 함수만 띄워 확인한다
+def _phone_page():
+    from components.home import phone_column
+    phone_column()
+
+
+def _phone_app():
+    at = AppTest.from_function(_phone_page, default_timeout=30).run()
+    assert not at.exception
+    return at
+
+
+def _phone(at):
+    return json.loads(at.get_by_key("_showcase_phone").proto.json)
+
+
+def _submit(at, event):
+    state = WidgetStates()
+    state.widgets.add(id=_make_trigger_id(at.get_by_key("_showcase_phone").proto.id, "events"),
+                      json_trigger_value=json.dumps([{"event": "diagnosis", "value": event}]))
+    at._run(widget_state=state)
+    assert not at.exception
+    return _phone(at)["diagnosis"]
+
+
+def test_phone_column_mounts_the_high_risk_learner_once(learner):
+    row, example, _ = learner()
+    at = _phone_app()
+    data = _phone(at)
+    assert data["user"] == row.name and data["view"] == "app" and "scene" not in data
+    assert data["trace"]["basis"] == "record" and data["push"]["level"] == "light"
+    assert data["diagnosis"]["example_answers"] == json.loads(json.dumps(example["answers"]))
+    assert len([n for n in at.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
+
+
+def test_phone_column_takes_only_a_finished_habit_check(learner):
+    answers = learner()[1]["answers"]
+    X, _, _ = core.features_from_answers(**answers)
+    at = _phone_app()
+    done = _submit(at, {"id": "ok-1", "step": 6, "answers": answers})
+    assert done["id"] == "ok-1" and done["outcome"]["prob"] == float(core.predict(X)[0])
+    assert _phone(at)["trace"] == {"prob": done["outcome"]["prob"], "threshold": done["outcome"]["threshold"], "basis": "answers"}
+    for event in ({"id": "draft", "step": 4, "answers": {}}, {"id": "missing", "step": 6, "answers": {"counts": []}},
+                  {"id": "bad", "step": 6, "answers": {"slots": [-1], "counts": [1, 0, 0], "n_languages": 1, "accuracy_band": 1}}):
+        fresh = _phone_app()
+        assert _submit(fresh, event)["id"] is None
+        assert "showcase_diagnosis" not in fresh.session_state

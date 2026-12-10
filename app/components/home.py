@@ -1,4 +1,4 @@
-"""무대의 킵고 앱에 학습 경로와 학습자 기록, 제출된 습관 점검 결과를 공급한다."""
+"""한 장 페이지 오른쪽 킵고 앱. 학습 경로, 학습자 기록, 제출된 습관 점검 결과, 저녁 알림(reminder.push_reminder)을 공급해요."""
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -6,8 +6,9 @@ import streamlit as st
 
 import core
 import ui
-from components.frame import FRAME_CSS, PHONE_MOTION_JS, phone
-from components.lesson import KG_DIAG_JS, LESSON_CSS, initial_progress, lesson_payload
+from components.frame import FRAME_CSS, PHONE_ICONS_JS, PHONE_MOTION_JS, phone
+from components.lesson import KG_DIAG_JS, LEARNER_QUESTIONS, LESSON_CSS, initial_progress, lesson_payload
+from components.reminder import push_reminder
 
 HERE = Path(__file__).parent
 KST = ZoneInfo("Asia/Seoul")
@@ -50,11 +51,12 @@ LEARNING_PATH = (
 )
 DEMO_START = {"xp": 0, "done_nodes": [], "daily_goal": 1, "lesson_xp": 20}
 
-HOME_JS = PHONE_MOTION_JS + KG_DIAG_JS + (HERE / "home.js").read_text(encoding="utf-8")
+HOME_JS = PHONE_MOTION_JS + PHONE_ICONS_JS + KG_DIAG_JS + (HERE / "home.js").read_text(encoding="utf-8")
 home_phone = st.components.v2.component(
     "dongo_home",
-    # data-scene is present from the first paint so the stage size applies before home.js sets the scene (no load jump).
-    html='<div class="dg-home-device" data-scene="">' + phone('<div class="dg-home"></div>', "킵고 학습자 화면") + "</div>",
+    # 기기 아래 phone-rail = 모델 한 줄(확률 · 기준 · 판정)과 "8시 알림 보기". home.js 가 채워요
+    html='<div class="dg-home-device">' + phone('<div class="dg-home"></div>', "킵고 학습자 화면")
+    + '<div class="phone-rail" aria-live="polite"></div></div>',
     css=FRAME_CSS + "\n" + LESSON_CSS + "\n" + (HERE / "home.css").read_text(encoding="utf-8"),
     js=HOME_JS,
 )
@@ -93,8 +95,10 @@ def streak(slots):
     return n
 
 
-def stage_phone_payload(scene, row, example, threshold, diagnosis=None):
-    """앱 데이터는 장면 간 고정된다. 모델 입력은 제출된 학습 습관 답 여섯 개로만 만든다."""
+def phone_payload(row, example, threshold, diagnosis=None):
+    """앱 데이터. 모델 입력은 제출된 학습 습관 답 여섯 개로만 만들고, 답이 없으면 학습자 기록의 예측을 써요.
+    오늘 = 기준 시각에서 끝나는 24시간 칸. 칸 이름은 칸이 시작한 날(칸 대부분이 그날)이라, 휴대폰 날짜 · 요일 줄 ·
+    점검 달력이 같은 날을 가리켜요. 끝난 날로 부르면 하루씩 밀려요(목요일 연습이 금요일로 보임)."""
     answers = example["answers"]
     slots = set(answers["slots"])
     progress = initial_progress()
@@ -102,18 +106,57 @@ def stage_phone_payload(scene, row, example, threshold, diagnosis=None):
         fields = ("slots", "counts", "n_languages", "accuracy_band")
         progress = {"step": 6, "answers": {k: diagnosis["answers"][k] for k in fields}}
     reference = core.answer_rules()["reference"].astimezone(KST)
-    slots_start = [start.astimezone(KST) for start, _ in core.answer_slots(reference)]
+    starts = [start.astimezone(KST) for start, _ in core.answer_slots(reference)]
     weekdays = "월화수목금토일"
-    today = slots_start[0]
-    check = lesson_payload("input", row.name, progress, reference, threshold, REMINDER_TIME)
-    hours = round(row.hours_since_last)
+    today = starts[0]
+    check = {**lesson_payload("input", row.name, progress, reference, threshold, REMINDER_TIME), "questions": LEARNER_QUESTIONS}
+    check["periods"] = [{**p, "day": f"{s:%m/%d}", "week": "오늘" if k == 0 else weekdays[s.weekday()]}
+                        for k, (p, s) in enumerate(zip(check["periods"], starts))]  # 운영자 진단 페이지는 끝난 날 + 시간 범위 그대로
+    prob, basis, state = check["outcome"]["prob"], "answers", None
+    if prob is None:
+        prob, basis, state = example["record_prob"], "record", row
+    else:
+        state = core.features_from_answers(**progress["answers"])[0].iloc[0]
+    message, level = push_reminder(state, prob, threshold)
     return {
-        "scene": scene, "view": "app", "user": row.name, "time": "9:30", "push_time": REMINDER_TIME,
+        "view": "app", "user": row.name, "time": "9:30", "push_time": REMINDER_TIME,
         "date": f"{today.month}월 {today.day}일 {weekdays[today.weekday()]}요일",
         "mascots": {name: ui.mascot_url(name) for name in ("basic", "happy", "worried", "cheer", "sleepy")},
         "initial": {**DEMO_START, "streak": streak(slots), "today_practiced": 0 in slots},
-        "week": [{"day": weekdays[slots_start[k].weekday()], "on": k in slots} for k in reversed(range(WEEK))],
+        "week": [{"day": weekdays[starts[k].weekday()], "on": k in slots} for k in reversed(range(WEEK))],
         "course": "기초 영단어", "path": LEARNING_PATH, "lessons": VOCAB_LESSONS,
-        "alert": f"마지막 연습 후 {hours}시간이 지났어. 영단어 한 문제 같이 풀어 볼까?" if example["record_prob"] >= threshold else None,
+        "push": {"message": message, "level": level},
+        "trace": {"prob": prob, "threshold": threshold, "basis": basis},
         "diagnosis": {**check, "id": diagnosis["id"] if diagnosis else None, "example_answers": answers},
     }
+
+
+def stage_phone_payload(scene, *args):
+    """옛 발표 무대(views/stage.py, 메뉴에서 빠짐)가 부르던 이름. 장면 번호는 이제 쓰지 않아요."""
+    return phone_payload(*args)
+
+
+@st.fragment
+def phone_column():
+    """한 장 페이지 오른쪽 휴대폰. 위험 높음 학습자 기록으로 띄우고, 끝까지 답한 학습 습관 점검만 받아요.
+    fragment 라 점검 결과가 오면 휴대폰만 다시 그려요 (왼쪽 문서는 그대로)."""
+    uid = next(u for u, label in pick_learners().items() if label == "위험 높음")
+    example = core.answers_from_user(uid)
+    state = st.session_state
+
+    def on_phone_diagnosis():
+        submitted = state["_showcase_phone"].diagnosis
+        if not isinstance(submitted, dict) or submitted.get("step") != 6 or not submitted.get("id"):
+            return
+        answers = submitted.get("answers")
+        if not isinstance(answers, dict) or answers.keys() != example["answers"].keys():
+            return
+        try:
+            core.features_from_answers(**answers)
+        except (TypeError, ValueError):
+            return
+        state["showcase_diagnosis"] = submitted
+
+    row = core.load_table().set_index("user_id").loc[uid]
+    data = phone_payload(row, example, core.load_meta()["threshold"], state.get("showcase_diagnosis"))
+    home_phone(key="_showcase_phone", data=data, on_diagnosis_change=on_phone_diagnosis)

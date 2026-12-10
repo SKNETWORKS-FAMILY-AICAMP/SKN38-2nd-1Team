@@ -4,12 +4,13 @@ import streamlit as st
 
 import core
 import ui
-from components.frame import FRAME_CSS, PHONE_MOTION_JS, phone
+from components.frame import FRAME_CSS, PHONE_ICONS_JS, PHONE_MOTION_JS, phone
+from components.reminder import push_reminder
 
 HERE = Path(__file__).parent
 KG_DIAG_JS = (HERE / "lesson.js").read_text(encoding="utf-8")
 LESSON_CSS = (HERE / "lesson.css").read_text(encoding="utf-8")
-LESSON_JS = PHONE_MOTION_JS + KG_DIAG_JS + """
+LESSON_JS = PHONE_MOTION_JS + PHONE_ICONS_JS + KG_DIAG_JS + """
 export default function ({parentElement, data, setStateValue, setTriggerValue}) {
   return KGDiag.renderDiagnosis(parentElement.querySelector(".dg-lesson"), data, {
     progress: value => setStateValue("progress", value),
@@ -21,6 +22,9 @@ DIAG_TERMS = ("연습한 시간대", "최근 이틀 연습 횟수", "그 전 이
 DIAG_QUESTIONS = tuple(term + ending for term, ending in zip(
     DIAG_TERMS, ("를 모두 골라 주세요", "는 몇 회예요?", "는 몇 회예요?", "는 몇 회예요?", "는 몇 개예요?", "은 어느 정도였어요?"),
 ))
+# 학습자 앱(휴대폰 리듬 점검)에서 쓰는 같은 여섯 질문의 학습자 말투. 운영 진단 화면은 위 DIAG_QUESTIONS 를 그대로 써요
+LEARNER_QUESTIONS = ("지난 8일 중 연습한 날을 골라 주세요", "최근 이틀 동안 몇 번 연습했어요?", "그 전 이틀 동안은 몇 번 했어요?",
+                     "그보다 전에는 몇 번 했어요?", "요즘 연습하는 언어는 몇 개예요?", "문제를 얼마나 맞히는 편이에요?")
 lesson = st.components.v2.component(
     "dongo_lesson",
     html='<div class="dg-lesson-device">' + phone(
@@ -42,11 +46,13 @@ def lesson_payload(mode, user, progress, reference, threshold, push_time):
          "range": f"{start:%m/%d %H:%M} ~ {end:%m/%d %H:%M}"}
         for start, end in core.answer_slots(reference)
     ]
+    prob = None if X is None else float(core.predict(X)[0])
+    push = None if X is None else dict(zip(("message", "level"), push_reminder(X.iloc[0], prob, threshold)))
     return {
         "mode": mode, "user": user, "questions": DIAG_QUESTIONS, "terms": DIAG_TERMS, "periods": periods, "caps": core.answer_rules()["count_p99"],
         "bands": [f"{low:.0%} 미만", f"{low:.0%} 이상 {mid:.0%} 미만", f"{mid:.0%} 이상 {high:.0%} 미만", f"{high:.0%} 이상"],
         "progress": progress, "logo": ui.mascot_url("basic"), "happy": ui.mascot_url("happy"), "worried": ui.mascot_url("worried"),
-        "outcome": {"prob": None if X is None else float(core.predict(X)[0]), "threshold": threshold,
+        "outcome": {"prob": prob, "threshold": threshold, "push": push,
                     "prompts": [warning_prompt(code) for code in warnings],
                     "scenarios": core.what_if(answers)[:3] if X is not None else [], "push_time": push_time},
     }

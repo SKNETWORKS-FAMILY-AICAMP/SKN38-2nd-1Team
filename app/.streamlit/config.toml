@@ -44,7 +44,7 @@ orangeBackgroundColor = "#FFF1E5"
 blueColor = "#1F7FD6"
 blueTextColor = "#1B6FBD"           # 흰 5.18
 grayTextColor = "#5B6B5F"           # 흰 5.66 · 민트 5.15
-chartCategoricalColors = ["#1E9E48", "#1F7FD6", "#E0700F", "#9B5DE5", "#C8303F"]
+chartCategoricalColors = ["#1E9E48", "#1F7FD6", "#D2660C", "#8B4FD8", "#C8303F"]  # R17: 초록 · 파랑 · 주황 · 보라 · 빨강
 dataframeBorderColor = "#E3EADF"
 dataframeHeaderBackgroundColor = "#EEF7E8"
 # 표(canvas) 머리글 글자. 기본은 60% 투명이라 4.0:1, 이 색이면 민트 바탕에서 5.15:1
