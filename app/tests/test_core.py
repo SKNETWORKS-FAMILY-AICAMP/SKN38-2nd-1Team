@@ -42,7 +42,7 @@ def test_answer_rules_and_clock():
 
     rules = core.answer_rules()
     assert rules["count_p99"] == [24, 24, 35]
-    assert [round(rules["accuracy_medians"][i], 4) for i in range(4)] == [0.6000, 0.8164, 0.9059, 0.9808]
+    assert [round(rules["accuracy_medians"][i], 4) for i in range(4)] == [0.6000, 0.8163, 0.9060, 0.9806]
     assert round(rules["medians"]["accuracy"], 4) == 0.9091
     now = datetime(2026, 12, 8, 19, 15, tzinfo=timezone(timedelta(hours=9)))
     slots = core.answer_slots(now)

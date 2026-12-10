@@ -57,3 +57,9 @@ pip install pytest
 cd app
 python -m pytest -q tests/test_core.py
 ```
+
+## 실행 방법 (쇼케이스)
+
+1. 레포 맨 위 `data/user_table.csv` 를 준비해요 (팀 전처리 결과, 깃에는 올리지 않음).
+2. `python app/team_model.py` 로 팀 대표 모델(LightGBM Optuna, 기준 0.42)을 `models/` 에 만들어요.
+3. `streamlit run app/app.py` 로 실행해요. 첫 화면이 쇼케이스예요.

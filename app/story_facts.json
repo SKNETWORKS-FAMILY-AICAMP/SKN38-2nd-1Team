@@ -1,0 +1,202 @@
+{
+  "data": {
+    "raw_records": {
+      "value": 12854226,
+      "display": "12,854,226행",
+      "source": "facts-r15.json#/dataset/raw_rows · report/reports/듀오링고 데이터 확인 결과.md:29-33"
+    },
+    "learners": {
+      "value": 115222,
+      "display": "115,222명",
+      "source": "facts-r15.json#/dataset/distinct_learners · report/reports/듀오링고 데이터 확인 결과.md:29-33"
+    },
+    "cohort": {
+      "value": 59792,
+      "display": "59,792명",
+      "source": "facts-r15.json#/label/balance/learners · team/README.md:47 · report/v2/PLAN.md:18"
+    },
+    "active_window": {
+      "value": 96,
+      "display": "96시간",
+      "source": "facts-r15.json#/label/window_hours · team/README.md:45-47 · report/v2/PLAN.md:4-9"
+    },
+    "note": "Duolingo learning traces · CC BY-NC 4.0 · 한 행은 한 학습자가 단어 하나를 연습한 기록이에요.",
+    "source": "facts-r15.json#/dataset · team/README.md:44",
+    "removed_duplicates": {
+      "value": 81,
+      "display": "81행",
+      "source": "facts-r15.json#/preprocessing/1/removed_rows · prep/preprocess.py:30-32"
+    },
+    "pre_learners": {
+      "value": 88439,
+      "display": "88,439명",
+      "source": "facts-r15.json#/preprocessing/2/pre_learners · prep/preprocess.py:34-42"
+    },
+    "after_only": {
+      "value": 26783,
+      "display": "26,783명",
+      "source": "facts-r15.json#/preprocessing/2/post_only_learners · prep/preprocess.py:34-42"
+    },
+    "inactive_excluded": {
+      "value": 28647,
+      "display": "28,647명",
+      "source": "facts-r15.json#/preprocessing/3/excluded_learners · prep/preprocess.py:44-59 · report/v2/PLAN.md:15-19"
+    },
+    "clean_records": {
+      "value": 12854145,
+      "display": "12,854,145행",
+      "source": "facts-r15.json#/preprocessing/1/rows · report/logs/v2_facts_2026-12-08.txt:1-6"
+    }
+  },
+  "label": {
+    "window_days": {
+      "value": 4,
+      "display": "4일",
+      "source": "facts-r15.json#/label/window_hours · team/README.md:45-47 · report/v2/PLAN.md:4-9"
+    },
+    "reference": {
+      "value": 1362759297,
+      "display": "2013.03.09 01:14:57",
+      "source": "facts-r15.json#/label/reference_unix · team/README.md:45-47 · report/v2/PLAN.md:4-9"
+    },
+    "observation_start": {
+      "value": 1362076081,
+      "display": "2013.03.01 03:28:01",
+      "source": "facts-r15.json#/dataset/start_utc · report/reports/듀오링고 데이터 확인 결과.md:29-33"
+    },
+    "window_end": {
+      "value": 1363104897,
+      "display": "2013.03.13 01:14:57",
+      "source": "facts-r15-timeline.json#/window_end_unix"
+    },
+    "churn_share": {
+      "value": 57.6,
+      "display": "57.6%",
+      "source": "facts-r15.json#/label/balance/churn_share_percent_as_reported · team/README.md:47 · report/v2/PLAN.md:18"
+    },
+    "learners": [
+      {
+        "name": "학습자 A",
+        "before": {
+          "value": 1,
+          "display": "1회",
+          "source": "facts-r15-timeline.json#/learners/0/sessions_before_reference"
+        },
+        "after": {
+          "value": 0,
+          "display": "0회",
+          "source": "facts-r15-timeline.json#/learners/0/sessions_in_label_window"
+        },
+        "churn": {
+          "value": 1,
+          "display": "이탈",
+          "source": "facts-r15-timeline.json#/learners/0/label_from_raw"
+        },
+        "events": [
+          {
+            "value": -42.106,
+            "display": "기준 전 42.106시간",
+            "source": "facts-r15-timeline.json#/learners/0/session_hours_before/0"
+          }
+        ]
+      },
+      {
+        "name": "학습자 B",
+        "before": {
+          "value": 6,
+          "display": "6회",
+          "source": "facts-r15-timeline.json#/learners/1/sessions_before_reference"
+        },
+        "after": {
+          "value": 5,
+          "display": "5회",
+          "source": "facts-r15-timeline.json#/learners/1/sessions_in_label_window"
+        },
+        "churn": {
+          "value": 0,
+          "display": "유지",
+          "source": "facts-r15-timeline.json#/learners/1/label_from_raw"
+        },
+        "events": [
+          {
+            "value": -179.251,
+            "display": "기준 전 179.251시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_before/0"
+          },
+          {
+            "value": -179.191,
+            "display": "기준 전 179.191시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_before/1"
+          },
+          {
+            "value": -132.716,
+            "display": "기준 전 132.716시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_before/2"
+          },
+          {
+            "value": -90.804,
+            "display": "기준 전 90.804시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_before/3"
+          },
+          {
+            "value": -90.754,
+            "display": "기준 전 90.754시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_before/4"
+          },
+          {
+            "value": -90.705,
+            "display": "기준 전 90.705시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_before/5"
+          },
+          {
+            "value": 11.179,
+            "display": "기준 후 11.179시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_in_window/0"
+          },
+          {
+            "value": 11.239,
+            "display": "기준 후 11.239시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_in_window/1"
+          },
+          {
+            "value": 11.546,
+            "display": "기준 후 11.546시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_in_window/2"
+          },
+          {
+            "value": 11.592,
+            "display": "기준 후 11.592시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_in_window/3"
+          },
+          {
+            "value": 78.973,
+            "display": "기준 후 78.973시간",
+            "source": "facts-r15-timeline.json#/learners/1/session_hours_in_window/4"
+          }
+        ]
+      }
+    ],
+    "churn": {
+      "value": 34426,
+      "display": "34,426명",
+      "source": "facts-r15.json#/label/balance/churn · team/README.md:47"
+    },
+    "retained": {
+      "value": 25366,
+      "display": "25,366명",
+      "source": "facts-r15.json#/label/balance/retained · team/README.md:47"
+    }
+  },
+  "comparison": {
+    "team_split": {
+      "value": "70/15/15",
+      "display": "70/15/15",
+      "source": "facts-r15.json#/model_preparation/split/parts · team/README.md:68-74"
+    },
+    "team_validation": {
+      "value": 8969,
+      "display": "8,969명",
+      "source": "facts-r15.json#/model_preparation/split/parts/1/learners · team/notebooks/dl/01_data_preprocessing.ipynb#cell=7"
+    }
+  }
+}

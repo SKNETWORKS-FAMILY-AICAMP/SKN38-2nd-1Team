@@ -1,7 +1,7 @@
 # DL Figures
 
-DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다. 노트북 순서대로 정리했습니다.
-모든 그림은 **Val 데이터** 기준이며, Test는 사용하지 않았습니다.
+DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다. 
+모든 그림은 **Val 데이터** 기준입니다.
 
 ## 01. Data Preprocessing
 | 파일 | 내용 |
