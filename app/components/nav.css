@@ -1,0 +1,49 @@
+/* 위 띠(r13). 색 · 글꼴 · 높이는 문서 <html> 토큰(static/style.css)에서 상속, 대체값은 낮 값.
+   안쪽 폭 = 무대 묶음 폭(--kg-bundle-w)이고 가운데: 로고 왼끝 = 카드 왼끝, 오른쪽 버튼 끝 = 휴대폰 오른끝 */
+.kg-nav nav {
+  position: relative; box-sizing: border-box; width: var(--kg-bundle-w, 100%); max-width: 100%; height: var(--kg-nav-h, 92px); margin: 0 auto;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+  font: 700 var(--text-label, 18px)/1 var(--font-body, "SUIT", sans-serif); color: var(--ink-primary, #15201a); word-break: keep-all;
+}
+/* operator pages have no stage bundle: span the page content width like the content below */
+.kg-nav nav.ops { width: 100%; }
+.kg-nav nav::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--divider-strong, #c9c5b9);
+  box-shadow: 0 0 0 100vmax var(--divider-strong, #c9c5b9); clip-path: inset(0 -100vmax); }
+.kg-nav button { margin: 0; border: 0; font: inherit; cursor: pointer; }
+.kg-nav button:focus-visible { outline: 3px solid var(--accent-flame, #b34d00); outline-offset: 3px; }
+
+/* R16: 로고 · 이름은 강의실 뒤에서도 읽히게. 글꼴 1안(1920: 이름 둥근미소 700 68px, 자간 -0.02em · 로고 76px). 누르면 장면 0(0 키와 같음) */
+.kg-nav .brand { display: inline-flex; align-items: center; gap: clamp(10px, .8vw, 16px); justify-self: start; margin-left: -8px; padding: 4px 16px 4px 8px;
+  border-radius: 18px; background: none; color: var(--ink-primary, #15201a);
+  font: 700 clamp(44px, 3.54vw, 68px)/1 var(--font-display, "Dunggeunmiso", sans-serif); letter-spacing: var(--track-display, -0.02em); white-space: nowrap;
+  transition: background-color 160ms; }
+.kg-nav .brand:hover { background: var(--bg-surface, #fff); }
+.kg-nav .brand img { width: clamp(54px, 3.96vw, 76px); height: clamp(54px, 3.96vw, 76px); object-fit: contain; }
+
+/* 진행 점: 누르는 칸 44px, 보이는 점 14~18px, 지금 장면은 길게 */
+.kg-nav .dots { display: flex; align-items: center; gap: clamp(2px, .3vw, 6px); margin: 0; padding: 0; list-style: none; }
+.kg-nav .dot { --d: clamp(14px, 1vw, 18px); position: relative; width: 44px; height: 44px; padding: 0; border-radius: 999px; background: none;
+  transition: width 240ms var(--ease-dawn, ease-out); }
+.kg-nav .dot::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--d); height: var(--d); translate: -50% -50%;
+  border-radius: 999px; background: var(--dot-idle, #b9b5a9); transition: width 240ms var(--ease-dawn, ease-out), background-color 320ms var(--ease-dawn, ease-out); }
+/* 아직 안 간 점: 채움은 proto 색, 테두리 2px 는 지난 점 색이라 바탕 대비 3:1 이상(밤 4.69 · 낮 3.19) */
+.kg-nav .dot:not(.done):not([aria-current])::before { box-shadow: inset 0 0 0 2px var(--dot-done, #6b7d72); }
+.kg-nav .dot.done::before { background: var(--dot-done, #6b7d72); }
+.kg-nav .dot[aria-current="step"] { width: clamp(52px, 3.4vw, 64px); }
+.kg-nav .dot[aria-current="step"]::before { width: clamp(34px, 2.6vw, 48px); background: var(--dot-active, #0a7534); }
+
+.kg-nav .right { display: inline-flex; align-items: center; gap: 10px; justify-self: end; white-space: nowrap; }
+.kg-nav .tag { font-size: var(--text-menu, 28px); color: var(--ink-muted, #465a50); font-variant-numeric: tabular-nums; }
+/* 단계 점(D22): 장면 안 단계 n개 중 k+1개 채움. 빈 점 테두리는 진행 점과 같은 색(3:1 이상) */
+.kg-nav .pips { display: inline-flex; gap: clamp(5px, .4vw, 8px); margin-right: 6px; }
+.kg-nav .pips[hidden] { display: none; }
+.kg-nav .pips i { width: clamp(10px, .68vw, 13px); height: clamp(10px, .68vw, 13px); border-radius: 999px; box-shadow: inset 0 0 0 2px var(--dot-done, #6b7d72); }
+.kg-nav .pips i.on { background: var(--dot-active, #0a7534); box-shadow: none; }
+.kg-nav .rail { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: 12px;
+  background: var(--bg-surface, #fff); color: var(--ink-secondary, #2c3a32); box-shadow: inset 0 0 0 1px var(--divider-strong, #c9c5b9);
+  transition: background-color 180ms, color 180ms; }
+.kg-nav .rail:hover { background: var(--bg-surface-2, #f2f0ea); }
+.kg-nav .rail[aria-pressed="true"] { background: var(--ink-primary, #15201a); color: var(--ink-inverse, #fff); }
+.kg-nav .chip { padding: 6px 12px; border-radius: 999px; background: var(--accent-flame-soft, #fff1e5); color: var(--accent-flame-ink, #7a3200); }
+
+@media (prefers-reduced-motion: reduce) { .kg-nav :is(.brand, .dot, .dot::before, .rail) { transition: none; } }
