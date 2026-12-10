@@ -83,11 +83,11 @@ def test_every_section_has_the_same_lean_shape(app):
     assert sum(k.type == "expander" for n in range(1, 13) for k in kids(app, n)) == 1
 
 
-def test_pending_lines_are_exact_and_nothing_waits_to_be_filled(app):
+def test_selected_model_and_test_result_are_shown(app):
     pending = {n: re.findall(r'class="sc-pending">(.*?)</p>', " ".join(htmls(app, n))) for n in range(1, 13)}
-    assert pending[9] == ["아직 정해지지 않음: ML과 DL 최종 선택 · 테스트 점수 · SVM"]
-    assert pending[12] == ["아직 정해지지 않음: 최종 모델 · 테스트 점수"]
-    assert all(not v for n, v in pending.items() if n not in (9, 12))
+    assert not any(pending.values())
+    assert "Gradient Boosting" in text(app, 9)
+    assert "검증 F1은 0.7774예요. 팀이 한 번 평가한 테스트셋의 F1은 0.7780예요." in text(app, 12)
     page = " ".join(text(app, n) for n in range(1, 13))
     assert "채울 예정" not in page and "채울 예정" not in (ROOT / "views" / "showcase.py").read_text(encoding="utf-8")
 
@@ -149,12 +149,13 @@ def test_c5_bars_equal_chart_facts_gain_top_eight():
 def test_c7_sweep_matches_the_team_threshold_notebook(app, facts):
     curve = sc.threshold_frame().set_index("기준")
     assert len(curve) == 91 and curve.index[0] == 0.05 and curve.index[-1] == 0.95
-    assert round(curve.loc[0.42, "F1"], 4) == 0.7792 and (curve.loc[0.42, "FN"], curve.loc[0.42, "FP"]) == (524, 2105)
-    assert (curve.loc[0.5, "FN"], curve.loc[0.5, "FP"]) == (882, 1700)
+    assert round(curve.loc[0.38, "F1"], 4) == 0.7774 and (curve.loc[0.38, "FN"], curve.loc[0.38, "FP"]) == (413, 2308)
+    assert (curve.loc[0.5, "FN"], curve.loc[0.5, "FP"]) == (850, 1706)
     chosen, lo, hi = sc.best_band(sc.threshold_frame())
     nb = facts["notebook"]
-    assert (chosen, [lo, hi]) == (nb["best_threshold"]["value"], nb["band_0005"]["value"]) == (0.42, [0.34, 0.46])
-    assert "F1 0.7308 · ROC-AUC 0.5000. 앱 모델은 0.7792 · 0.7633" in text(app, 7) and "F1 최대 0.42" in text(app, 7)
+    assert (nb["best_threshold"]["value"], nb["band_0005"]["value"]) == (0.42, [0.34, 0.46])  # DL 후보 기록
+    assert (chosen, lo, hi) == (0.38, 0.34, 0.48) and chosen == core.load_meta()["threshold"]
+    assert "F1 0.7308 · ROC-AUC 0.5000. 앱 모델은 0.7774 · 0.7608" in text(app, 7) and "F1 최대 0.38" in text(app, 7)
 
 
 def test_c8_facts_come_from_notebook_cells(app):
@@ -180,37 +181,40 @@ def test_c9_table_equals_the_team_selection_rows(app):
     assert max(rows, key=lambda r: r["val_recall"])["model"] == "LightGBM Optuna"
     top = max(rows, key=lambda r: r["val_precision"])
     assert top["model"] != "LightGBM Optuna" and top["val_precision"] == 0.691
-    assert dict(tiles(app, 9))["성능"] == f"F1 0.7792 · 재현율 0.8985 · 정밀도 0.6879. 정밀도 1위는 {top['model']} (0.6910)"
-    best = core.load_meta()["experiments"][0]
-    assert (best["model"], best["threshold"], best["f1"], best["recall"]) == ("LightGBM Optuna", 0.42, 0.7792, 0.8985)
+    facts = dict(tiles(app, 9))
+    assert facts["성능"] == "F1 0.7774 · 재현율 0.9200 · 정밀도 0.6730"
+    assert facts["DL 대표"] == "LightGBM Optuna의 검증 F1은 0.7792, 재현율은 0.8985예요."
+    assert facts["선정 기준"] == core.load_meta()["selection"]["rule"]
+    best, = [r for r in core.load_meta()["experiments"] if r["chosen"]]
+    assert (best["model"], best["threshold"], best["f1"], best["recall"]) == ("Gradient Boosting", 0.38, 0.7774, 0.9200)
 
 
 def test_c10_counts_are_recomputed_from_validation_predictions(app):
-    now, half = core.metrics_at(0.42), core.metrics_at(0.5)
-    assert (now["caught"], now["missed"], now["false_alarm"], now["n"] - now["n_churn"] - now["false_alarm"]) == (4640, 524, 2105, 1700)
-    assert (half["missed"] - now["missed"], now["false_alarm"] - half["false_alarm"]) == (358, 405)
-    assert dict(tiles(app, 10))["기준 0.42 · 검증셋 8,969명"] == "TP 4,640 · FN 524 · FP 2,105 · TN 1,700"
-    assert "놓친 이탈자 358명을 줄이고, 잘못 잡은 유지자 405명은 감수했어요." in text(app, 10)
-    levels = sc.alert_levels(0.42)  # components/reminder.py 의 push_reminder 를 검증셋 학습자마다 실행
-    assert levels == {"light": 5676, "coach": 1069, "prevent": 399, "none": 1825} and levels["light"] + levels["coach"] == 4640 + 2105
-    assert dict(tiles(app, 10))["알림 4단계"] == ("기준 0.42 이상 6,745명(75.2%) 중 학습 2일 이하 5,676명은 짧은 복습, 나머지 1,069명은 맞춤 코칭. "
-                                              "기준 아래여도 4일 이상 학습하고 24시간 넘게 쉰 399명은 예방 알림, 1,825명은 알림 없음")
+    now, half = core.metrics_at(0.38), core.metrics_at(0.5)
+    assert (now["caught"], now["missed"], now["false_alarm"], now["n"] - now["n_churn"] - now["false_alarm"]) == (4751, 413, 2308, 1497)
+    assert (half["missed"] - now["missed"], now["false_alarm"] - half["false_alarm"]) == (437, 602)
+    assert dict(tiles(app, 10))["기준 0.38 · 검증셋 8,969명"] == "TP 4,751 · FN 413 · FP 2,308 · TN 1,497"
+    assert "놓친 이탈자 437명을 줄이고, 잘못 잡은 유지자 602명은 감수했어요." in text(app, 10)
+    levels = sc.alert_levels(0.38)
+    assert levels == {"light": 5809, "coach": 1250, "prevent": 326, "none": 1584} and levels["light"] + levels["coach"] == 4751 + 2308
+    assert dict(tiles(app, 10))["알림 4단계"] == ("기준 0.38 이상 7,059명(78.7%) 중 학습 2일 이하 5,809명은 짧은 복습, 나머지 1,250명은 맞춤 코칭. "
+                                              "기준 아래여도 4일 이상 학습하고 24시간 이상 쉰 326명은 예방 알림, 1,584명은 알림 없음")
 
 
 def test_c11_inference_table_and_counts_come_from_ui(app):
     cases = ui.inference_cases()
     table = next(k for k in kids(app, 11) if k.type == "dataframe").value
     assert table.values.tolist() == [[c["경우"], c["결과"], c["맞음 여부"]] for c in cases]
-    assert len(cases) == 12 and all(c["맞음 여부"] == "통과" for c in cases)
-    assert dict(tiles(app, 11))["결과"] == "예측 3 · 보류 7 · 입력 오류 2"
+    assert len(cases) == 17 and all(c["맞음 여부"] == "통과" for c in cases)
+    assert dict(tiles(app, 11))["결과"] == "예측 4 · 보류 7 · 입력 오류 6"
     check = core.load_meta()["answer_check"]
-    assert (round(check["median_abs_diff"] * 100, 2), check["flips"], check["n"]) == (7.65, 922, 8969)
-    assert dict(tiles(app, 11))["6문항 입력 오차"] == "확률 차이 중앙값 7.65%p, 검증셋 8,969명 중 922명 (10.3%) 판정 바뀜"
+    assert (round(check["median_abs_diff"] * 100, 2), check["flips"], check["n"]) == (6.06, 474, 8969)
+    assert dict(tiles(app, 11))["6문항 입력 오차"] == "확률 차이 중앙값 6.06%p, 검증셋 8,969명 중 474명 (5.3%) 판정 바뀜"
 
 
 def test_c12_next_steps_and_auc_range(app):
     facts12 = dict(tiles(app, 12))
-    assert facts12["다음 1"] == "6문항 입력으로 검증셋 8,969명 중 922명(10.3%) 판정이 바뀌어, 질문 다듬기"
+    assert facts12["다음 1"] == "6문항 입력으로 검증셋 8,969명 중 474명(5.3%) 판정이 바뀌어, 질문 다듬기"
     assert facts12["다음 2"] == "저녁 알림이 이탈을 줄이는지 A/B 실험으로 확인하기"
     assert facts12["다음 3"] == "부스팅 ROC-AUC가 0.7495~0.7633에 머물러, 정보가 더 많은 피처 찾기"
 

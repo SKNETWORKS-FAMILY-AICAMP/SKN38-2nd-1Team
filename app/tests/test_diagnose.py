@@ -102,6 +102,8 @@ def test_example_separates_record_and_answers(app):
     assert {m.label: m.value for m in app.metric} == {
         "실제 기록 기준": ui.pct(example["record_prob"]), "답 6개 기준": ui.pct(example["answers_prob"]),
     }
+    bar_caption, = [c.value for c in app.caption if "막대가 길수록" in c.value]
+    assert "여섯 답으로 계산한 예측" in bar_caption
     gauges = [node.proto.body for node in app.get("html") if 'class="dg-gauge"' in node.proto.body]
     assert len(gauges) == 2
     for gauge, score in zip(gauges, [example["record_prob"], example["answers_prob"]]):
@@ -111,16 +113,19 @@ def test_example_separates_record_and_answers(app):
     assert payload(app)["progress"]["step"] == 0 and app.session_state["diagnosis"] is None
 
 
-def test_contribution_bars_use_answers_and_signed_probability_changes(app):
+def test_contribution_bars_use_answer_shap_direction_and_relative_size(app):
     answers = {"slots": [0], "counts": [1, 0, 0], "n_languages": 1, "accuracy_band": 2}
     progress(app, answers)
     bars, = [node.proto.body for node in app.get("html") if '<ul class="dg-bars">' in node.proto.body]
     X, _, _ = core.features_from_answers(**answers)
-    for item in core.contributions(X):
-        feature = item["feature"]
-        assert ui.feature_value(feature, item["value"]) in bars
-        assert f'보통 {ui.feature_value(feature, item["median"])}' in bars
-        assert f'보통 값이면 {-item["delta"] * 100:+.1f}%p' in bars
+    items = core.explain(X)
+    rows = re.findall(r"<li .*?</li>", bars)
+    assert len(items) == len(rows) == 3
+    for item, row in zip(items, rows, strict=True):
+        assert item["label"] in row and ui.feature_value(item["feature"], item["value"]) in row
+        assert item["direction"] in row
+        assert f'width: {abs(item["shap"] / items[0]["shap"]):.0%}' in row
+    assert "%p" not in bars and "로그" not in bars
 
 
 def test_answer_comparison_caption_uses_optional_model_metadata(app, monkeypatch):

@@ -3,11 +3,12 @@ from bisect import bisect_right
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
-from numbers import Integral
+from numbers import Integral, Real
 
 import joblib
 import pandas as pd
 import streamlit as st
+from sklearn.model_selection import train_test_split
 
 import config
 
@@ -62,9 +63,21 @@ def user_features(user_id):
     return table.loc[[user_id], features()]
 
 
+def team_split(table):
+    """팀 공통 순서와 층화 비율로 학습·검증·테스트 행을 나눠요."""
+    ordered = table.sort_values("user_id").reset_index(drop=True)
+    train, rest = train_test_split(ordered, test_size=0.3, stratify=ordered["churn"], random_state=42)
+    val, test = train_test_split(rest, test_size=0.5, stratify=rest["churn"], random_state=42)
+    return train, val, test
+
+
 def _training_rows():
     table = load_table()
-    return table.loc[~table["user_id"].isin(load_val()["user_id"])]
+    if load_meta().get("temporary"):
+        # 임시 모델은 별도 테스트셋 없이 학습·검증으로만 나눠요.
+        return table.loc[~table["user_id"].isin(load_val()["user_id"])]
+    train, _, _ = team_split(table)
+    return train
 
 
 @st.cache_data
@@ -314,7 +327,7 @@ def what_if(answers):
 FEATURE_LABELS = {
     "n_sessions": "전체 연습 횟수", "n_rows": "학습 기록 행 수", "n_attempts": "문제 시도 횟수",
     "n_lexemes": "연습한 어휘 수", "n_active_days": "연습한 날 수", "hours_since_last": "마지막 연습 후 시간",
-    "session_gap_hours": "연습 사이 간격 중앙값",
+    "session_gap_hours": "연습 사이 간격 중앙값", "gap_missing": "연습 간격 빈 값",
     "obs_days": "첫 기록 후 일수", "span_days": "첫 기록과 마지막 기록 사이 일수",
     "sessions_per_active_day": "연습한 날의 평균 횟수", "sessions_last48h": "최근 48시간 연습 횟수",
     "sessions_prev48h": "그 전 48시간 연습 횟수", "accuracy": "정답률",
@@ -324,21 +337,31 @@ FEATURE_LABELS = {
 }
 
 
-def contributions(X, top=3):
-    """delta는 원래 확률에서 한 열을 학습셋 대표값으로 대체한 확률을 뺀 값이에요."""
+@st.cache_resource
+def _tree_explainer():
+    import shap
+
+    return shap.TreeExplainer(load_model().named_steps["model"])
+
+
+def explain(X, top=3):
+    """한 학습자의 예측에 크게 작용한 입력을 TreeSHAP 절댓값 순서로 돌려줘요."""
     if len(X) != 1 or not _integer(top) or top < 0:
         raise ValueError("한 사람의 입력과 0 이상의 정수 개수를 넣어 주세요.")
     columns = features()
-    original = X.loc[:, columns].iloc[0].to_dict()
-    medians = train_medians()
-    rows = [original, *[{**original, col: medians[col]} for col in columns]]
-    probabilities = predict(pd.DataFrame(rows, columns=columns))
-    changes = [
-        {"feature": col, "label": FEATURE_LABELS.get(col, col), "value": original[col],
-         "median": medians[col], "delta": float(probabilities[0] - probability)}
-        for col, probability in zip(columns, probabilities[1:])
+    raw = X.loc[:, columns]
+    matrix = load_model().named_steps["prep"].transform(raw)
+    values = _tree_explainer()(matrix).values[0]
+    impacts = dict(zip([*columns, "gap_missing"], values, strict=True))
+    # 간격 값과 간격의 결측 여부를 한 입력으로 설명해도 기여도의 합은 같아요.
+    impacts["session_gap_hours"] += impacts.pop("gap_missing")
+    original = raw.iloc[0].to_dict()
+    ranked = sorted(impacts, key=lambda col: abs(impacts[col]), reverse=True)
+    return [
+        {"feature": col, "label": FEATURE_LABELS[col], "value": original[col],
+         "shap": float(impacts[col]), "direction": "이탈 쪽" if impacts[col] > 0 else "유지 쪽"}
+        for col in ranked[:top]
     ]
-    return sorted(changes, key=lambda change: abs(change["delta"]), reverse=True)[:top]
 
 
 def features_from_input(days):
@@ -350,10 +373,13 @@ def features_from_input(days):
     직전 4일에 기록이 없으면 예측 대상이 아니라서 (None, []) 를 돌려준다.
     입력 방식이 바뀌면 이 함수만 고친다.
     """
+    message = f"하루 0~{config.INPUT_MAX}회 정수로 {config.INPUT_DAYS}일치를 넣어 주세요."
+    days = _answer_list(days, message)
     if len(days) != config.INPUT_DAYS or any(
-        not float(d).is_integer() or not 0 <= d <= config.INPUT_MAX for d in days
+        isinstance(d, bool) or not isinstance(d, Real)
+        or not 0 <= d <= config.INPUT_MAX or int(d) != d for d in days
     ):
-        raise ValueError(f"하루 0~{config.INPUT_MAX}회 정수로 {config.INPUT_DAYS}일치를 넣어 주세요.")
+        raise ValueError(message)
     days = [int(d) for d in days]
     if sum(days[:4]) == 0:
         return None, []

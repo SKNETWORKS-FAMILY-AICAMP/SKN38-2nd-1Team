@@ -26,8 +26,9 @@ def test_features_from_input():
 
 def test_features_from_input_edges():
     assert core.features_from_input([0] * config.INPUT_DAYS) == (None, [])
-    for bad in ([1, 1], [-1, 0, 0, 0], [-0.5, 1, 0, 0], [1.5, 0, 0, 0], [config.INPUT_MAX + 1, 0, 0, 0]):
-        with pytest.raises(ValueError):
+    for bad in ([1, 1], [-1, 0, 0, 0], [-0.5, 1, 0, 0], [1.5, 0, 0, 0], [config.INPUT_MAX + 1, 0, 0, 0],
+                [True, 0, 0, 0], [None, 0, 0, 0], [float("nan"), 0, 0, 0], ["두 번", 0, 0, 0]):
+        with pytest.raises(ValueError, match="정수"):
             core.features_from_input(bad)
 
 
@@ -42,8 +43,9 @@ def test_answer_rules_and_clock():
 
     rules = core.answer_rules()
     assert rules["count_p99"] == [24, 24, 35]
-    assert [round(rules["accuracy_medians"][i], 4) for i in range(4)] == [0.6000, 0.8163, 0.9060, 0.9806]
+    assert [round(rules["accuracy_medians"][i], 4) for i in range(4)] == [0.6062, 0.8166, 0.9059, 0.9810]
     assert round(rules["medians"]["accuracy"], 4) == 0.9091
+    assert rules["medians"]["session_gap_hours"] == 0.190556
     now = datetime(2026, 12, 8, 19, 15, tzinfo=timezone(timedelta(hours=9)))
     slots = core.answer_slots(now)
     assert len(slots) == 8 and slots[0][1] == now
@@ -157,7 +159,8 @@ def test_answer_boundaries_and_ambiguous_example_slots():
 @pytest.mark.parametrize("overrides", [
     {"slots": [0, 0]}, {"slots": [-1]}, {"slots": [8]},
     {"counts": [1, 0]}, {"counts": [1.5, 0, 0]}, {"counts": [True, 0, 0]},
-    {"counts": [-1, 0, 0]}, {"n_languages": 0}, {"accuracy_band": 4},
+    {"counts": [-1, 0, 0]}, {"counts": ["두 번", 0, 0]}, {"counts": [float("nan"), 0, 0]},
+    {"n_languages": 0}, {"n_languages": -1}, {"accuracy_band": 4},
 ])
 def test_malformed_six_answers(overrides):
     answers = {"slots": [0], "counts": [1, 0, 0], **overrides}
@@ -209,20 +212,30 @@ def test_what_if_is_recomputed_without_changing_answers():
     assert core.what_if({"slots": [0], "counts": [limit, 0, 0]}) == []
 
 
-def test_contributions_matches_single_column_predictions():
-    X = core.user_features(core.load_val()["user_id"].iloc[0])
+def test_explain_folds_gap_before_ranking_and_preserves_input(monkeypatch):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    X, _, _ = core.features_from_answers([0], [1, 0, 0])
     original = X.copy()
-    base = core.predict(X)[0]
-    medians = core.train_medians()
-    expected = {col: base - core.predict(X.assign(**{col: medians[col]}))[0] for col in X}
-    top = core.contributions(X)
-    assert [r["feature"] for r in top] == sorted(expected, key=lambda col: abs(expected[col]), reverse=True)[:3]
-    for row in top:
-        col = row["feature"]
-        assert row["value"] == X.iloc[0][col] and row["median"] == medians[col]
-        assert row["label"] == core.FEATURE_LABELS[col]
-        assert row["delta"] == pytest.approx(expected[col])
-    assert X.equals(original) and core.contributions(X, top=0) == []
+    values = np.zeros((1, len(X.columns) + 1))
+    values[0, X.columns.get_loc("session_gap_hours")] = 0.25
+    values[0, -1] = -1.0
+    values[0, X.columns.get_loc("n_active_days")] = 0.5
+    monkeypatch.setattr(core, "_tree_explainer", lambda: lambda matrix: SimpleNamespace(values=values))
+
+    gap, days = core.explain(X, top=2)
+    assert gap["feature"] == "session_gap_hours" and isnan(gap["value"])
+    assert gap["label"] == core.FEATURE_LABELS["session_gap_hours"]
+    assert (gap["shap"], gap["direction"]) == (-0.75, "유지 쪽")
+    assert days == {"feature": "n_active_days", "label": core.FEATURE_LABELS["n_active_days"],
+                    "value": 1, "shap": 0.5, "direction": "이탈 쪽"}
+    assert X.equals(original) and core.explain(X, top=0) == []
+    with pytest.raises(ValueError):
+        core.explain(X, top=-1)
+    with pytest.raises(ValueError):
+        core.explain(X.iloc[0:0])
 
 
 def test_missing_accuracy_band_holds_only_an_answered_score(monkeypatch):

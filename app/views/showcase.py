@@ -44,13 +44,18 @@ def sections():
     chosen, lo, hi = sc.best_band(curve)
     now, half = core.metrics_at(t), core.metrics_at(0.5)
     tn = now["n"] - now["n_churn"] - now["false_alarm"]
+    model_name = meta.get("model", {}).get("name") or type(core.load_model()[-1]).__name__
+    live = meta["metrics"]
+    val_f1 = 2 * now["caught"] / (2 * now["caught"] + now["missed"] + now["false_alarm"])
+    summary = f"검증 F1은 {val_f1:.4f}예요."
+    if "test" in meta:
+        summary += f" 팀이 한 번 평가한 테스트셋의 F1은 {meta['test']['f1']:.4f}예요."
     cases = sc.inference_frame()
     kinds = cases["종류"].value_counts()
     passed = int((cases["맞음 여부"] == "통과").sum())
     check = meta["answer_check"]
     split = nb["split"]
     ref = pd.Timestamp(fun["ref_utc"]).strftime("%Y-%m-%d %H:%M UTC")
-    top_precision = max(rows.values(), key=lambda r: r["val_precision"])
     flagged = now["caught"] + now["false_alarm"]  # 기준 이상 = 짧은 복습 + 맞춤 코칭
     lv = sc.alert_levels(t)
     four = {c: st.column_config.NumberColumn(format="%.4f") for c in ("F1", "재현율", "정밀도", "ROC-AUC")}
@@ -101,7 +106,7 @@ def sections():
         {"phase": "데이터 준비", "title": "피처 엔지니어링",
          "take": f"기록 행을 학습자 한 명의 변수 {len(meta['features'])}개로 묶었고, {gain[0]['label']}가 가장 크게 쓰였어요.",
          "figure": {"chart": sc.gain_chart(sc.gain_frame()), "alt": "변수 중요도(gain 비율) 위 8개 막대그래프",
-                    "caption": f"재계산: {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · models/churn_model.joblib"},
+                    "caption": f"재계산: DL 대표 {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · chart_facts.json"},
          "facts": [("만든 예 · 연습한 날 수", "예측 시점에서 거꾸로 센 24시간 칸 중 기록이 있는 칸 수 (달력 날짜 아님)"),
                    ("1위", f"{gain[0]['label']} {gain[0]['display_percent']}%"),
                    ("변환", f"LR · MLP만 log1p {nb['log1p_columns']}개 + 표준화, 학습셋 기준")],
@@ -120,9 +125,9 @@ def sections():
                     "caption": f"재계산: 검증셋 {n(now['n'])}명 · 기준 0.05~0.95를 0.01씩 · models/val_predictions.csv"},
          "facts": [("주 지표", "이탈 F1. 재현율도 함께 봐요: 놓친 이탈자는 알림을 못 받지만, 잘못 잡은 유지자는 알림을 한 번 더 받을 뿐이에요"),
                    ("기준선 · 모두 이탈", f"F1 {dummy['val_f1']:.4f} · ROC-AUC {dummy['val_roc_auc']:.4f}. "
-                                        f"앱 모델은 {best['val_f1']:.4f} · {best['val_roc_auc']:.4f}"),
+                                        f"앱 모델은 {val_f1:.4f} · {live['roc_auc']:.4f}"),
                    ("기준 고르기", f"0.05~0.95를 0.01씩, F1 최대 {chosen:g}")],
-         "basis": "docs/modeling_rules.md §2, §4 · lgbm_hyperparameter_tuning 셀 11 · 06_threshold_selection 셀 8, 13"},
+         "basis": "docs/modeling_rules.md §2, §4 · 12_final_model_ml 셀 9 · models/val_predictions.csv"},
         {"phase": "모델링", "title": "하이퍼파라미터 튜닝",
          "take": f"검증 손실이 {nb['mlp_es_epochs_run'] - nb['mlp_es_best_epoch']}번 연속 나아지지 않으면 멈추고, "
                  f"마지막으로 나아진 epoch {nb['mlp_es_best_epoch']}로 되돌렸어요.",
@@ -135,29 +140,26 @@ def sections():
                     + f", 나무 {nb['optuna_trees']}그루")],
          "basis": "03_mlp_regularization 셀 6, 8 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 6, 10"},
         {"phase": "평가", "title": "최종 모델 선정",
-         "take": f"세 후보 F1이 0.01 안이라, 재현율이 가장 높은 {best['model']}를 골랐어요.",
+         "take": f"앱은 {model_name}으로 이탈 위험을 예측해요.",
          "figure": {"table": pd.DataFrame([{"모델": r["model"], "기준": r["threshold"], "F1": r["val_f1"], "재현율": r["val_recall"],
                                             "정밀도": r["val_precision"], "ROC-AUC": r["val_roc_auc"], "놓친 이탈 FN": r["fn"]}
                                            for r in rows.values()]),
                     "config": {**four, "기준": st.column_config.NumberColumn(format="%.2f")},
                     "caption": "출처: 06_threshold_selection 셀 13 · DL·부스팅 파트 후보 (검증셋)"},
-         "facts": [("성능", f"F1 {best['val_f1']:.4f} · 재현율 {best['val_recall']:.4f} · 정밀도 {best['val_precision']:.4f}"
-                    + ("" if top_precision is best else f". 정밀도 1위는 {top_precision['model']} ({top_precision['val_precision']:.4f})")),
-                   ("해석", "LightGBM 두 후보는 gain으로 변수 중요도를 바로 봐요. MLP는 따로 계산해야 해요"),
-                   ("서비스", f"LightGBM은 빈 값 채우기만 하면 되고, MLP는 log1p · 표준화가 더 붙어요. "
-                             f"앱 모델은 나무 {charts['gain']['n_trees']}그루, 기준 {t:g}")],
-         "basis": "06_threshold_selection 셀 13 · 01_data_preprocessing 셀 16, 19 · team_model.py · 05_lightgbm_tuning 셀 10 · models/meta.json",
-         "pending": "ML과 DL 최종 선택 · 테스트 점수 · SVM"},
+         "facts": [("성능", f"F1 {val_f1:.4f} · 재현율 {live['recall']:.4f} · 정밀도 {live['precision']:.4f}"),
+                   ("DL 대표", f"{best['model']}의 검증 F1은 {best['val_f1']:.4f}, 재현율은 {best['val_recall']:.4f}예요."),
+                   ("선정 기준", meta.get("selection", {}).get("rule", "검증 F1과 재현율을 함께 봐요."))],
+         "basis": "06_threshold_selection 셀 13 · 01_final_model_selection 셀 5, 7 · models/meta.json"},
         {"phase": "배포", "title": "비즈니스 활용",
          "take": f"기준을 0.5에서 {t:g}로 낮춰 놓친 이탈자 {n(half['missed'] - now['missed'])}명을 줄이고, "
                  f"잘못 잡은 유지자 {n(now['false_alarm'] - half['false_alarm'])}명은 감수했어요.",
          "figure": {"image": "06_threshold_selection__c15__1.png",
-                    "caption": f"출처: 06_threshold_selection 셀 15 · 기준 0.5와 {t:g}의 혼동행렬 (검증셋)"},
+                    "caption": f"출처: 06_threshold_selection 셀 15 · DL 대표 {best['model']}의 기준 0.5와 {best['threshold']:g} 혼동행렬 (검증셋)"},
          "facts": [(f"기준 {t:g} · 검증셋 {n(now['n'])}명",
                     f"TP {n(now['caught'])} · FN {n(now['missed'])} · FP {n(now['false_alarm'])} · TN {n(tn)}"),
                    ("알림 4단계", f"기준 {t:g} 이상 {n(flagged)}명({pct(flagged / now['n'], 1)}) 중 학습 {LIGHT_MAX_DAYS}일 이하 "
                                  f"{n(lv.get('light', 0))}명은 짧은 복습, 나머지 {n(lv.get('coach', 0))}명은 맞춤 코칭. "
-                                 f"기준 아래여도 {PREVENT_MIN_DAYS}일 이상 학습하고 {PREVENT_MIN_HOURS}시간 넘게 쉰 "
+                                 f"기준 아래여도 {PREVENT_MIN_DAYS}일 이상 학습하고 {PREVENT_MIN_HOURS}시간 이상 쉰 "
                                  f"{n(lv.get('prevent', 0))}명은 예방 알림, {n(lv.get('none', 0))}명은 알림 없음"),
                    ("효과", "알림이 이탈을 줄이는지는 아직 실험 전")],
          "basis": "models/val_predictions.csv (core.metrics_at) · 06_threshold_selection 셀 15 · components/reminder.py (push_reminder, 알림 4단계)"},
@@ -172,13 +174,12 @@ def sections():
                    ("기준", f"이탈 확률 {t:g} 이상이면 위험")],
          "basis": "ui.inference_cases() · models/meta.json (answer_check)"},
         {"phase": "배포", "title": "결과 정리와 개선 방향",
-         "take": f"검증 F1 {best['val_f1']}까지 왔고, 테스트셋은 최종 모델이 정해진 뒤 한 번만 봐요.",
+         "take": summary,
          "facts": [("다음 1", f"6문항 입력으로 검증셋 {n(check['n'])}명 중 {n(check['flips'])}명({pct(check['flips'] / check['n'], 1)}) "
                               "판정이 바뀌어, 질문 다듬기"),
                    ("다음 2", "저녁 알림이 이탈을 줄이는지 A/B 실험으로 확인하기"),
                    ("다음 3", f"부스팅 ROC-AUC가 {nb['boosting_auc_min']}~{nb['boosting_auc_max']}에 머물러, 정보가 더 많은 피처 찾기")],
-         "basis": "models/meta.json (answer_check) · docs/modeling_rules.md §5 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 10, 12",
-         "pending": "최종 모델 · 테스트 점수"},
+         "basis": "models/meta.json (answer_check) · 01_final_model_selection 셀 10 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 10, 12"},
     ]
 
 

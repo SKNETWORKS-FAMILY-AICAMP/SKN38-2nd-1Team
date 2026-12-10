@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 import core
 import ui
-from components.stage import (BEATS, FOREST_LIMIT, HERE, LAST, NAV, PRESENTATION_CUT, SLOGAN, chart_payload, fact_text,
+from components.stage import (BEATS, FOREST_LIMIT, HERE, LAST, NAV, SLOGAN, chart_payload, fact_text,
                               forest_people,
                               load_story_facts, stage_data, story, story_uid, threshold_table)
 
@@ -43,8 +43,8 @@ def test_story_numbers_come_from_core(d):
     scenes = story(d)
     plus = next(w for w in d["example"]["what_if"] if w["id"] == "today_plus_one")
     assert set(scenes[0]) == {"id", "nav", "slogan"}
-    assert scenes[5]["hero"] == "42%"
-    assert scenes[6]["hero"] == f"{core.metrics_at(.42)['caught']:,}명" == "4,640명"  # 06#cell=15 TP
+    assert scenes[5]["hero"] == "38%"
+    assert scenes[6]["hero"] == f"{core.metrics_at(.38)['caught']:,}명" == "4,751명"
     assert scenes[7]["hero"] == ui.pct(plus["prob"] - plus["delta"])
     assert d["example"]["what_if"] == core.what_if(d["example"]["answers"])
 
@@ -54,7 +54,7 @@ def test_story_follows_data(d):
     new["threshold"] = 0.425
     new["initial_metrics"].update(recall=0.4321, caught=3210)
     old_s, new_s = story(d), story(new)
-    assert new_s[5]["hero"] == old_s[5]["hero"] == "42%"
+    assert new_s[5]["hero"] == old_s[5]["hero"] == "38%"
     assert ui.pct(new["threshold"]) in new_s[5]["q"] and new_s[5]["q"] != old_s[5]["q"]
     for v in ("3,210명", ui.pct(0.4321)):
         assert v in dumps(new_s[6]) and v not in dumps(old_s[6])
@@ -78,11 +78,11 @@ def test_stage_data_is_json_ready(d):
     assert d["example"]["what_if"] and [p["t"] for p in curve] == [i/100 for i in range(5, 96)]
     for point in curve:
         assert point == {"t": point["t"], **core.metrics_at(point["t"])}
-    assert d["initial_metrics"] == core.metrics_at(.42)
+    assert d["initial_metrics"] == core.metrics_at(.38)
 
 
-def test_presentation_cut_is_the_model_threshold():
-    assert PRESENTATION_CUT == core.load_meta()["threshold"] == 0.42
+def test_presentation_cut_is_the_model_threshold(d):
+    assert d["initial_cut"] == core.load_meta()["threshold"] == 0.38
 
 
 def test_no_em_dash_on_screen(d):
@@ -202,7 +202,7 @@ def test_one_learner_timeline_preserves_sessions_and_privacy():
         assert all(event["source"].startswith("facts-r15-timeline.json#/") for event in person["events"])
 
 
-def test_models_compare_same_holdout_and_leave_final_choice_open(d):
+def test_dl_history_and_final_model_use_the_same_holdout(d):
     payload = chart_payload(3)
     scenes = story(d, chart_facts=payload)
     comp = payload["model_comparison"]
@@ -216,14 +216,15 @@ def test_models_compare_same_holdout_and_leave_final_choice_open(d):
     assert scenes[3]["q"] == "DL·부스팅 파트 대표는 LightGBM Optuna예요"
     assert scenes[3]["hero"] == f"{chosen['val_f1']:.4f}" == "0.7792"
     assert scenes[3]["caption"] == "팀 검증 8,969명 · 모델별 F1 최대\nF1 0.01 안에서 재현율이 가장 높아요"
-    assert scenes[3]["policy"] == "ML 파트 대표와 비교해 최종 확정 · 테스트는 그 뒤 1회 평가"
+    assert scenes[3]["policy"] == "앱 탑재 모델 · ML · Gradient Boosting · 기준 0.38"
     meta = core.load_meta()
-    assert [(r["model"], r["threshold"], r["f1"]) for r in meta["experiments"]] == [
+    assert [(r["model"], r["threshold"], r["f1"]) for r in meta["experiments"] if r["family"] == "DL"] == [
         (r["model"], r["threshold"], r["val_f1"]) for r in sorted(rows, key=lambda r: -r["val_f1"])]
+    assert meta["selection"]["chosen"] == d["model"] == "ML · Gradient Boosting"
     assert next(r for r in comp["boosting"]["rows"] if r["id"] == "DL-17")["val_f1"] == 0.7683
-    assert scenes[5]["split_note"] == "팀 분할 70/15/15 · 검증 8,969명 · DL·부스팅 파트 대표 LightGBM Optuna · 기준 0.42 (검증 F1 최대)"
+    assert scenes[5]["split_note"] == "팀 분할 70/15/15 · 검증 8,969명 · ML · Gradient Boosting · 기준 0.38 (검증 F1 최대)"
     for i in (6, 7):
-        assert scenes[i]["source"].startswith("DL·부스팅 파트 대표 LightGBM Optuna · ")
+        assert scenes[i]["source"].startswith("ML · Gradient Boosting · ")
 
 
 def test_stage_sources_have_no_example_numbers():

@@ -138,21 +138,21 @@ with explanation:
                 band = answers["accuracy_band"]
                 st.write("정답률 · " + (accuracy_labels[band] if band is not None else "미응답"))
     if X is not None:
-        with details, st.popover("모델이 크게 본 입력"):
-            st.caption("입력 하나를 학습셋 대표값으로 바꿨을 때 예측 확률이 얼마나 달라지는지 보여 줘요.")
-            ui.contrib_bars(core.contributions(X))
-            ui.noncausal_note()
+        meta = core.load_meta()
+        if not meta.get("temporary"):
+            with details, st.popover("모델이 크게 본 입력"):
+                st.caption("여섯 답으로 계산한 예측에서 각 입력이 어느 쪽으로 작용했는지 보여 줘요. 막대가 길수록 영향이 커요.")
+                ui.contrib_bars(core.explain(X))
         with details, st.popover("입력과 대체값 보기"):
             filled = [f for f in core.features() if f not in answered]
-            meta = core.load_meta()
             st.write(f"{len(X.columns)}개 중 {len(answered)}개는 내 답이에요. 나머지 {len(filled)}개는 "
                      "학습셋에서 숫자는 중앙값, 문자는 가장 자주 나온 값으로 채워요.")
             st.markdown("**내 답** · " + ", ".join(core.FEATURE_LABELS.get(f, f) for f in answered))
             st.markdown("**학습셋에서 채운 값** · " + ", ".join(core.FEATURE_LABELS.get(f, f) for f in filled))
             if "session_gap_hours" in filled and X["session_gap_hours"].isna().iloc[0]:
-                gap_note = "연습이 한 번이면 간격은 빈칸이에요."
-                if meta.get("temporary"):
-                    gap_note += " 임시 모델은 예측할 때 이 빈칸을 학습셋 중앙값으로 채워요."
+                gap_note = "연습이 한 번이면 간격을 잴 수 없어 학습셋 중앙값으로 채워요."
+                if not meta.get("temporary"):
+                    gap_note += " 간격이 비어 있었다는 정보도 함께 입력해요."
                 st.caption(gap_note)
             check = meta.get("answer_check")
             if check:

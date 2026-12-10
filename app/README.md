@@ -1,65 +1,31 @@
-# Streamlit 앱
+# 킵고 Streamlit 앱
 
-이탈 위험 예측과 학습 습관 코칭 화면을 담는 폴더입니다. 지금은 데이터·모델 계산 부분(코어)만 있고, 화면 코드는 다음 브랜치들에서 채웁니다.
+킵고는 최근 연습 기록이나 여섯 문항의 답으로 다음 나흘 동안 학습을 쉴 위험을 예측해요. 팀 최종 모델은 Gradient Boosting `GB-R2-02`예요. 예측 확률이 검증셋에서 고른 기준 0.38 이상이면 이탈 위험으로 분류해요.
 
-## 폴더 구조
+## 실행
 
-```
-app/
-├── components/   # 화면 조각 (무대, 휴대폰, 메뉴)
-├── views/        # 페이지 (발표 무대, 대시보드, 진단, 코칭)
-├── static/
-│   ├── fonts/    # 글꼴
-│   └── img/      # 그림
-├── .streamlit/   # 테마 설정
-└── tests/        # 테스트
-```
-
-## 코어가 하는 일
-
-- `core.py`: 사용자 표와 모델을 읽어 이탈 확률을 계산합니다.
-  - 기준값(threshold)별 재현율·정밀도 (검증셋 기준)
-  - 최근 4일 하루별 학습 횟수, 또는 6문항 답을 모델 입력 한 줄로 바꾸기
-  - 답을 바꿨을 때 확률 변화, 확률에 크게 작용한 특성 3개
-- `config.py`: 데이터·모델 파일 경로와 입력 범위. 경로는 여기서만 고칩니다.
-- `dev_temp_model.py`: 개발용 임시 모델(로지스틱 회귀)을 만듭니다.
-- `answer_window.json`: 6문항 시간대 계산에 쓰는 관찰 시작·기준 시각입니다.
-
-## 파일 위치
-
-레포 루트에 아래처럼 둡니다. 데이터는 저장소에 올리지 않고, 모델은 팀 최종 모델만 `git add -f` 로 올립니다.
-
-```
-data/user_table.csv          # 전처리 결과 사용자 표
-models/churn_model.joblib    # predict_proba 가 있는 모델
-models/meta.json             # features(입력 열 이름), threshold 등
-models/val_predictions.csv   # 검증셋 user_id, churn, prob
-```
-
-## 임시 모델 만들기
-
-팀 최종 모델이 `models/` 에 들어오기 전까지 씁니다. `data/user_table.csv` 가 있어야 합니다.
+저장소 루트의 `data/user_table.csv`에 팀 전처리 결과를 두고 아래 명령을 실행해요.
 
 ```bash
-pip install -r requirements.txt   # 레포 루트의 팀 requirements
-cd app
-python dev_temp_model.py
+python -m pip install -r requirements.txt
+python app/team_model.py
+streamlit run app/app.py
 ```
 
-`models/` 에 위 세 파일이 생깁니다.
+`team_model.py`는 `models/churn_model.joblib`, `models/meta.json`, `models/val_predictions.csv`를 만들어요. 세 파일이 준비되어 있으면 마지막 명령으로 앱을 열 수 있어요. 첫 화면은 쇼케이스예요.
+
+## 예측과 코칭
+
+모델은 원본 특성 17개를 받아요. 연습 간격이 비어 있으면 학습셋 중앙값으로 채우고, 비어 있었다는 표시를 마지막 열에 붙여요. 내보낼 때 노트북 방식으로도 학습해 검증셋의 입력 행렬과 예측 확률이 같은지 확인해요. 학습 습관 진단에서는 TreeSHAP으로 내 예측에 가장 크게 작용한 입력과 이탈·유지 방향을 보여 줘요. 연습 간격 값과 빈 값 표시의 기여도는 합쳐서 보여 줘요.
+
+`meta.json`에는 검증 지표, 기준 선정 근거, 학습 곡선, SHAP 요약이 들어 있어요. 테스트 지표는 팀 최종 선정 노트북 셀 10의 1회 평가 결과예요.
 
 ## 테스트
 
-데이터와 모델 파일이 모두 있어야 합니다. pytest 는 따로 설치합니다.
+데이터와 모델 파일을 준비한 뒤 저장소 루트에서 실행해요.
 
 ```bash
-pip install pytest
+python -m pip install pytest
 cd app
-python -m pytest -q tests/test_core.py
+python -m pytest -q -p no:cacheprovider
 ```
-
-## 실행 방법 (쇼케이스)
-
-1. 레포 맨 위 `data/user_table.csv` 를 준비해요 (팀 전처리 결과, 깃에는 올리지 않음).
-2. `python app/team_model.py` 로 팀 대표 모델(LightGBM Optuna, 기준 0.42)을 `models/` 에 만들어요.
-3. `streamlit run app/app.py` 로 실행해요. 첫 화면이 쇼케이스예요.

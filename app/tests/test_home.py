@@ -222,7 +222,7 @@ def test_rehearsal_answers_reproduce_the_gauge_and_both_practice_scenarios(learn
     check = stage_phone_payload(7, row, example, threshold, {"id": "rehearsal", "answers": answers})["diagnosis"]
     outcomes = {s["id"]: s["prob"] for s in check["outcome"]["scenarios"]}
     assert [f"{p:.1%}" for p in (check["outcome"]["prob"], outcomes["today_plus_one"], outcomes["today_plus_two"])] == [
-        "74.2%", "50.1%", "48.5%",
+        "77.0%", "50.7%", "49.3%",
     ]
 
 

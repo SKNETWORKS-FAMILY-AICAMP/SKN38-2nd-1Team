@@ -4,7 +4,7 @@ import streamlit as st
 
 import core
 from components.home import home_phone, stage_phone_payload
-from components.stage import (BEATS, PRESENTATION_CUT, chart_payload, forest_people, set_scene, stage_data, stage_slides,
+from components.stage import (BEATS, chart_payload, forest_people, set_scene, stage_data, stage_slides,
                               story, story_uid, threshold_table)
 
 state = st.session_state
@@ -36,7 +36,7 @@ i = set_scene(state["scene"])
 visual_data = {}
 if i in (5, 6):
     validation = core.load_val()
-    visual_data = {"curve": threshold_table(validation), "initial_cut": PRESENTATION_CUT,
+    visual_data = {"curve": threshold_table(validation), "initial_cut": d["initial_cut"],
                    "threshold": d["threshold"], "threshold_reason": d["threshold_reason"],
                    "example": {"record_prob": example["record_prob"]}}
     if i == 6:

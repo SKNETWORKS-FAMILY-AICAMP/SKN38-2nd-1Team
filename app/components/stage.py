@@ -47,7 +47,6 @@ def _plain(value):
     return None if isinstance(value, float) and not math.isfinite(value) else value
 
 
-PRESENTATION_CUT = .42  # tests/test_stage.py ties this to models/meta.json
 FOREST_LIMIT = 169
 
 
@@ -99,12 +98,11 @@ def stage_data(uid, answers=None):
     meta = core.load_meta()
     record = core.answers_from_user(uid)
     answers = answers or record["answers"]
-    chosen = next((r for r in meta.get("experiments") or [] if r.get("chosen") is True), {})
+    chosen = next((r["model"] for r in meta.get("experiments", []) if r["chosen"]), "시연용 임시 모델")
     return _plain({
         "threshold": meta["threshold"], "threshold_reason": meta.get("threshold_reason"),
-        "model": f"{'DL·부스팅' if chosen.get('family') == 'DL' else chosen.get('family', '팀')} 파트 대표 {chosen['model']}"
-                 if chosen.get("model") else "시연용 임시 모델",
-        "initial_metrics": core.metrics_at(PRESENTATION_CUT),
+        "model": meta.get("selection", {}).get("chosen", chosen),
+        "initial_cut": meta["threshold"], "initial_metrics": core.metrics_at(meta["threshold"]),
         "example": {"uid": uid, "record_prob": record["record_prob"], "answers": answers,
                     "what_if": core.what_if(answers)},
     })
@@ -185,7 +183,7 @@ def story(d, facts=None, chart_facts=None):
         {"id": "models", "nav": NAV[3], "q": f"DL·부스팅 파트 대표는 {chosen['model']}예요" if chosen else "검증 F1로 모델을 비교했어요",
          "hero": f"{chosen['val_f1']:.4f}" if chosen else "",
          "tone": "keep", "caption": team_label,
-         "policy": "ML 파트 대표와 비교해 최종 확정 · 테스트는 그 뒤 1회 평가"},
+         "policy": f"앱 탑재 모델 · {d['model']} · 기준 {t:g}"},
         {"id": "features", "nav": NAV[4], "q": "연습한 날 수가 예측에 가장 많이 쓰였어요",
          "hero": f"{gain:.1f}%" if isinstance(gain, (int, float)) else "", "tone": "keep",
          "caption": "분할로 줄인 손실 중 이 변수가 차지한 비율이에요.",
@@ -193,7 +191,7 @@ def story(d, facts=None, chart_facts=None):
          "shap_source": f"팀 검증셋 · {shap_model} · SHAP 기여도(로그 오즈) · 앱 재계산",
          "agree": f"{'같은' if gain_model == shap_model else '다른'} 모델 · 다른 방법,\n{agree}"},
         {"id": "threshold", "nav": NAV[5], "q": f"이탈 확률 {cut}부터 경고를 보내요",
-         "hero": f"{PRESENTATION_CUT:.0%}", "tone": "flame", "caption": "",
+         "hero": f"{d['initial_cut']:.0%}", "tone": "flame", "caption": "",
          "split_note": (f"팀 분할 {fact_text(splits.get('team_split'))} · 검증 {m['n']:,}명 · {d['model']} · "
                         f"기준 {t:g} (검증 F1 최대)")},
         {"id": "notify", "nav": NAV[6], "q": "저녁 8시, 이탈 위험 학습자에게 알려요",

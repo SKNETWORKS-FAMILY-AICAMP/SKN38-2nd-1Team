@@ -226,17 +226,29 @@ def gauge(prob, threshold, before=None, compact=False):
 
 
 def contrib_bars(items):
-    """core.contributions 결과 → 가로 막대. 길이 = 그 입력 하나만 학습셋 보통 값으로 바꿨을 때 예측 변화(%p)."""
-    scale = max([0.1] + [abs(i["delta"]) for i in items])  # 10%p 보다 작은 차이는 막대도 짧게
+    """기여도 방향을 글로 쓰고, 가장 크게 작용한 입력을 기준으로 막대 길이를 맞춰요."""
+    scale = max((abs(item["shap"]) for item in items), default=0)
     rows = []
-    for d, i in enumerate(items):
-        way = "up" if i["delta"] > 0 else "down"  # up = 내 값이 보통 값보다 예측을 올림
+    for index, item in enumerate(items):
+        way = "up" if item["shap"] > 0 else "down"
+        width = abs(item["shap"]) / scale if scale else 0
+        value = feature_value(item["feature"], item["value"])
         rows.append(
-            f'<li class="dg-rise" style="--d: {d}"><p><b>{escape(FEATURES.get(i["feature"], (i["label"],))[0])} '
-            f'{escape(feature_value(i["feature"], i["value"]))}</b><span>보통 {escape(feature_value(i["feature"], i["median"]))}</span>'
-            f'<em class="{way}">보통 값이면 {-i["delta"] * 100:+.1f}%p</em></p>'
-            f'<span class="dg-bar" aria-hidden="true"><i class="{way}" style="width: {max(abs(i["delta"]) / scale, 0.02):.0%}"></i></span></li>')
+            f'<li class="dg-rise" style="--d: {index}"><p><b>{escape(item["label"])} {escape(value)}</b>'
+            f'<em class="{way}">{escape(item["direction"])}</em></p>'
+            f'<span class="dg-bar" aria-hidden="true"><i class="{way}" style="width: {width:.0%}"></i></span></li>')
     st.html(f'<ul class="dg-bars">{"".join(rows)}</ul>')
+
+
+def _inference_prediction(X, threshold):
+    try:
+        probability = float(core.predict(X)[0])
+        if not 0 <= probability <= 1:
+            raise ValueError("예측 확률이 0~100% 범위를 벗어났어요.")
+    except (ValueError, TypeError, IndexError, KeyError, RuntimeError) as error:
+        return None, None, f"모델 추론 오류 · {error}"
+    verdict = "이탈 위험" if probability >= threshold else "유지 예상"
+    return probability, verdict, f"{verdict} · {pct(probability)}"
 
 
 def inference_cases():
@@ -259,6 +271,10 @@ def inference_cases():
         ("언어 0개", [0], [1, 0, 0], 0, None, "형식 오류"),
         ("언어 6개", [0], [6, 0, 0], 6, None, "languages_out_of_range"),
         ("횟수에 소수 입력", [0], [1.5, 0, 0], 1, None, "형식 오류"),
+        ("횟수에 음수 입력", [0], [-1, 0, 0], 1, None, "형식 오류"),
+        ("언어 수에 음수 입력", [0], [1, 0, 0], -1, None, "형식 오류"),
+        ("횟수에 글자 입력", [0], ["두 번", 0, 0], 1, None, "형식 오류"),
+        ("횟수에 NaN 입력", [0], [float("nan"), 0, 0], 1, None, "형식 오류"),
     ]
     reasons = {
         "rare_count_0": "드문 횟수 안내 후 예측", "count_out_of_range_0": "기간별 관측 최댓값 초과",
@@ -280,18 +296,12 @@ def inference_cases():
                 result = "보류 · " + reasons.get(warnings[0], warnings[0])
                 passed = expected in warnings and expected != "rare_count_0"
             else:
-                try:
-                    probability = float(core.predict(X)[0])
-                    if not 0 <= probability <= 1:
-                        raise ValueError("예측 확률이 0~100% 범위를 벗어났어요.")
-                except (ValueError, TypeError, IndexError, RuntimeError) as error:
-                    result, passed = f"모델 추론 오류 · {error}", False
-                else:
-                    verdict = "이탈 위험" if probability >= threshold else "유지 예상"
-                    result = f"{verdict} · {pct(probability)}"
-                    if warnings:
-                        result += " · " + reasons.get(warnings[0], warnings[0])
-                    passed = expected == verdict or (expected == "rare_count_0" and expected in warnings)
+                _, verdict, result = _inference_prediction(X, threshold)
+                passed = expected == verdict or (
+                    verdict is not None and expected == "rare_count_0" and expected in warnings
+                )
+                if verdict is not None and warnings:
+                    result += " · " + reasons.get(warnings[0], warnings[0])
         slot_text = "모름" if slots is None else ",".join(map(str, slots))
         count_text = "/".join("?" if count is None else str(count) for count in counts)
         band_text = "건너뜀" if band is None else str(band + 1)
@@ -299,4 +309,13 @@ def inference_cases():
             "경우": name, "입력 요약": f"칸 {slot_text} · {count_text}회 · 언어 {languages if languages is not None else '모름'} · 구간 {band_text}",
             "결과": result, "기대 동작": reasons.get(expected, expected), "맞음 여부": "통과" if passed else "불일치",
         })
+    val = core.load_val().merge(core.load_table(), on=["user_id", "churn"], validate="1:1")
+    sample = val.loc[(val["n_sessions"] == 1) & val["session_gap_hours"].isna()].head(1)
+    if sample.empty:
+        result, passed = "검증셋에 해당하는 기록이 없어요.", False
+    else:
+        probability, _, result = _inference_prediction(sample[core.features()], threshold)
+        passed = probability is not None and abs(probability - sample["prob"].iat[0]) <= 1e-12
+    rows.append({"경우": "연습 간격이 빈 검증 기록", "입력 요약": "한 번만 연습해 간격을 잴 수 없어요.",
+                 "결과": result, "기대 동작": "저장된 검증 확률과 일치", "맞음 여부": "통과" if passed else "불일치"})
     return rows
