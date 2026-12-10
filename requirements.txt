@@ -10,4 +10,3 @@ xgboost==3.4.1
 optuna==5.1.0
 torch==2.15.0
 streamlit==1.67.0
-# 이후 사용 시 추가: shap
