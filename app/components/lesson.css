@@ -1,72 +1,96 @@
+/* 학습 습관 점검. 운영 진단 화면(.dg-lesson-device)과 학습자 앱 모달(.dg-home .dg-lesson)이 같은 토큰을 써요. */
 .dg-lesson-device { display: flex; justify-content: center; padding: 0 0 22px; }
-.dg-lesson-device[data-scene] { padding: 0; }
 .dg-lesson { display: flex; flex: 1; min-height: 0; flex-direction: column; background: var(--face); color: var(--ink); }
-.dg-lesson header { flex: none; padding: calc(15 * var(--ph)) calc(20 * var(--ph)) 0; }
-.progress-head { display: flex; justify-content: space-between; color: var(--muted); font-size: max(calc(13 * var(--fp)), calc(16 * var(--ph))); font-weight: 700; }
-.progress-head b { color: var(--ink); }
-.dg-lesson .track { display: flex; gap: calc(5 * var(--ph)); height: calc(6 * var(--ph)); margin: calc(12 * var(--ph)) 0 calc(22 * var(--ph)); }
+.dg-lesson > header:not(.modal-top) { flex: none; padding: var(--s3) var(--s5) 0; }
+.progress-head { display: flex; align-items: center; gap: var(--s1); color: var(--muted); font: 700 var(--t-foot)/1.3 var(--ui-font); }
+.progress-head > b { margin-left: auto; color: var(--ink); }
+.dg-lesson .track { display: flex; gap: var(--s1); height: calc(6 * var(--ph)); margin: var(--s3) 0 var(--s5); }
 .dg-lesson .track i { flex: 1; border-radius: 5px; background: var(--edge); }
-.dg-lesson .track i.filled { background: var(--keep); }
-.dg-lesson .body { flex: 1; min-height: 0; overflow-y: auto; padding: calc(5 * var(--ph)) calc(20 * var(--ph)) calc(4 * var(--ph)); }
-.dg-lesson h2 { font: 700 calc(32 * var(--ph))/1.2 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
-.dg-lesson h3 { font: 700 calc(20 * var(--ph))/1.25 var(--font-display); margin-top: calc(14 * var(--ph)); }
-.dg-lesson .hint { margin: calc(12 * var(--ph)) 0; color: var(--muted); font-size: max(calc(14 * var(--fp)), calc(17 * var(--ph))); line-height: 1.45; }
-.dg-lesson #range { font-size: max(calc(12 * var(--fp)), calc(14 * var(--ph))); overflow-wrap: anywhere; }
-.dg-lesson button:not(.dg-btn) { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(4 * var(--ph));
-  min-height: max(calc(44 * var(--fp)), calc(48 * var(--ph))); padding: calc(8 * var(--ph)) calc(13 * var(--ph));
-  border: 1.5px solid var(--edge); border-radius: calc(12 * var(--ph)); background: var(--card); color: var(--ink);
-  font: 700 max(calc(14 * var(--fp)), calc(17 * var(--ph)))/1.24 var(--font-body); text-align: left; cursor: pointer; touch-action: manipulation; }
+.dg-lesson .track i.filled { background: var(--brand-mark); }
+.dg-lesson .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s1) var(--s5) var(--s2); scrollbar-width: none; }
+.dg-lesson h2 { font: 700 var(--t-title2)/1.25 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.dg-lesson h3 { font: 800 var(--t-body)/1.3 var(--ui-font); }
+.dg-lesson .hint { color: var(--muted); font-size: var(--t-sub); line-height: 1.45; }
+.dg-lesson #range { font-size: var(--t-foot); overflow-wrap: anywhere; }
+.dg-lesson .body button:not(.dg-btn, .link) { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s1);
+  min-height: calc(52 * var(--ph)); padding: var(--s2) var(--s3); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: var(--radius-s);
+  background: var(--face); color: var(--ink); font: 700 var(--t-body)/1.25 var(--ui-font); text-align: left; cursor: pointer; touch-action: manipulation; }
+.dg-lesson .body button:not(.dg-btn, .link):active { transform: translateY(2px); border-bottom-width: 2px; margin-top: 2px; }
 .dg-lesson [aria-pressed]::after { content: ""; flex: none; width: .62em; height: .34em; border: solid currentColor;
   border-width: 0 0 2px 2px; transform: translateY(-.12em) rotate(-45deg); visibility: hidden; }
-.dg-lesson button[aria-pressed="true"] { color: var(--keep-ink); border-color: var(--keep); background: var(--keep); }
+.dg-lesson .body button[aria-pressed="true"] { color: var(--pick); border-color: var(--pick-mark); background: var(--pick-tint); }
 .dg-lesson [aria-pressed="true"]::after { visibility: visible; }
-.dg-lesson .calendar, .dg-lesson .choices { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: calc(8 * var(--ph)); margin-top: calc(18 * var(--ph)); }
-.dg-lesson .calendar button { flex-direction: column; justify-content: center; gap: 2px; min-height: max(calc(46 * var(--fp)), calc(69 * var(--ph))); padding: calc(6 * var(--ph)) 1px; }
+.dg-lesson .calendar, .dg-lesson .choices { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--s2); }
+.dg-lesson .calendar button { flex-direction: column; justify-content: center; gap: 2px; min-height: calc(64 * var(--ph)); padding: var(--s1) 1px; }
 .dg-lesson .calendar button::after { position: absolute; right: 8%; top: 12%; width: .44em; height: .25em; }
-.dg-lesson .calendar small { font-size: max(calc(12 * var(--fp)), calc(14 * var(--ph))); }
+.dg-lesson .calendar small { color: inherit; font-size: var(--t-foot); }
 .dg-lesson .body > button[data-action=none] { width: 100%; }
 .dg-lesson .choices { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .dg-lesson .choices.vertical { grid-template-columns: 1fr; }
-.dg-lesson .count { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); margin-top: calc(19 * var(--ph)); }
-.dg-lesson .count button { justify-content: center; width: max(calc(44 * var(--fp)), calc(48 * var(--ph))); font-size: calc(23 * var(--ph)); background: var(--raised); }
-.dg-lesson .count input { width: calc(84 * var(--ph)); min-height: 44px; border: 0; border-bottom: 2px solid var(--edge); background: transparent; color: var(--ink);
-  font: 800 calc(30 * var(--ph))/1.2 var(--font-body); text-align: center; }
+.dg-lesson .count { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); }
+.dg-lesson .body .count button { justify-content: center; width: calc(52 * var(--ph)); font-size: var(--t-title2); background: var(--card); }
+.dg-lesson .count label { display: flex; align-items: baseline; gap: var(--s1); font-size: var(--t-body); }
+.dg-lesson .count input { width: calc(84 * var(--ph)); min-height: calc(44 * var(--ph)); border: 0; border-bottom: 2px solid var(--edge); background: transparent; color: var(--ink);
+  font: 800 var(--t-title1)/1.2 var(--ui-font); text-align: center; }
 /* Equal halves unless the primary label needs more: then it keeps one line and the other button gives way. */
-.dg-lesson footer { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); gap: calc(8 * var(--ph)); padding: calc(8 * var(--ph)) var(--gutter) var(--safe); }
-.dg-lesson .number { font: 800 calc(49 * var(--ph))/1.15 var(--font-body); }
-.dg-lesson .verdict { display: inline-block; padding: 2px calc(9 * var(--ph)); border-radius: 9px; background: var(--accent-keep-soft, #dcefe2); color: var(--keep); font-weight: 800; }
-.dg-lesson .verdict.risk { color: var(--accent-risk-ink, #8c1122); background: var(--accent-risk-soft, #fadde1); }
-.dg-lesson .alert, .dg-lesson .coach-preview { margin-top: calc(8 * var(--ph)); padding: calc(10 * var(--ph)) var(--gutter); border-radius: var(--dg-card-radius); background: var(--card); }
-.dg-lesson .alert button { margin-top: calc(6 * var(--ph)); }
-
-.progress-head { align-items: center; gap: calc(5 * var(--ph)); }
-.progress-head > b { margin-left: auto; }
-.dg-lesson .model-source { margin: calc(9 * var(--ph)) 0; font-size: max(calc(13 * var(--fp)), calc(15 * var(--ph))); color: var(--muted); }
-.answer-summary { margin-bottom: calc(5 * var(--ph)); font-size: max(calc(13 * var(--fp)), calc(15 * var(--ph))); }
-.answer-summary summary { min-height: 44px; margin-block: -4px; align-content: center; cursor: pointer; font-weight: 700; }
-.answer-summary dl > div { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0; border-top: 1px solid var(--edge); }
-.answer-summary dd { font-weight: 700; }
+.dg-lesson footer { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); gap: var(--s2); padding: var(--s2) var(--gutter) var(--safe); }
+.dg-lesson .number { font: 800 calc(48 * var(--ph))/1.15 var(--ui-font); }
+.dg-lesson .verdict { display: inline-block; padding: 2px var(--s2); border-radius: 9px; background: var(--mint); color: var(--brand-deep); font-weight: 800; }
+.dg-lesson .verdict.risk { color: var(--risk); background: var(--risk-tint); }
+.dg-lesson .alert, .dg-lesson .coach-preview { padding: var(--s3) var(--gutter); border-radius: var(--radius); background: var(--card); }
+.dg-lesson .alert button { margin-top: var(--s2); }
+.dg-lesson .model-source { font-size: var(--t-foot); color: var(--muted); }
 
 /* 운영 진단은 결과와 코칭을 함께 보여 주고, 상세는 같은 화면 안에서 열어 본다. */
-.operator-result { display: flex; min-height: 100%; flex-direction: column; gap: calc(10 * var(--ph)); }
+.operator-result { display: flex; min-height: 100%; flex-direction: column; gap: var(--s3); }
 .operator-result .op-reading { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gutter); }
 .op-reading .number { letter-spacing: -.045em; }
 @media (prefers-reduced-motion: no-preference) {
   .op-reading .number { animation: op-score-in .3s ease-out; }
   @keyframes op-score-in { from { opacity: .72; } to { opacity: 1; } }
 }
-.operator-result .hint, .operator-result .model-source { margin: 0; }
-.operator-result .coach-preview { display: flex; align-items: center; gap: calc(10 * var(--ph));
-  margin: calc(6 * var(--ph)) 0 0; padding: var(--gutter); border: 1px solid var(--edge); }
-.coach-preview img { width: calc(54 * var(--ph)); height: calc(54 * var(--ph)); flex: none; object-fit: contain; }
-.operator-result .coach-preview h3 { margin: 0 0 calc(3 * var(--ph)); }
-.operator-result .coach-preview p, .operator-result dl { font-size: max(calc(14 * var(--fp)), calc(17 * var(--ph))); }
-.op-links, .op-scenarios { display: grid; gap: calc(6 * var(--ph)); }
-.op-links { margin-top: auto; padding-top: calc(8 * var(--ph)); }
+.operator-result .coach-preview { display: flex; align-items: center; gap: var(--s3); border: 2px solid var(--line); }
+.coach-preview img { width: calc(56 * var(--ph)); height: calc(56 * var(--ph)); flex: none; object-fit: contain; }
+.operator-result .coach-preview h3 { margin: 0 0 var(--s1); }
+.operator-result .coach-preview p, .operator-result dl { font-size: var(--t-sub); }
+.op-links, .op-scenarios { display: grid; gap: var(--s2); }
+.op-links { margin-top: auto; padding-top: var(--s2); }
 .op-links button::after { content: ""; width: .42em; height: .42em; flex: none; border: solid currentColor;
   border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
-.operator-result dl > div { display: flex; justify-content: space-between; gap: 6px; padding: calc(7 * var(--ph)) 0;
-  border-bottom: 1px solid var(--edge); }
+.operator-result dl > div { display: flex; justify-content: space-between; gap: 6px; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
 .operator-result dd { font-weight: 700; }
 .dg-lesson-device .dg-lesson footer [data-panel="overview"] { grid-column: 1 / -1; }
 
+/* 학습자 앱 안의 점검: 닫기 + 진도 막대 + 건너뛰기, 마스코트가 묻고, 버튼 하나 */
+.dg-home .dg-lesson .modal-top .skip { flex: none; min-height: calc(44 * var(--ph)); padding: 0 var(--s1); border: 0; background: none;
+  color: var(--brand-deep); font: 800 var(--t-sub)/1 var(--ui-font); cursor: pointer; }
+.dg-home .dg-lesson .body { padding-inline: var(--gutter); }
+/* 질문 아래 답 칸 묶음은 남는 높이의 가운데, 답 카드는 56pt */
+.dg-home .dg-lesson .body > :is(.calendar, .count, .choices):not(.count + .choices) { margin-top: auto; }
+.dg-home .dg-lesson .body > :last-child { margin-bottom: auto; }
+.dg-home .dg-lesson .choices button { min-height: calc(56 * var(--ph)); }
+.dg-home .dg-lesson footer { grid-template-columns: 1fr; gap: 0; border-top: 2px solid var(--line); padding-top: var(--s3); }
+.ask-head { display: flex; align-items: center; gap: var(--s3); }
+.ask-head img { flex: none; width: calc(72 * var(--ph)); height: calc(72 * var(--ph)); object-fit: contain; }
+.ask-head h2 { position: relative; flex: 1; padding: var(--s3) var(--s4); border: 2px solid var(--line); border-radius: var(--radius); font-size: var(--t-title3); }
+.ask-head h2::before { content: ""; position: absolute; left: calc(-9 * var(--ph)); top: 50%; width: calc(14 * var(--ph)); aspect-ratio: 1;
+  border: solid var(--line); border-width: 0 0 2px 2px; background: var(--face); transform: translateY(-50%) rotate(45deg); }
+.inline-error { padding: var(--s3); border-radius: var(--radius-s); background: var(--risk-tint); color: var(--risk); font: 700 var(--t-sub)/1.4 var(--ui-font); }
+.result { display: flex; flex-direction: column; gap: var(--s3); margin-block: auto; }
+.result .basis { align-self: flex-start; padding: var(--s1) var(--s3); border-radius: 999px; background: var(--card); color: var(--muted); font: 700 var(--t-foot)/1.3 var(--ui-font); }
+.result.risk h2 { color: var(--risk); } .result.keep h2 { color: var(--brand-deep); }
+.result .lead { font-size: var(--t-body); }
+.scale { display: grid; gap: var(--s1); }
+.segs { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.segs i { height: calc(12 * var(--ph)); border-radius: 3px; background: var(--off); }
+.result.keep .segs i.on { background: var(--brand-mark); } .result.risk .segs i.on { background: var(--risk-mark); }
+.segs .tick { position: absolute; top: calc(-5 * var(--ph)); bottom: calc(-5 * var(--ph)); width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
+.ends { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--t-foot); }
+.plan { display: grid; gap: var(--s2); padding: var(--s4); border: 2px solid var(--line); border-radius: var(--radius); }
+.plan p { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sub); }
+.plan .ic { font-size: calc(22 * var(--ph)); color: var(--brand-mark); }
+.result .soft { color: var(--muted); font-size: var(--t-sub); }
+.dg-lesson .link { align-self: flex-start; min-height: calc(44 * var(--ph)); padding: 0; border: 0; background: none; color: var(--brand-deep);
+  font: 800 var(--t-sub)/1.3 var(--ui-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.result.held { align-items: center; gap: var(--s4); text-align: center; }
+.held-face { width: calc(120 * var(--ph)); height: calc(120 * var(--ph)); object-fit: contain; }

@@ -1,171 +1,215 @@
 """한 장 페이지. 왼쪽은 분석 문서(12 섹션, CRISP-DM 순서), 오른쪽은 킵고 앱(스크롤해도 고정).
 
-섹션을 고칠 땐 sections() 의 해당 항목만 바꾸면 돼요.
-  title  제목 · take  한 줄 결론 · figure  그림 하나(없으면 생략) · facts  짧은 사실 최대 3개
-  later  아직 비어 있는 부분 이름 · pending  아직 정해지지 않은 것
-숫자는 models/meta.json · chart_facts.json · story_facts.json · models/val_predictions.csv 에서만 가져와요.
+섹션을 고칠 땐 sections() 의 해당 항목만 바꾸면 돼요. 모든 섹션이 같은 모양이에요.
+  phase  CRISP-DM 단계 · title  제목 · take  한 줄 결론(60자 안) · figure  그림 하나(캡션은 "출처:" 또는 "재계산:")
+  facts  사실 타일 최대 3개 · basis  근거(노트북 셀 · 스크립트) · note  회색 주의 한 줄 · pending  아직 정해지지 않은 것
+숫자는 components/showcase_charts.py 가 읽는 원본(facts.json · chart_facts.json · meta.json · 검증셋 예측)에서만 가져와요.
 """
-import json
 from html import escape
-from pathlib import Path
 
-import altair as alt
 import pandas as pd
 import streamlit as st
 
+import config
 import core
-from components.home import home_phone, stage_phone_payload
-from components.stage import fact_text, stage_data, story_uid
+from components import showcase_charts as sc
+from components.home import phone_column
 
-ROOT = Path(__file__).resolve().parent.parent
-FIGURES = ROOT / "assets" / "showcase"
-FILL_LATER = "팀 노트북 결과로 채울 예정이에요"
-PHONE_SCENE = 1  # 휴대폰 장면 번호. 0은 기울어진 첫 화면, 6은 잠금 화면, 7은 새벽 전환이라 보통 화면인 1을 써요
-state = st.session_state
+FIGURES = sc.ROOT / "assets" / "showcase"
+PHASES = ("비즈니스 이해", "데이터 이해", "데이터 준비", "모델링", "평가", "배포")
 
 
-@st.cache_data
-def _json(name):
-    return json.loads((ROOT / name).read_text(encoding="utf-8"))
+def n(value):
+    return f"{value:,}"
 
 
-def _nb(name, cell, caption):
-    """팀 노트북 그림. FIGURES 에 복사해 둔 PNG 를 쓰고 캡션에 노트북 이름과 셀 번호를 적어요."""
-    return {"image": FIGURES / name, "caption": f"{caption} · 팀 노트북 {name.split('__')[0]} 셀 {cell}"}
+def pct(rate, digits=2):
+    return f"{rate * 100:.{digits}f}%"
 
 
 def sections():
-    story, charts, meta = _json("story_facts.json"), _json("chart_facts.json"), core.load_meta()
-    data, label = story["data"], story["label"]
-    split, rows = charts["team_split"], {r["model"]: r for r in charts["selection"]["rows"]}
+    f, charts, meta = sc.facts(), sc.chart_facts(), core.load_meta()
+    fun, eda, nb = f["funnel"], f["eda"], {k: v["value"] for k, v in f["notebook"].items()}
+    t, labels, gain = meta["threshold"], core.FEATURE_LABELS, charts["gain"]["rows"]
+    days = (pd.Timestamp(fun["last_utc"]) - pd.Timestamp(fun["ref_utc"])).days  # 정답을 보는 기간(예측 시점 뒤)
+    hours = config.INPUT_DAYS * 24  # 대상: 예측 시점 직전 이 시간 안에 연습한 학습자
+    by_day = eda["by_active_days"]
+    rows = {r["model"]: r for r in charts["selection"]["rows"]}
     best = rows[charts["selection"]["chosen"]]
-    gain = charts["gain"]["rows"]
-    early, dummy = charts["model_comparison"]["mlp"]["rows"][0], charts["model_comparison"]["baseline"]["rows"][0]
-    half, now = charts["selection"]["confusion"]  # 기준 0.5 와 최종 기준의 혼동행렬
-    m = core.metrics_at(meta["threshold"])
-    tn = m["n"] - m["n_churn"] - m["false_alarm"]
-    t = meta["threshold"]
+    curve = sc.threshold_frame()
+    chosen, lo, hi = sc.best_band(curve)
+    now, half = core.metrics_at(t), core.metrics_at(0.5)
+    tn = now["n"] - now["n_churn"] - now["false_alarm"]
+    cases = sc.inference_frame()
+    kinds = cases["종류"].value_counts()
+    passed = int((cases["맞음 여부"] == "통과").sum())
+    check = meta["answer_check"]
+    split = nb["split"]
+    dummy = charts["model_comparison"]["baseline"]["rows"][0]
+    definitions = f["features"]["definitions"]
+    columns = pd.DataFrame([(k, labels[k], v) for k, v in definitions.items()]
+                           + [("gap_missing", f["features"]["gap_missing"]["label"], f["features"]["gap_missing"]["definition"])],
+                           columns=["열", "이름", "뜻"])
     return [
-        {"title": "비즈니스 문제와 CRISP-DM",
-         "take": "그만두기 전에 위험한 학습자를 찾아, 그날 저녁 먼저 말을 걸어요.",
-         "facts": [("데이터 (CC BY-NC 4.0)", "Duolingo 학습 기록"),
-                   ("이탈 기준", f"기준 시점 뒤 {fact_text(label['window_days'])} 동안 연습 없음"),
-                   ("경고 기준", f"이탈 확률 {t:g} 이상")]},
-        {"title": "데이터 이해",
-         "take": "한 행은 한 학습자가 단어 하나를 연습한 기록이고, 학습자마다 이탈 여부를 붙였어요.",
-         "figure": {"chart": "split", "rows": [("이탈", label["churn"]["value"]), ("유지", label["retained"]["value"])],
-                    "caption": "이탈과 유지 학습자 수"},
-         "facts": [("원본 기록", f"{fact_text(data['raw_records'])} · {fact_text(data['learners'])}"),
-                   ("분석 학습자", fact_text(data["cohort"])), ("이탈 비율", fact_text(label["churn_share"]))],
-         "later": "이탈과 유지 학습자의 변수별 차이"},
-        {"title": "EDA",
-         "take": "연습 기록은 0 근처에 몰려 있어서 log1p 로 펴서 봤어요.",
-         "figure": _nb("01_data_preprocessing__c16__1.png", 16, "log1p 변환 전후 분포 (학습셋)"),
-         "facts": [("그림 기준", f"학습셋 {split['train_n']:,}명")]},
-        {"title": "결측치·이상치 처리",
-         "take": "중복 기록을 지우고, 비어 있는 연습 간격은 gap_missing 표시 변수로 남겼어요.",
-         "facts": [("중복 기록 제거", fact_text(data["removed_duplicates"])),
-                   ("기준 시점 뒤 기록만 있는 학습자 제외", fact_text(data["after_only"])),
-                   (f"{fact_text(data['active_window'])} 안에 연습이 없는 학습자 제외", fact_text(data["inactive_excluded"]))],
-         "later": "이상치 처리"},
-        {"title": "피처 엔지니어링",
-         "take": f"{gain[0]['label']}가 이탈 예측에 가장 크게 쓰였어요.",
-         "figure": {"chart": "gain", "rows": [(r["label"], r["gain_percent"]) for r in gain[:8]],
-                    "caption": f"{charts['gain']['model']} · 학습셋 · 분할 손실 감소 비율(%) 위 8개"},
-         "facts": [(f"{i + 1}위", f"{r['label']} {r['display_percent']}%") for i, r in enumerate(gain[:3])]},
-        {"title": "누수 없는 분할",
-         "take": f"user_id 단위로 나눠 같은 학습자가 두 쪽에 들어가지 않아요. (층화, seed {split['seed']})",
-         "facts": [("학습", f"{split['train_n']:,}명"), ("검증", f"{split['val_n']:,}명"), ("시험", f"{split['test_n']:,}명")]},
-        {"title": "평가 지표 선정",
-         "take": "F1이 가장 높은 기준을 고르고, 비슷하면 재현율이 높은 모델을 골랐어요.",
-         "figure": _nb("06_threshold_selection__c10__1.png", 10, "임계값에 따른 F1 · 재현율 · 정밀도 (검증)"),
-         "facts": [("전원 이탈로 찍으면", f"F1 {dummy['val_f1']} · ROC-AUC {dummy['val_roc_auc']}"),
-                   ("모델마다", "F1이 가장 높은 기준에서 비교"), ("F1 차이 0.01 안이면", "재현율이 높은 쪽")]},
-        {"title": "하이퍼파라미터 튜닝",
-         "take": "검증 손실이 가장 낮았던 때의 가중치를 되살리고, 그 뒤 학습은 멈췄어요.",
-         "figure": _nb("03_mlp_regularization__c8__1.png", 8, "EarlyStopping 동작 (64-32)"),
-         "facts": [("MLP 64-32", f"{early['best_epoch']}번째 복원 · {early['epochs_run']}번째 중단"),
-                   ("LightGBM Optuna", f"나무 {charts['gain']['n_trees']}그루 · 잎 {charts['gain']['num_leaves']}개"),
-                   ("임계값 탐색", "5%부터 95%까지 1%p 간격")]},
-        {"title": "최종 모델 선정",
-         "take": f"{best['model']}를 임계값 {t:g}로 골랐어요. 최종 확정은 ML 파트와 비교한 뒤예요.",
-         "figure": {"chart": "table", "rows": [{"모델": r["model"], "임계값": r["threshold"], "검증 F1": r["val_f1"],
-                                               "재현율": r["val_recall"], "정밀도": r["val_precision"],
-                                               "ROC-AUC": r["val_roc_auc"]} for r in rows.values()]},
-         "facts": [("성능", f"F1 {best['val_f1']} · 재현율 {best['val_recall']} · 정밀도 {best['val_precision']} · AUC {best['val_roc_auc']}"),
-                   ("해석", f"{gain[0]['label']}가 가장 크게 쓰였어요 ({gain[0]['display_percent']}%)"),
-                   ("서비스 적용", f"이탈 확률 {t:g} 이상이면 저녁 8시 알림 대상")],
+        {"phase": "비즈니스 이해", "title": "비즈니스 문제와 CRISP-DM",
+         "take": f"다음 {days}일 안에 연습을 멈출 학습자를 미리 찾아, 그날 저녁 짧은 복습을 먼저 권해요.",
+         "chips": True,
+         "facts": [("예측 시점", pd.Timestamp(fun["ref_utc"]).strftime("%Y-%m-%d %H:%M UTC")),
+                   ("이탈 정의", f"예측 시점 뒤 {days}일 동안 기록 없음"),
+                   ("대상", f"직전 {hours}시간 안에 연습한 {n(fun['cohort_learners'])}명")],
+         "basis": "01_data_preprocessing 셀 4 · data_funnel.py · 전처리 계획 PLAN.md · 데이터 Duolingo 학습 기록 (CC BY-NC 4.0)"},
+        {"phase": "데이터 이해", "title": "데이터 이해",
+         "take": "정답률은 거의 같고, 얼마나 자주 · 최근에 연습했는지가 달라요.",
+         "figure": {"table": pd.DataFrame([(labels[r["feature"]] + (" (시간)" if r["feature"] == "hours_since_last" else ""),
+                                             f"{r['retained']:g}", f"{r['churned']:g}") for r in eda["medians"]],
+                                           columns=["변수", "유지", "이탈"]),
+                    "caption": f"재계산: 학습셋 {n(eda['train_n'])}명 중앙값 · eda_train.py"},
+         "facts": [("표 · 전체", f"{n(fun['table_shape'][0])}명 × {fun['table_shape'][1]}열"),
+                   ("타깃 churn · 전체", f"이탈 {n(fun['churn_1'])}명 · 유지 {n(fun['churn_0'])}명, 이탈률 {pct(fun['churn_rate'])}"),
+                   ("입력", f"변수 {len(definitions)}개 + 빈 값 표시 1개")],
+         "expander": ("변수 18개 뜻", columns, "REF = 예측 시점, age = REF - 기록 시각(초). 출처: 전처리 계획 PLAN.md 피처 표"),
+         "basis": "01_data_preprocessing 셀 4, 10 · data_funnel.py · eda_train.py · 전처리 계획 PLAN.md"},
+        {"phase": "데이터 이해", "title": "EDA",
+         "take": f"연습한 날이 하루뿐이면 {pct(by_day[0]['churn_rate'], 1)}가 떠났고, "
+                 f"{by_day[-1]['n_active_days']}일 모두 연습하면 {pct(by_day[-1]['churn_rate'], 1)}만 떠났어요.",
+         "figure": {"chart": sc.active_days_chart(by_day, eda["train_churn_rate"]), "alt": "연습한 날 수별 이탈률 막대그래프",
+                    "caption": f"재계산: 학습셋 {n(eda['train_n'])}명 · 연습한 날 수별 이탈률 · eda_train.py"},
+         "facts": [("빈 값 · 전체", f"session_gap_hours 한 열뿐. 연습이 한 번이라 간격이 없는 {n(fun['single_session_learners'])}명"),
+                   ("연습 한 번뿐 · 학습셋", f"{n(eda['single_session']['learners'])}명, 이탈률 {pct(eda['single_session']['churn_rate'])}"),
+                   ("치우침 · 학습셋", f"hist_seen_max 왜도 {nb['hist_seen_max_skew']}, 최댓값 {n(nb['hist_seen_max_max'])}")],
+         "basis": "01_data_preprocessing 셀 4, 13 · data_funnel.py · eda_train.py"},
+        {"phase": "데이터 준비", "title": "결측치·이상치 처리",
+         "take": f"지운 행은 완전히 같은 {fun['duplicate_rows_removed']}행뿐이에요. 큰 값은 남기고 LR · MLP에만 log1p를 썼어요.",
+         "figure": {"image": "01_data_preprocessing__c16__1.png", "caption": "출처: 01_data_preprocessing 셀 16 · 학습셋 · log1p 변환 전후 분포"},
+         "facts": [("지운 행", f"{fun['duplicate_rows_removed']}행 ({n(fun['raw_rows'])} → {n(fun['clean_rows'])}행)"),
+                   ("빈 값 처리", f"학습셋 중앙값 {nb['gap_fill_hours']}시간으로 채우고 gap_missing 표시"),
+                   (f"뺀 학습자 · 전체 {n(fun['raw_learners'])}명 중", f"{n(fun['excluded_learners'])}명: 예측 시점 뒤 기록만 있는 "
+                    f"{n(fun['post_only_learners'])}명 + 직전 {hours}시간 연습 없는 {n(fun['excluded_inactive_96h'])}명 "
+                    f"(그중 {pct(fun['excluded_not_back_share'])}는 뒤 {days}일에도 안 옴)")],
+         "basis": "data_funnel.py · 01_data_preprocessing 셀 10, 16 · team_model.py (서비스 모델은 중앙값 채우기만, log1p 없음)"},
+        {"phase": "데이터 준비", "title": "피처 엔지니어링",
+         "take": f"기록 행을 학습자 한 명의 변수 {len(meta['features'])}개로 묶었고, {gain[0]['label']}가 가장 크게 쓰였어요.",
+         "figure": {"chart": sc.gain_chart(sc.gain_frame()), "alt": "변수 중요도(gain 비율) 위 8개 막대그래프",
+                    "caption": f"재계산: {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · gain_check.py"},
+         "facts": [("묶음", " · ".join(f"{name} {count}" for name, count in f["features"]["groups"])),
+                   ("1위", f"{gain[0]['label']} {gain[0]['display_percent']}%"),
+                   ("변환", f"LR · MLP만 log1p {nb['log1p_columns']}개 + 표준화, 학습셋 기준")],
+         "basis": "전처리 계획 PLAN.md · models/meta.json · gain_check.py · 01_data_preprocessing 셀 16, 19"},
+        {"phase": "데이터 준비", "title": "누수 없는 분할",
+         "take": "한 학습자는 한 세트에만 있고, 채우기 · 변환 · 표준화 기준은 학습셋에서만 계산했어요.",
+         "facts": [("분할 · 학습자", f"학습 {n(split['train'][0])} · 검증 {n(split['val'][0])} · 테스트 {n(split['test'][0])}명, "
+                                f"층화로 세 곳 모두 이탈률 {pct(split['test'][1])}, seed {charts['team_split']['seed']}"),
+                   ("시간", f"변수는 예측 시점 전 {n(fun['pre_rows'])}행에서만, 정답은 그 뒤 {days}일 {n(fun['post_rows'])}행에서만"),
+                   ("테스트셋", "최종 모델이 정해진 뒤 한 번만")],
+         "note": "검증셋을 튜닝과 기준 선택에 같이 써서 검증 점수가 조금 높게 나왔을 수 있어요.",
+         "basis": "01_data_preprocessing 셀 7 · data_funnel.py · modeling_rules.md §5 · 06_threshold_selection 셀 14"},
+        {"phase": "모델링", "title": "평가 지표 선정",
+         "take": f"모두 이탈로 찍어도 F1이 {dummy['val_f1']}이라, 재현율 · 정밀도 · ROC-AUC를 같이 봤어요.",
+         "figure": {"chart": sc.threshold_chart(curve, chosen, (lo, hi)), "alt": "경고 기준에 따른 F1 · 재현율 · 정밀도 선그래프",
+                    "caption": f"재계산: 검증셋 {n(now['n'])}명 · 기준 0.05~0.95를 0.01씩 · models/val_predictions.csv"},
+         "facts": [("주 지표", "이탈 F1, 재현율 · 정밀도 · ROC-AUC 함께"),
+                   ("기준선 · 모두 이탈", f"F1 {dummy['val_f1']} · ROC-AUC {dummy['val_roc_auc']}"),
+                   ("기준 고르기", f"0.05~0.95를 0.01씩, F1 최대 {chosen:g}")],
+         "basis": "modeling_rules.md §2 · lgbm_hyperparameter_tuning 셀 11 · 06_threshold_selection 셀 8"},
+        {"phase": "모델링", "title": "하이퍼파라미터 튜닝",
+         "take": f"검증 손실이 {nb['mlp_es_epochs_run'] - nb['mlp_es_best_epoch']}번 연속 나아지지 않으면 멈추고, "
+                 f"마지막으로 나아진 epoch {nb['mlp_es_best_epoch']}로 되돌렸어요.",
+         "figure": {"image": "03_mlp_regularization__c8__1.png", "caption": "출처: 03_mlp_regularization 셀 8 · EarlyStopping 동작 (64-32)"},
+         "facts": [("조기 종료 · MLP 64-32", f"검증 손실 60 epoch 끝까지 {nb['mlp_60_val_loss']:.4f} → 조기 종료 {nb['mlp_es_val_loss']:.4f}, "
+                                          f"{nb['mlp_es_epochs_run']} epoch에서 멈춤"),
+                   ("부스팅 · XGBoost", f"학습-검증 F1 차이 {nb['xgb_default_gap']:.4f} → {nb['xgb_depth3_gap']:.4f} (깊이 3)"),
+                   ("Optuna", f"{nb['optuna_trials']}회, 검증 logloss {nb['leaves7_logloss']:.4f} → {nb['optuna_logloss']:.4f}, "
+                              f"나무 {nb['optuna_trees']}그루")],
+         "basis": "03_mlp_regularization 셀 6, 8 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 6, 10"},
+        {"phase": "평가", "title": "최종 모델 선정",
+         "take": f"세 후보 F1이 0.01 안이라, 재현율이 가장 높은 {best['model']}를 골랐어요.",
+         "figure": {"table": pd.DataFrame([{"모델": r["model"], "기준": r["threshold"], "F1": r["val_f1"], "재현율": r["val_recall"],
+                                            "정밀도": r["val_precision"], "ROC-AUC": r["val_roc_auc"], "놓친 이탈 FN": r["fn"]}
+                                           for r in rows.values()]),
+                    "caption": "출처: 06_threshold_selection 셀 13 · DL·부스팅 파트 후보 (검증셋)"},
+         "facts": [("성능", f"F1 {best['val_f1']} · 재현율 {best['val_recall']} · 정밀도 {best['val_precision']}"),
+                   ("해석", f"변수 중요도를 gain으로 확인, 1위 {gain[0]['label']}"),
+                   ("서비스", f"나무 {charts['gain']['n_trees']}그루, 모델 파일 하나, 기준 {t:g}")],
+         "basis": "06_threshold_selection 셀 13 · gain_check.py · 05_lightgbm_tuning 셀 10 · models/meta.json",
          "pending": "ML과 DL 최종 선택 · 테스트 점수 · SVM"},
-        {"title": "비즈니스 활용",
-         "take": "학습 패턴과 이탈 위험에 따라 푸시 알림 세기를 다르게 보내는 아이디어예요. 로직은 팀원이 백엔드에서 만들고 있어요.",
-         "figure": _nb("06_threshold_selection__c15__1.png", 15, f"기준 {half['threshold']}과 {now['threshold']}의 혼동행렬 (검증)"),
-         "facts": [(f"혼동행렬 (검증, 기준 {t:g})", f"TP {m['caught']:,} · FN {m['missed']:,} · FP {m['false_alarm']:,} · TN {tn:,}"),
-                   (f"기준 {half['threshold']}에서 {now['threshold']}로 낮추면",
-                    f"놓친 이탈 {half['fn']:,}명에서 {now['fn']:,}명으로, 불필요한 경고 {half['fp']:,}명에서 {now['fp']:,}명으로")]},
-        {"title": "모델 추론 테스트",
-         "take": "오른쪽 휴대폰에서 학습 습관 점검을 눌러 직접 답해 보면 이탈 위험이 바로 나와요.",
-         "facts": [("경고 기준", f"이탈 확률 {t:g} 이상")], "link": ("views/diagnose.py", "학습 습관 진단 열기")},
-        {"title": "결과 정리와 개선 방향",
-         "take": f"검증 F1은 {best['val_f1']}이고, 최종 모델과 테스트 점수는 아직 정해지지 않았어요.",
-         "facts": [("검증 F1 최고", f"{best['model']} {best['val_f1']} (기준 {t:g})")] + [("다음 할 일", s) for s in meta["next_steps"]]},
+        {"phase": "배포", "title": "비즈니스 활용",
+         "take": f"기준을 0.5에서 {t:g}로 낮춰 놓친 이탈자 {n(half['missed'] - now['missed'])}명을 줄이고, "
+                 f"잘못 잡은 유지자 {n(now['false_alarm'] - half['false_alarm'])}명은 감수했어요.",
+         "figure": {"image": "06_threshold_selection__c15__1.png", "width": 640,
+                    "caption": f"출처: 06_threshold_selection 셀 15 · 기준 0.5와 {t:g}의 혼동행렬 (검증셋)"},
+         "facts": [(f"기준 {t:g} · 검증셋 {n(now['n'])}명",
+                    f"TP {n(now['caught'])} · FN {n(now['missed'])} · FP {n(now['false_alarm'])} · TN {n(tn)}"),
+                   ("알림", "위험 학습자에게 저녁 8시 짧은 복습 알림. 세기는 학습 패턴과 위험도로 정해요 (팀 백엔드에서 만드는 중)"),
+                   ("효과", "알림이 이탈을 줄이는지는 아직 실험 전")],
+         "basis": "models/val_predictions.csv (core.metrics_at) · 06_threshold_selection 셀 15"},
+        {"phase": "배포", "title": "모델 추론 테스트",
+         "take": (f"앱 추론 테스트 {len(cases)}건이 모두 통과했어요." if passed == len(cases)
+                  else f"앱 추론 테스트 {len(cases)}건 중 {passed}건만 통과했어요.") + " 휴대폰에서 직접 답하면 같은 모델이 바로 예측해요.",
+         "figure": {"table": cases[["경우", "결과", "맞음 여부"]],
+                    "caption": f"재계산: 지금 모델로 다시 실행한 앱 추론 테스트 {len(cases)}건 · ui.inference_cases()"},
+         "facts": [("결과", " · ".join(f"{k} {int(kinds.get(k, 0))}" for k in ("예측", "보류", "입력 오류"))),
+                   ("6문항 입력 오차", f"확률 차이 중앙값 {check['median_abs_diff'] * 100:.2f}%p, 검증셋 {n(check['n'])}명 중 "
+                                     f"{n(check['flips'])}명 ({pct(check['flips'] / check['n'], 1)}) 판정 바뀜"),
+                   ("기준", f"이탈 확률 {t:g} 이상이면 위험")],
+         "basis": "ui.inference_cases() · models/meta.json (answer_check) · inference_record.py"},
+        {"phase": "배포", "title": "결과 정리와 개선 방향",
+         "take": f"검증 F1 {best['val_f1']}까지 왔고, 테스트셋은 최종 모델이 정해진 뒤 한 번만 봐요.",
+         "facts": [("다음 1", meta["next_steps"][0]), ("다음 2", meta["next_steps"][1]),
+                   ("다음 3", f"부스팅 ROC-AUC가 {nb['boosting_auc_min']}~{nb['boosting_auc_max']}에 머물러, 정보가 더 많은 피처 찾기")],
+         "basis": "models/meta.json (next_steps) · modeling_rules.md §5 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 10, 12",
+         "pending": "최종 모델 · 테스트 점수"},
     ]
+
+
+def chips(items):
+    """CRISP-DM 단계 줄. 단계마다 첫 섹션으로 가는 링크라 목차도 돼요."""
+    first = {}
+    for i, s in enumerate(items, 1):
+        first.setdefault(s["phase"], i)
+    links = "".join(f'<a href="#sec-{first[p]}">{escape(p)}</a>' for p in PHASES)
+    return f'<nav class="sc-chips" aria-label="CRISP-DM 단계">{links}</nav>'
 
 
 def draw(figure):
     if "image" in figure:
-        st.image(str(figure["image"]), caption=figure["caption"], width="stretch")
-    elif figure["chart"] == "table":
-        st.dataframe(pd.DataFrame(figure["rows"]), hide_index=True, width="stretch")
-    else:  # 가로 막대 하나. 값은 이미 위에서 뽑아 둔 숫자만 써요
-        df = pd.DataFrame(figure["rows"], columns=["이름", "값"])
-        bars = alt.Chart(df).mark_bar(color="#1E9E48", size=22, cornerRadiusEnd=4).encode(
-            y=alt.Y("이름:N", sort=None, title=None), x=alt.X("값:Q", title=None))
-        st.altair_chart(bars.properties(height=40 * len(df) + 36), width="stretch")
-        st.caption(figure["caption"])
+        st.image(str(FIGURES / figure["image"]), caption=figure["caption"], width=figure.get("width", "stretch"))
+        return
+    if "table" in figure:
+        st.dataframe(figure["table"], hide_index=True, width="stretch", height="content")
+    else:
+        st.altair_chart(figure["chart"], width="stretch", theme="streamlit", alt=figure["alt"])
+    st.html(f'<p class="sc-cap">{escape(figure["caption"])}</p>')
 
 
-def section(n, s):
-    with st.container(key=f"sc-sec-{n}"):
-        st.header(f"{n}. {s['title']}", anchor=f"sec-{n}")
+def section(i, s, items):
+    with st.container(key=f"sc-sec-{i}"):
+        st.html(f'<p class="sc-phase">{escape(s["phase"])}</p>')
+        st.header(f"{i}. {s['title']}", anchor=f"sec-{i}")
         st.html(f'<p class="sc-take">{escape(s["take"])}</p>')
+        if s.get("chips"):
+            st.html(chips(items))
         if "figure" in s:
             draw(s["figure"])
-        if s.get("facts"):
-            items = "".join(f"<li><span>{escape(k)}</span><b>{escape(v)}</b></li>" for k, v in s["facts"])
-            st.html(f'<ul class="sc-facts">{items}</ul>')
+        # SUIT 의 → 는 > 처럼 보여서(비교 기호로 읽힘) 화살표만 시스템 글꼴로 그려요
+        arrow = lambda v: escape(v).replace("→", '<span class="sc-arrow">→</span>')
+        tiles = "".join(f"<li><span>{escape(k)}</span><b>{arrow(v)}</b></li>" for k, v in s["facts"])
+        st.html(f'<ul class="sc-facts">{tiles}</ul>')
+        if "expander" in s:
+            label, table, note = s["expander"]
+            with st.expander(label):
+                st.dataframe(table, hide_index=True, width="stretch")
+                st.html(f'<p class="sc-cap">{escape(note)}</p>')
+        lines = [f'<p class="sc-note">{escape(s["note"])}</p>'] if s.get("note") else []
+        lines.append(f'<p class="sc-basis">근거 · {escape(s["basis"])}</p>')
         if s.get("pending"):
-            st.html(f'<p class="sc-note">아직 정해지지 않음: {escape(s["pending"])}</p>')
-        if s.get("later"):
-            st.html(f'<p class="sc-note">{escape(s["later"])}: {FILL_LATER}</p>')
-        if s.get("link"):
-            st.page_link(s["link"][0], label=s["link"][1])
-
-
-uid = story_uid()
-example = stage_data(uid)["example"]
-threshold = core.load_meta()["threshold"]
-
-
-def on_phone_diagnosis():
-    """휴대폰이 끝까지 답한 점검만 받아요. 모양이 다르면 버려요."""
-    submitted = state["_showcase_phone"].diagnosis
-    if not isinstance(submitted, dict) or submitted.get("step") != 6 or not submitted.get("id"):
-        return
-    answers = submitted.get("answers")
-    if not isinstance(answers, dict) or answers.keys() != example["answers"].keys():
-        return
-    try:
-        core.features_from_answers(**answers)
-    except (TypeError, ValueError):
-        return
-    state["showcase_diagnosis"] = submitted
+            lines.append(f'<p class="sc-pending">아직 정해지지 않음: {escape(s["pending"])}</p>')
+        st.html("".join(lines))
 
 
 with st.container(horizontal=True, key="sc-main"):
     with st.container(key="sc-doc"):
-        for n, s in enumerate(sections(), 1):
-            section(n, s)
+        items = sections()
+        for i, s in enumerate(items, 1):
+            section(i, s, items)
     with st.container(key="sc-phone", width="content"):
-        row = core.load_table().set_index("user_id").loc[uid]
-        phone = stage_phone_payload(PHONE_SCENE, row, example, threshold, state.get("showcase_diagnosis"))
-        home_phone(key="_showcase_phone", data=phone, on_diagnosis_change=on_phone_diagnosis)
+        phone_column()

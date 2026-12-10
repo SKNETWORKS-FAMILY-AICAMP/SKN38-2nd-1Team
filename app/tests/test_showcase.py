@@ -1,49 +1,52 @@
-"""한 장 페이지: 기본 쪽, 12 섹션, 오른쪽 휴대폰, 밝은 테마, 숫자 출처, 문구 규칙."""
+"""한 장 페이지: 기본 쪽, 12 섹션(같은 모양), 숫자 출처, 오른쪽 휴대폰, 밝은 테마, 문구 규칙."""
 import json
 import re
 from pathlib import Path
 
 import pytest
-from streamlit.components.v2.bidi_component.main import _make_trigger_id
-from streamlit.proto.WidgetStates_pb2 import WidgetStates
 from streamlit.testing.v1 import AppTest
 
 import core
-from components.stage import stage_data, story_uid
+import ui
+from components import showcase_charts as sc
 
 ROOT = Path(__file__).resolve().parent.parent
 TITLES = ["비즈니스 문제와 CRISP-DM", "데이터 이해", "EDA", "결측치·이상치 처리", "피처 엔지니어링", "누수 없는 분할",
           "평가 지표 선정", "하이퍼파라미터 튜닝", "최종 모델 선정", "비즈니스 활용", "모델 추론 테스트", "결과 정리와 개선 방향"]
+PHASES = ["비즈니스 이해", "데이터 이해", "데이터 이해", "데이터 준비", "데이터 준비", "데이터 준비",
+          "모델링", "모델링", "평가", "배포", "배포", "배포"]
 FIGURE_TYPES = ("image", "vega_lite_chart", "dataframe")
-FILL_LATER = "팀 노트북 결과로 채울 예정이에요"
+FIGURES = {3: "vega_lite_chart", 4: "image", 5: "vega_lite_chart", 7: "vega_lite_chart", 8: "image", 10: "image",
+           2: "dataframe", 9: "dataframe", 11: "dataframe"}  # 1 · 6 · 12 는 글만
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def app():
-    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at = AppTest.from_file("../app.py", default_timeout=60).run()
     assert not at.exception
     return at
 
 
-def section(at, n):
-    return at.get_by_key(f"sc-sec-{n}")
+@pytest.fixture(scope="module")
+def facts():
+    return json.loads((ROOT / "assets" / "showcase" / "facts.json").read_text(encoding="utf-8"))
 
 
-def texts(at, n):
-    return " ".join(el.proto.body for el in section(at, n).children.values() if el.type == "html")
+def kids(at, n):
+    return list(at.get_by_key(f"sc-sec-{n}").children.values())
 
 
-def phone(at):
-    return json.loads(at.get_by_key("_showcase_phone").proto.json)
+def htmls(at, n):
+    return [k.proto.body for k in kids(at, n) if k.type == "html"]
 
 
-def submit(at, event):
-    state = WidgetStates()
-    state.widgets.add(id=_make_trigger_id(at.get_by_key("_showcase_phone").proto.id, "events"),
-                      json_trigger_value=json.dumps([{"event": "diagnosis", "value": event}]))
-    at._run(widget_state=state)
-    assert not at.exception
-    return phone(at)["diagnosis"]
+def text(at, n):
+    return re.sub(r"<[^>]+>", " ", " ".join(htmls(at, n)))
+
+
+def tiles(at, n):
+    body = next(h for h in htmls(at, n) if 'class="sc-facts"' in h)
+    return [(k, re.sub(r"<[^>]+>", "", v)) for k, v in re.findall(r"<li><span>(.*?)</span><b>(.*?)</b></li>", body)]
 
 
 def test_showcase_is_default_page_and_stage_is_not_in_navigation():
@@ -52,63 +55,163 @@ def test_showcase_is_default_page_and_stage_is_not_in_navigation():
     assert "views/stage.py" not in source and (ROOT / "views" / "stage.py").is_file()  # 파일은 남김
 
 
-def test_all_twelve_sections_render_in_order(app):
+def test_twelve_sections_in_order_with_monotonic_crisp_dm_phases(app):
     assert [h.value for h in app.header] == [f"{n}. {t}" for n, t in enumerate(TITLES, 1)]
-    assert [bool(section(app, n)) for n in range(1, 13)] == [True] * 12
+    phases = [re.search(r'class="sc-phase">(.*?)<', htmls(app, n)[0]).group(1) for n in range(1, 13)]
+    assert phases == PHASES
+    chips = re.findall(r'<a href="#sec-(\d+)">(.*?)</a>', next(h for h in htmls(app, 1) if "sc-chips" in h))
+    assert chips == [("1", "비즈니스 이해"), ("2", "데이터 이해"), ("4", "데이터 준비"), ("7", "모델링"), ("9", "평가"), ("10", "배포")]
 
 
-def test_each_section_is_lean(app):
+def test_every_section_has_the_same_lean_shape(app):
     for n in range(1, 13):
-        kids = list(section(app, n).children.values())
-        assert sum(k.type in FIGURE_TYPES for k in kids) <= 1, n
-        for html in (k.proto.body for k in kids if k.type == "html"):
-            if 'class="sc-facts"' in html:
-                assert html.count("<li>") <= 3, n
+        children = kids(app, n)
+        assert [k.type for k in children[:3]] == ["html", "header", "html"], n  # 단계 · 제목 · 한 줄 결론
+        take = re.sub(r"<[^>]+>", "", htmls(app, n)[1])
+        assert 'class="sc-take"' in htmls(app, n)[1] and len(take) <= 60, (n, len(take))
+        figures = [k.type for k in children if k.type in FIGURE_TYPES]
+        assert figures == ([FIGURES[n]] if n in FIGURES else []), n
+        assert 1 <= len(tiles(app, n)) <= 3, n
+        assert sum("sc-basis" in h for h in htmls(app, n)) == 1 and "근거 · " in text(app, n), n
+        if n in FIGURES:  # 그림마다 캡션은 "출처:" 또는 "재계산:" 로 시작
+            if FIGURES[n] == "image":
+                caption = next(k for k in children if k.type == "image").proto.imgs[0].caption
+            else:
+                caption = re.sub(r"<[^>]+>", "", next(h for h in htmls(app, n) if 'class="sc-cap"' in h))
+            assert caption.startswith(("출처: ", "재계산: ")), (n, caption)
+    assert [k.type for k in kids(app, 2)].count("expander") == 1
+    assert sum(k.type == "expander" for n in range(1, 13) for k in kids(app, n)) == 1
 
 
-def test_figures_are_copied_team_notebook_pngs_with_caption(app):
+def test_pending_lines_are_exact_and_nothing_waits_to_be_filled(app):
+    pending = {n: re.findall(r'class="sc-pending">(.*?)</p>', " ".join(htmls(app, n))) for n in range(1, 13)}
+    assert pending[9] == ["아직 정해지지 않음: ML과 DL 최종 선택 · 테스트 점수 · SVM"]
+    assert pending[12] == ["아직 정해지지 않음: 최종 모델 · 테스트 점수"]
+    assert all(not v for n, v in pending.items() if n not in (9, 12))
+    page = " ".join(text(app, n) for n in range(1, 13))
+    assert "채울 예정" not in page and "채울 예정" not in (ROOT / "views" / "showcase.py").read_text(encoding="utf-8")
+
+
+def test_facts_json_is_internally_consistent(facts):
+    f, nb = facts["funnel"], {k: v["value"] for k, v in facts["notebook"].items()}
+    split = nb["split"]
+    assert f["churn_1"] + f["churn_0"] == f["cohort_learners"] == split["train"][0] + split["val"][0] + split["test"][0] == 59792
+    assert (f["churn_1"], f["churn_0"]) == (34426, 25366) and split["val"][0] == split["test"][0] == 8969
+    assert f["excluded_learners"] == f["raw_learners"] - f["cohort_learners"] == f["post_only_learners"] + f["excluded_inactive_96h"] == 55430
+    assert f["pre_rows"] + f["post_rows"] == f["clean_rows"] == f["raw_rows"] - f["duplicate_rows_removed"]
+    assert sum(r["learners"] for r in facts["eda"]["by_active_days"]) == facts["eda"]["train_n"] == split["train"][0]
+    features = core.load_meta()["features"]
+    assert list(facts["features"]["definitions"]) == features and sum(c for _, c in facts["features"]["groups"]) == len(features)
+    assert nb["model_columns"] == len(features) + 1  # 17개 + gap_missing
+    assert all(v["cell"].split("#")[1].isdigit() for v in facts["notebook"].values())
+    assert facts["source"] == "reports/scripts/export_showcase_facts.py"
+
+
+def test_data_sections_show_the_exported_numbers(app, facts):
+    f, eda, nb = facts["funnel"], facts["eda"], {k: v["value"] for k, v in facts["notebook"].items()}
+    assert dict(tiles(app, 1))["대상"] == "직전 96시간 안에 연습한 59,792명"
+    assert dict(tiles(app, 1))["예측 시점"] == "2013-03-08 16:14 UTC"
+    table = next(k for k in kids(app, 2) if k.type == "dataframe").value
+    assert table.values.tolist() == [["연습한 날 수", "3", "1"], ["전체 연습 횟수", "7", "3"],
+                                     ["마지막 연습 후 시간 (시간)", "22.3056", "43.9949"], ["정답률", "0.9111", "0.9074"]]
+    assert dict(tiles(app, 2))["타깃 churn · 전체"] == "이탈 34,426명 · 유지 25,366명, 이탈률 57.58%"
+    assert "연습한 날이 하루뿐이면 73.8%가 떠났고, 8일 모두 연습하면 2.0%만 떠났어요." in text(app, 3)
+    assert eda["by_active_days"][0]["churn_rate"] == 0.738 and eda["by_active_days"][-1]["churn_rate"] == 0.0202
+    assert dict(tiles(app, 3))["치우침 · 학습셋"] == "hist_seen_max 왜도 19.68, 최댓값 5,617"
+    assert "14,314명" in text(app, 3) and f["single_session_learners"] == 14314
+    assert dict(tiles(app, 4))["지운 행"] == "81행 (12,854,226 → 12,854,145행)"
+    assert "0.1906시간" in text(app, 4) and nb["gap_fill_hours"] == 0.1906
+    assert "55,430명: 예측 시점 뒤 기록만 있는 26,783명 + 직전 96시간 연습 없는 28,647명 (그중 83.72%는 뒤 4일에도 안 옴)" in text(app, 4)
+    assert dict(tiles(app, 5))["묶음"] == "양 5 · 최근 3 · 기간 2 · 리듬 2 · 실력 2 · 복습 2 · 언어 1"
+    assert dict(tiles(app, 6))["분할 · 학습자"] == "학습 41,854 · 검증 8,969 · 테스트 8,969명, 층화로 세 곳 모두 이탈률 57.58%, seed 42"
+    assert "8,666,443행" in text(app, 6) and "4,187,702행" in text(app, 6)
+
+
+def test_c2_expander_explains_all_eighteen_columns(app, facts):
+    expander = next(k for k in kids(app, 2) if k.type == "expander")
+    assert expander.label == "변수 18개 뜻"
+    table = expander.get("dataframe")[0].value
+    assert len(table) == 18 and table["열"].tolist() == core.load_meta()["features"] + ["gap_missing"]
+    assert table["이름"].tolist()[:17] == [core.FEATURE_LABELS[c] for c in core.load_meta()["features"]]
+    assert table["뜻"].tolist()[:17] == list(facts["features"]["definitions"].values()) and all(table["뜻"])
+
+
+def test_c5_bars_equal_chart_facts_gain_top_eight():
+    gain = json.loads((ROOT / "chart_facts.json").read_text(encoding="utf-8"))["gain"]["rows"][:8]
+    df = sc.gain_frame()
+    assert df["변수"].tolist() == [r["label"] for r in gain] and df["비율"].tolist() == [r["gain_percent"] for r in gain]
+    assert df["표시"].tolist() == ["31.6", "13.2", "10.4", "10.2", "9.3", "5.7", "3.8", "3.1"]
+
+
+def test_c7_sweep_matches_the_team_threshold_notebook(app, facts):
+    curve = sc.threshold_frame().set_index("기준")
+    assert len(curve) == 91 and curve.index[0] == 0.05 and curve.index[-1] == 0.95
+    assert round(curve.loc[0.42, "F1"], 4) == 0.7792 and (curve.loc[0.42, "FN"], curve.loc[0.42, "FP"]) == (524, 2105)
+    assert (curve.loc[0.5, "FN"], curve.loc[0.5, "FP"]) == (882, 1700)
+    chosen, lo, hi = sc.best_band(sc.threshold_frame())
+    nb = facts["notebook"]
+    assert (chosen, [lo, hi]) == (nb["best_threshold"]["value"], nb["band_0005"]["value"]) == (0.42, [0.34, 0.46])
+    assert "F1 0.7308 · ROC-AUC 0.5" in text(app, 7) and "F1 최대 0.42" in text(app, 7)
+
+
+def test_c8_facts_come_from_notebook_cells(app):
+    assert "검증 손실이 10번 연속 나아지지 않으면 멈추고, 마지막으로 나아진 epoch 14로 되돌렸어요." in text(app, 8)
+    facts8 = dict(tiles(app, 8))
+    assert facts8["조기 종료 · MLP 64-32"] == "검증 손실 60 epoch 끝까지 0.5729 → 조기 종료 0.5687, 24 epoch에서 멈춤"
+    assert facts8["부스팅 · XGBoost"] == "학습-검증 F1 차이 0.0769 → 0.0020 (깊이 3)"
+    assert facts8["Optuna"] == "30회, 검증 logloss 0.5679 → 0.5670, 나무 124그루"
+    image = next(k for k in kids(app, 8) if k.type == "image").proto.imgs[0]
+    assert image.caption == "출처: 03_mlp_regularization 셀 8 · EarlyStopping 동작 (64-32)"
+
+
+def test_c9_table_equals_the_team_selection_rows(app):
+    rows = json.loads((ROOT / "chart_facts.json").read_text(encoding="utf-8"))["selection"]["rows"]
+    table = next(k for k in kids(app, 9) if k.type == "dataframe").value
+    assert table.values.tolist() == [[r["model"], r["threshold"], r["val_f1"], r["val_recall"], r["val_precision"],
+                                      r["val_roc_auc"], r["fn"]] for r in rows]
+    assert [r["fn"] for r in rows] == [546, 578, 524]
+    assert max(r["val_f1"] for r in rows) - min(r["val_f1"] for r in rows) < 0.01
+    assert max(rows, key=lambda r: r["val_recall"])["model"] == "LightGBM Optuna"
+    assert dict(tiles(app, 9))["성능"] == "F1 0.7792 · 재현율 0.8985 · 정밀도 0.6879"
+    best = core.load_meta()["experiments"][0]
+    assert (best["model"], best["threshold"], best["f1"], best["recall"]) == ("LightGBM Optuna", 0.42, 0.7792, 0.8985)
+
+
+def test_c10_counts_are_recomputed_from_validation_predictions(app):
+    now, half = core.metrics_at(0.42), core.metrics_at(0.5)
+    assert (now["caught"], now["missed"], now["false_alarm"], now["n"] - now["n_churn"] - now["false_alarm"]) == (4640, 524, 2105, 1700)
+    assert (half["missed"] - now["missed"], now["false_alarm"] - half["false_alarm"]) == (358, 405)
+    assert dict(tiles(app, 10))["기준 0.42 · 검증셋 8,969명"] == "TP 4,640 · FN 524 · FP 2,105 · TN 1,700"
+    assert "놓친 이탈자 358명을 줄이고, 잘못 잡은 유지자 405명은 감수했어요." in text(app, 10)
+    assert "팀 백엔드에서 만드는 중" in text(app, 10)
+
+
+def test_c11_inference_table_and_counts_come_from_ui(app):
+    cases = ui.inference_cases()
+    table = next(k for k in kids(app, 11) if k.type == "dataframe").value
+    assert table.values.tolist() == [[c["경우"], c["결과"], c["맞음 여부"]] for c in cases]
+    assert len(cases) == 12 and all(c["맞음 여부"] == "통과" for c in cases)
+    assert dict(tiles(app, 11))["결과"] == "예측 3 · 보류 7 · 입력 오류 2"
+    check = core.load_meta()["answer_check"]
+    assert (round(check["median_abs_diff"] * 100, 2), check["flips"], check["n"]) == (7.65, 922, 8969)
+    assert dict(tiles(app, 11))["6문항 입력 오차"] == "확률 차이 중앙값 7.65%p, 검증셋 8,969명 중 922명 (10.3%) 판정 바뀜"
+
+
+def test_c12_next_steps_and_auc_range(app):
+    steps = core.load_meta()["next_steps"]
+    facts12 = dict(tiles(app, 12))
+    assert [facts12["다음 1"], facts12["다음 2"]] == steps
+    assert facts12["다음 3"] == "부스팅 ROC-AUC가 0.7495~0.7633에 머물러, 정보가 더 많은 피처 찾기"
+
+
+def test_figures_are_the_three_team_pngs(app):
     images = app.get("image")
-    assert len(images) == 4
-    for image in images:
-        caption = image.proto.imgs[0].caption
-        assert re.search(r"팀 노트북 \d\d_\w+ 셀 \d+$", caption)
-    names = {p.name for p in (ROOT / "assets" / "showcase").glob("*.png")}
-    used = set(re.findall(r'_nb\("([\w.]+\.png)"', (ROOT / "views" / "showcase.py").read_text(encoding="utf-8")))
-    assert names == used and len(used) == 4
-    assert "03_mlp_regularization__c8__1.png" in used  # 튜닝 섹션의 EarlyStopping 곡선
-    assert "EarlyStopping 동작 (64-32)" in " ".join(i.proto.imgs[0].caption for i in images)
-
-
-def test_numbers_come_from_the_source_files(app):
-    meta, charts = core.load_meta(), json.loads((ROOT / "chart_facts.json").read_text(encoding="utf-8"))
-    story = json.loads((ROOT / "story_facts.json").read_text(encoding="utf-8"))
-    m = core.metrics_at(0.42)
-    assert (m["caught"], m["missed"], m["false_alarm"]) == (4640, 524, 2105)
-    assert m["n"] - m["n_churn"] - m["false_alarm"] == 1700
-    assert "TP 4,640 · FN 524 · FP 2,105 · TN 1,700" in texts(app, 10)
-    split = charts["team_split"]
-    assert (split["train_n"], split["val_n"], split["test_n"], split["seed"]) == (41854, 8969, 8969, 42)
-    assert split["train_n"] + split["val_n"] + split["test_n"] == story["data"]["cohort"]["value"]
-    assert "41,854명" in texts(app, 6) and "seed 42" in texts(app, 6)
-    best = meta["experiments"][0]
-    assert (best["model"], best["threshold"], best["f1"], best["recall"], best["precision"], best["roc_auc"]) == \
-           ("LightGBM Optuna", 0.42, 0.7792, 0.8985, 0.6879, 0.7633)
-    table = app.get_by_key("sc-sec-9").children[2].value
-    assert [(r["모델"], r["임계값"], r["검증 F1"]) for r in table.to_dict("records")] == [
-        ("MLP 64-32+ES", 0.41, 0.7765), ("LightGBM leaves 7", 0.43, 0.7772), ("LightGBM Optuna", 0.42, 0.7792)]
-    assert "F1 0.7792 · 재현율 0.8985 · 정밀도 0.6879 · AUC 0.7633" in texts(app, 9)
-    early = charts["model_comparison"]["mlp"]["rows"][0]
-    assert f"{early['best_epoch']}번째 복원 · {early['epochs_run']}번째 중단" in texts(app, 8)
-
-
-def test_undecided_items_and_fill_later_lines_are_honest(app):
-    assert "아직 정해지지 않음: ML과 DL 최종 선택 · 테스트 점수 · SVM" in texts(app, 9)
-    assert f"{FILL_LATER}" in texts(app, 2) and f"{FILL_LATER}" in texts(app, 4)
-    assert "아직 정해지지 않았어요" in texts(app, 12)
-
-
-def test_business_section_only_describes_the_push_idea(app):  # 로직은 팀원 몫, 휴대폰 알림 코드는 그대로
-    assert "푸시 알림 세기를 다르게" in texts(app, 10) and "팀원이 백엔드에서" in texts(app, 10)
+    assert len(images) == 3
+    names = sorted(p.name for p in (ROOT / "assets" / "showcase").iterdir())
+    assert names == ["01_data_preprocessing__c16__1.png", "03_mlp_regularization__c8__1.png",
+                     "06_threshold_selection__c15__1.png", "facts.json"]
+    for name in names[:3]:
+        assert (ROOT / "assets" / "showcase" / name).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))
 
 
 def test_header_links_reach_every_page_and_pages_render(app):
@@ -119,26 +222,14 @@ def test_header_links_reach_every_page_and_pages_render(app):
         assert [p.proto.label for p in app.get("page_link")][:4] == ["킵고", "학습 습관 진단", "학습 코칭", "운영자 대시보드"]
 
 
-def test_phone_is_mounted_standalone_and_sticky_in_css(app):
-    data = phone(app)
-    assert data["user"] == story_uid() and data["view"] == "app" and data["scene"] == 1
-    assert data["diagnosis"]["example_answers"] == stage_data(story_uid())["example"]["answers"]
+def test_phone_column_is_mounted_once_and_sticky_in_css(app):  # 휴대폰 내용 검사는 tests/test_home.py
     assert len([n for n in app.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
+    assert "phone_column()" in (ROOT / "views" / "showcase.py").read_text(encoding="utf-8")
     css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
     rule = css[css.index(".st-key-sc-main > :has(> .st-key-sc-phone) {"):]
     assert "position: sticky;" in rule[:rule.index("}")]
-
-
-def test_finished_habit_check_reaches_the_phone_and_bad_events_are_ignored(app):
-    answers = stage_data(story_uid())["example"]["answers"]
-    X, _, _ = core.features_from_answers(**answers)
-    done = submit(app, {"id": "ok-1", "step": 6, "answers": answers})
-    assert done["id"] == "ok-1" and done["outcome"]["prob"] == float(core.predict(X)[0])
-    for event in ({"id": "draft", "step": 4, "answers": {}}, {"id": "missing", "step": 6, "answers": {"counts": []}},
-                  {"id": "bad", "step": 6, "answers": {"slots": [-1], "counts": [1, 0, 0], "n_languages": 1, "accuracy_band": 1}}):
-        fresh = AppTest.from_file("../app.py", default_timeout=30).run()
-        assert submit(fresh, event)["id"] is None
-        assert "showcase_diagnosis" not in fresh.session_state
+    narrow = css[css.index("@media (max-width: 1099px)"):]
+    assert "position: static; order: -1;" in narrow[:narrow.index("\n}")]
 
 
 def test_every_page_is_bright_by_default():
@@ -148,22 +239,18 @@ def test_every_page_is_bright_by_default():
     assert css.index(":root {  /* 낮") < css.index('html[data-theme="night"]')  # 낮 토큰이 기본값
     config = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert 'base = "light"' in config and 'backgroundColor = "#FFFFFF"' in config
+    assert 'chartCategoricalColors = ["#1E9E48", "#1F7FD6", "#D2660C", "#8B4FD8", "#C8303F"]' in config
 
 
 # 문구 규칙: em dash 없음 · AI 도구나 회사 이름 없음 · 임시 표시 없음. 낱말을 []로 쪼개 이 파일은 걸리지 않게 한다
-CHANGED = ["app.py", "views/showcase.py", "tests/test_showcase.py", "static/style.css", "components/nav.js", "components/stage.js"]
-OWN = CHANGED[:3]  # 새로 쓴 파일. 옛 stage.js 는 자리표시 값을 거르는 옛 코드가 있어 낱말 검사에서 뺀다
+CHANGED = ["app.py", "views/showcase.py", "components/showcase_charts.py", "tests/test_showcase.py", "static/style.css",
+           ".streamlit/config.toml", "assets/showcase/facts.json", ".gitignore"]
 EM_DASH = chr(0x2014)
 VENDORS = re.compile(r"cl[a]ude|anthr[o]pic|open[a]i|chat[g]pt|\bg[p]t\b|gem[i]ni|cod[e]x|cop[i]lot", re.I)
-MARKERS = re.compile(r"\bTO[D]O\b|FIX[M]E|HA[C]K")
+MARKERS = re.compile(r"\bTO[D]O\b|FIX[M]E|HA[C]K|generated b[y]|AI generat[e]d|pytest\.mark\.sk[i]p|\.on[l]y\(")
 
 
 @pytest.mark.parametrize("name", CHANGED)
-def test_no_em_dash_and_no_vendor_names(name):
+def test_no_em_dash_vendor_names_or_markers(name):
     text = (ROOT / name).read_text(encoding="utf-8")
-    assert EM_DASH not in text and not VENDORS.search(text)
-
-
-@pytest.mark.parametrize("name", OWN)
-def test_no_placeholder_markers(name):
-    assert not MARKERS.search((ROOT / name).read_text(encoding="utf-8"))
+    assert EM_DASH not in text and not VENDORS.search(text) and not MARKERS.search(text)

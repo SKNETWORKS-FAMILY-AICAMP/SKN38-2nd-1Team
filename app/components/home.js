@@ -1,322 +1,417 @@
+// 킵고 학습자 앱 (한 장 페이지 오른쪽 휴대폰).
+// 탭 3개(홈 · 학습 · 기록), 모달(레슨 · 리듬 점검 · 완료 · 연속 학습), 시트(알림 · 권한 · 나가기), 잠금 화면, 휴대폰 아래 모델 한 줄.
+// 확률과 알림 문구는 모두 Python(core, components/reminder.py)이 payload 로 줘요. 이 파일은 그리기와 화면 이동만 해요.
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c =>
   ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const glyph = name => `<i class="glyph g-${name}" aria-hidden="true"></i>`;
 const mascot = (src, cls = "") => `<img class="mascot ${cls}" src="${esc(src)}" alt="" draggable="false">`;
-const action = (label, act, style = "primary") =>
-  `<button type="button" class="dg-btn ${style}" data-act="${act}">${label}</button>`;
-const footer = body => `<footer class="phone-footer">${body}</footer>`;
+const action = (label, act, style = "primary", extra = "") =>
+  `<button type="button" class="dg-btn wide ${style}" data-act="${act}" ${extra}>${label}</button>`;
 const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("");
 const route = app => app.stack[app.stack.length - 1];
-const tabs = {home: ["홈", "home"], learn: ["학습", "book"], record: ["기록", "chart"]};
 const blankCheck = () => ({step: 0, answers: {slots: null, counts: [null, null, null], n_languages: null, accuracy_band: null}});
-
-function kgDawn() {
-  const h = document.documentElement;
-  if (h.dataset.dawn === "1") return false;
-  h.dataset.dawn = "1";
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!still) { h.classList.add("is-dawning"); setTimeout(() => h.classList.remove("is-dawning"), 1350); }
-  h.dataset.theme = "day";
-  window.dispatchEvent(new CustomEvent("kg-dawn"));
-  return true;
-}
+const TABS = [["home", "홈", "home"], ["learn", "학습", "book"], ["record", "기록", "chart"]];
+const PRAISE = ["정답이에요!", "잘했어요!", "완벽해요!", "좋아요!", "훌륭해요!"];
+const RETRY_MS = 4000;  // 결과가 이 시간 안에 안 오면 "다시 시도"를 보여 줘요
 
 function appState(d) {
   if (!window.__kgPhone || window.__kgPhone.user !== d.user) {
     window.__kgPhone = {
-      user: d.user, scene: null, stack: ["home"], lesson: null, completions: [], xp: d.initial.xp,
-      streak: d.initial.streak, practiced: d.initial.today_practiced, doneNodes: [...d.initial.done_nodes],
-      reminder: false, leave: false, unlocked: false, away: false,
-      diagnosis: {progress: blankCheck(), pending: null, result: null}
+      user: d.user, stack: ["home"], sheet: null, lock: false, lesson: null, completions: [], extended: false,
+      xp: d.initial.xp, streak: d.initial.streak, practiced: d.initial.today_practiced, doneNodes: [...d.initial.done_nodes],
+      reminder: false, check: {progress: blankCheck(), pending: null, failed: false, result: null}
     };
   }
   return window.__kgPhone;
 }
 
-function brand(label) {
-  return `<header class="app-header"><strong><i class="brand-mark" aria-hidden="true"></i>킵고</strong><span>${esc(label)}</span></header>`;
-}
-
 function tabBar(active) {
-  return `<nav class="app-tabs" aria-label="킵고 메뉴">${Object.entries(tabs).map(([key, [label, icon]]) =>
-    `<button type="button" data-act="tab" data-tab="${key}" ${key === active ? 'aria-current="page"' : ""}>${glyph(icon)}${label}</button>`).join("")}</nav>`;
+  return `<nav class="tabbar" aria-label="킵고 메뉴">${TABS.map(([key, label, icon]) => {
+    const on = key === active;
+    return `<button type="button" data-act="tab" data-tab="${key}" ${on ? 'aria-current="page"' : ""}>${ic(on && key === "record" ? "bars" : icon, on)}<span>${label}</span></button>`;
+  }).join("")}</nav>`;
 }
 
-function sky(kind) {
-  return `<div class="sky ${kind}" aria-hidden="true"><i class="stars"></i><i class="orb"></i>
-    <i class="ridge far"></i><i class="ridge mid"></i><i class="ridge near"></i></div>`;
+function chips(d, app) {
+  const on = app.reminder;
+  return `<header class="chips">
+    <span class="chip streak${app.practiced ? " lit" : ""}" role="img" aria-label="연속 학습 ${app.streak}일">${ic("flame", true)}<b>${app.streak}</b></span>
+    <span class="chip xp" role="img" aria-label="경험치 ${app.xp} XP">${ic("bolt", true)}<b>${app.xp}</b></span>
+    <button type="button" class="chip bell${on ? " on" : ""}" data-act="reminder" aria-label="연습 알림 ${esc(d.push_time)}, ${on ? "켜짐" : "꺼짐"}">${ic("bell", on)}<b>${esc(d.push_time)}</b></button>
+  </header>`;
 }
 
-function lessonLabel(app) {
-  if (app.lesson && !app.lesson.finished) return "레슨 이어 하기";
-  return app.completions.length ? "다시 연습하기" : "레슨 시작";
+function lessonCta(d, app) {
+  const run = app.lesson;
+  if (run && !run.finished) return `이어 하기 · ${run.done}/${run.total}`;
+  return app.completions.length ? "다시 연습하기" : `레슨 시작 +${d.initial.lesson_xp} XP`;
+}
+
+function weekRow(d, app, pop = false) {
+  const last = d.week.length - 1;
+  return `<ol class="week">${d.week.map((day, i) => {
+    const today = i === last, on = day.on || (today && app.practiced), name = today ? "오늘" : esc(day.day);
+    return `<li class="${on ? "on" : ""}${today ? " today" : ""}"><span>${name}</span>
+      <i class="${pop && today ? "dg-pop" : ""}" role="img" aria-label="${today ? "오늘" : name + "요일"} ${on ? "연습함" : "연습 없음"}">${on ? ic("check") : ""}</i></li>`;
+  }).join("")}</ol>`;
 }
 
 function home(d, app) {
-  const goal = d.initial.daily_goal;
-  return `${brand("학습 홈")}<section class="home-art">${sky("valley")}
-    <div class="hero-number"><p>연속 학습</p><strong>${app.streak}<small>일</small></strong></div>
-    ${mascot(d.mascots.basic, "home-mascot")}</section>
-    <div class="home-body"><div class="habit-line"><span>오늘 목표 <b>${Math.min(app.completions.length, goal)} / ${goal} 레슨</b></span>
-    <button type="button" class="time-chip" data-act="reminder" aria-label="${esc(d.push_time)} 연습 알림 설정">${esc(d.push_time)} 알림</button></div>
-    <section class="lesson-invite"><p class="eyebrow">${glyph("book")}오늘의 학습 경로</p>
-    <h2>${esc(d.course)}<span class="speech"> · ${esc(d.path[0].title)} · ${d.path[0].items.length}문제</span></h2></section>
-    ${action(lessonLabel(app), "open-lesson")}
-    <button type="button" class="check-link" data-act="diagnosis">학습 습관 점검 ${glyph("arrow")}</button></div>${tabBar("home")}`;
+  const unit = d.path[0], goal = d.initial.daily_goal, done = Math.min(app.completions.length, goal);
+  return `${chips(d, app)}<div class="scroll">
+    <section class="hero" aria-labelledby="hero-title"><div class="hero-art" aria-hidden="true"><i class="sun"></i><i class="hill far"></i><i class="hill near"></i>${mascot(d.mascots.basic, "hero-mascot")}</div>
+      <div class="hero-copy"><p class="overline">${esc(d.course)} · 1단원</p><h2 id="hero-title">${esc(unit.title)}</h2>
+      <p class="meta">${unit.items.length}문제 · 약 1분</p>${action(esc(lessonCta(d, app)), "open-lesson")}</div></section>
+    <section class="card goal"><div class="row"><h3>오늘 목표</h3><span class="meta">${done >= goal ? "완료!" : `레슨 ${goal}개`}</span></div>
+      <div class="meter" role="progressbar" aria-label="오늘 목표" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${done}"><i style="width:${done / goal * 100}%"></i><span>${done} / ${goal}</span></div></section>
+    <section class="card"><h3>이번 주</h3>${weekRow(d, app)}</section>
+  </div>${tabBar("home")}`;
 }
 
 function learn(d, app) {
-  return `${brand("학습 경로")}<section class="route-body"><h2>${esc(d.course)}</h2>
-    <ol class="path-list">${d.path.map((node, i) => `<li class="path-node ${i === 0 ? "available" : ""}">
-      <i aria-hidden="true">${app.doneNodes.includes(i) ? glyph("check") : i+1}</i><div><h3>${esc(node.title)}</h3>
-      <p>${i === 0 ? (app.doneNodes.includes(i) ? "완료 · 복습 가능" : node.items.length+"문제") : "다음 경로"}</p></div></li>`).join("")}</ol>
-    ${action(lessonLabel(app), "open-lesson")}</section>${tabBar("learn")}`;
+  const unit = d.path[0];
+  const units = d.path.map((node, i) => {
+    const open = i === 0, done = app.doneNodes.includes(i);
+    const sub = !open ? "잠김" : done ? "완료 · 다시 연습할 수 있어요" : `${node.items.length}문제 · +${d.initial.lesson_xp} XP`;
+    return `<li class="unit${open ? " open" : " locked"}${done ? " done" : ""}"><span class="node">${ic(!open ? "lock" : done ? "check" : "book")}</span>
+      <div><h3>${esc(node.title)}</h3><p>${sub}</p></div></li>`;
+  }).join("");
+  const words = unit.items.map(id => {
+    const w = d.lessons[id], fill = w.kind === "fill";
+    return `<li><span lang="en">${esc(fill ? w.prompt.replace("____", w.answer) : w.prompt)}</span><span>${esc(fill ? w.translation : w.answer)}</span></li>`;
+  }).join("");
+  return `<header class="large-title"><h1>학습</h1></header><div class="scroll">
+    <p class="overline">${esc(d.course)}</p><ol class="units">${units}</ol>
+    <section class="card"><h3>1단원 단어 ${unit.items.length}개</h3><ul class="words">${words}</ul></section>
+    ${action(esc(lessonCta(d, app)), "open-lesson")}</div>${tabBar("learn")}`;
 }
 
 function record(d, app) {
-  const days = d.week.map((day, i) => {
-    const on = day.on || (i === d.week.length-1 && app.practiced);
-    return `<li class="${on ? "lit" : ""}" aria-label="${esc(day.day)}요일 ${on ? "연습함" : "연습 없음"}"><span>${esc(day.day)}</span><i class="week-dot">${on ? glyph("check") : ""}</i></li>`;
-  }).join("");
-  return `${brand("나의 기록")}<section class="route-body"><p class="eyebrow">학습 기록</p><h2>내가 이어 온 연습</h2>
-    <div class="record-totals"><div><strong>${app.streak}</strong>일 연속</div><div><strong>${app.xp}</strong> XP</div></div>
-    <section class="week-card"><h3>최근 7일</h3><ol>${days}</ol></section>
-    <div class="recent"><h3>오늘 완료한 레슨 · ${app.completions.length}</h3>
-    ${app.completions.length ? `<p>${esc(d.path[0].title)} <b>+${d.initial.lesson_xp} XP</b></p>` : "<p>첫 레슨을 마치면 여기에 기록돼요.</p>"}</div>
-    <button type="button" class="check-link" data-act="diagnosis">학습 습관 점검 ${glyph("arrow")}</button></section>${tabBar("record")}`;
+  const r = app.check.result, goal = d.initial.daily_goal, done = Math.min(app.completions.length, goal);
+  const right = app.completions.reduce((sum, c) => sum + c.correct, 0);
+  const last = r?.prob == null ? "답 6개로 이번 주 흐름을 살펴봐요" : r.prob >= r.threshold ? "지난 결과 · 이탈 위험이 높아요" : "지난 결과 · 계속 이어 갈 흐름이에요";
+  const history = app.completions.length
+    ? `<ul class="list">${app.completions.map(c => `<li><span class="badge">${ic("check")}</span><span class="grow"><b>${esc(d.path[0].title)}</b>
+        <span>정답 ${c.correct}/${c.total} · ${esc(c.time)}</span></span><b class="plus">+${d.initial.lesson_xp} XP</b></li>`).reverse().join("")}</ul>`
+    : `<div class="empty"><p>첫 레슨을 마치면 여기에 기록돼요.</p>${action("레슨 시작", "open-lesson", "secondary")}</div>`;
+  return `<header class="large-title"><h1>기록</h1></header><div class="scroll">
+    <ul class="stats"><li class="s-flame">${ic("flame", true)}<b>${app.streak}일</b><span>연속 학습</span></li>
+      <li class="s-xp">${ic("bolt", true)}<b>${app.xp}</b><span>총 XP</span></li>
+      <li class="s-goal">${ic("target")}<b>${done}/${goal}</b><span>오늘 레슨</span></li>
+      <li class="s-right">${ic("ok")}<b>${right}개</b><span>맞힌 문제</span></li></ul>
+    <button type="button" class="row-card" data-act="check"><span class="row-icon">${ic("bars", true)}</span>
+      <span class="grow"><b>이번 주 리듬 점검 · 1분</b><span>${last}</span></span>${ic("next")}</button>
+    <section class="card"><h3>최근 7일</h3>${weekRow(d, app)}</section>
+    <section><h3 class="section-title">최근 레슨</h3>${history}</section>
+  </div>${tabBar("record")}`;
+}
+
+function modalTop(act, label, value, max, barLabel, extra = "") {
+  return `<header class="modal-top"><button type="button" class="icon-btn" data-act="${act}" aria-label="${label}">${ic("close")}</button>
+    <span class="bar" role="progressbar" aria-label="${barLabel}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}"><i style="width:${value / max * 100}%"></i></span>${extra}</header>`;
 }
 
 function quiz(d, app) {
-  const run = app.lesson;
-  const ids = d.path[0].items;
-  const item = d.lessons[ids[run.index]];
-  const result = run.feedback, right = result === "correct";
-  const fill = item.kind === "fill";
-  const continueLabel = run.index === ids.length-1 ? "레슨 완료" : "계속";
-  const choices = item.choices.map((v, i) => `<button type="button" class="quiz-answer" data-act="answer" data-value="${i}"
-    aria-pressed="${run.choice === i}" ${result ? "disabled" : ""}><span lang="${fill ? "en" : "ko"}">${esc(v)}</span>${glyph("check")}</button>`).join("");
-  return `<div class="practice" ${app.leave ? "inert" : ""}>
-    <div class="practice-body"><header class="practice-top"><button type="button" class="close-lesson" data-act="ask" aria-label="레슨 나가기">×</button>
-    <span class="lesson-progress" role="progressbar" aria-label="레슨 진도" aria-valuemin="0" aria-valuemax="${ids.length}" aria-valuenow="${run.index+1}">
-    ${ids.map((_,i)=>`<i class="${i <= run.index ? "filled" : ""}"></i>`).join("")}</span><b>${run.index+1} / ${ids.length}</b></header>
-    <h2 tabindex="-1">${fill ? "빈칸에 알맞은 단어는?" : "이 단어의 뜻은?"}</h2>
-    <div class="word-card"><p lang="en">${esc(item.prompt)}</p>${fill ? `<p class="translation" lang="ko">${esc(item.translation)}</p>` : ""}</div>
-    <div class="quiz-answers" role="group" aria-label="답 선택">${choices}</div></div>
-    ${result ? `<section class="grade-sheet ${result}" aria-label="채점 결과"><div role="status"><strong>${right ? "정답이에요!" : "다시 생각해 볼까요?"}</strong>
-      <p>${esc(right ? item.explanation : item.hint)}</p></div>${action(right ? continueLabel : "다시 풀기", right ? "continue" : "retry", right ? "keep" : "retry")}</section>` :
-      footer(`<button type="button" class="dg-btn primary" data-act="submit" ${run.choice == null ? "disabled" : ""}>확인</button>`)}</div>
-    ${app.leave ? `<div class="veil"></div><section class="leave-sheet" role="dialog" aria-modal="true" aria-labelledby="leave-title">
-    <i class="handle" aria-hidden="true"></i>${mascot(d.mascots.worried)}<h2 id="leave-title" tabindex="-1">잠깐만, 가지 마!</h2>
-    <p class="speech">지금 풀던 문제부터 이어 갈 수 있어.</p>${action("계속 학습하기", "keep", "keep")}${action("저장하고 나가기", "save-exit", "text")}</section>` : ""}`;
+  const run = app.lesson, id = run.queue[0], item = d.lessons[id];
+  const fill = item.kind === "fill", fb = run.feedback, right = fb === "correct", again = run.missed.includes(id);
+  const over = again ? "다시 나온 단어" : run.combo >= 2 ? `${run.combo}연속 정답!` : fill ? "빈칸 채우기" : "새 단어";
+  const options = item.choices.map((v, i) => {
+    const answer = v === item.answer, picked = run.choice === i;
+    const state = fb ? (answer ? "right" : picked ? "wrong" : "rest") : "";
+    const mark = fb && answer ? ic("check") : fb && picked ? ic("close") : "";
+    const note = fb && answer ? '<span class="sr">정답</span>' : fb && picked ? '<span class="sr">고른 답</span>' : "";
+    return `<button type="button" class="option ${state}" data-act="answer" data-value="${i}" aria-pressed="${picked}" ${fb ? "disabled" : ""}>
+      <span lang="${fill ? "en" : "ko"}">${esc(v)}</span>${note}${mark}</button>`;
+  }).join("");
+  const speak = fill ? "" : `<button type="button" class="speak" data-act="speak" aria-label="${esc(item.prompt)} 발음 듣기">${ic("speaker")}</button>`;
+  const panel = fb
+    ? `<section class="feedback ${fb}" aria-label="채점 결과"><div role="status"><p class="fb-head">${ic(right ? "ok" : "no")}<strong>${right ? PRAISE[run.done % PRAISE.length] : "아쉬워요"}</strong></p>
+        ${right ? "" : `<p class="fb-answer">정답: <b lang="${fill ? "en" : "ko"}">${esc(item.answer)}</b></p>`}<p>${esc(item.explanation)}</p></div>
+        ${action("계속", "continue", right ? "primary" : "danger")}</section>`
+    : `<footer class="bottom">${action("확인", "submit", "primary", run.choice == null ? "disabled" : "")}</footer>`;
+  return `<div class="modal lesson">${modalTop("ask", "레슨 나가기", run.done, run.total, "레슨 진도")}
+    <div class="q-body"><p class="overline${again ? " again" : ""}">${over}</p><h2 tabindex="-1">${fill ? "빈칸에 알맞은 단어는?" : "이 단어의 뜻은?"}</h2>
+    <div class="word-card"><p lang="en">${esc(item.prompt)}</p>${speak}${fill ? `<p class="translation">${esc(item.translation)}</p>` : ""}</div>
+    <div class="options" role="group" aria-label="답 고르기">${options}</div></div>${panel}</div>`;
 }
 
 function complete(d, app) {
-  return `${brand("학습 기록")}<section class="service-center finish">${mascot(d.mascots.cheer, "service-mascot")}
-    <p class="eyebrow">${esc(d.course)}</p><h2 tabindex="-1">레슨 완료</h2><p>${esc(d.path[0].title)} · ${d.path[0].items.length}문제</p>
-    <div class="record-totals"><div><strong>+${d.initial.lesson_xp}</strong> XP</div><div><strong>${app.streak}</strong>일 연속</div></div></section>
-    ${footer(action("기록 보기", "show-record"))}`;
+  const last = app.completions[app.completions.length - 1], xp = d.initial.lesson_xp;
+  return `<div class="celebrate">${mascot(d.mascots.cheer, "cheer dg-pop")}<h2 tabindex="-1">레슨 완료!</h2>
+    <p class="meta">${esc(d.path[0].title)} · ${last.total}문제</p>
+    <ul class="tiles"><li class="t-xp"><span>얻은 XP</span><b>${ic("bolt", true)}+<i class="dg-count" style="--dg-n: ${xp}" aria-hidden="true"></i><span class="sr">${xp}</span></b></li>
+      <li class="t-acc"><span>첫 시도 정답</span><b>${ic("target")}${last.correct}/${last.total}</b></li>
+      <li class="t-time"><span>걸린 시간</span><b>${ic("clock")}${esc(last.time)}</b></li></ul></div>
+    <footer class="bottom">${action("계속", "after-complete")}</footer>`;
 }
 
-function reminder(d, app) {
-  return `${brand("연습 알림")}<section class="service-center"><i class="dial" aria-hidden="true"><i></i></i><h2>${app.reminder ? "연습 알림 설정됨" : "연습 시간을 알려 줄까요?"}</h2>
-    <div class="alarm-time"><strong>${esc(d.push_time)}</strong></div>
-    <p class="speech">${app.reminder ? "저녁에 킵고가 다시 알려 줄게요." : "하루 한 번, 이 시간에 짧은 영단어 연습을 떠올려요."}</p></section>
-    ${footer(app.reminder ? action("돌아가기","back") : action("나중에","back","text") + action("알림 받기","allow-reminder"))}`;
+function streakScreen(d, app) {
+  return `<div class="celebrate streak"><span class="big-flame dg-flicker">${ic("flame", true)}</span>
+    <p class="streak-num" aria-hidden="true">${app.streak}</p><h2 tabindex="-1"><span class="sr">${app.streak}</span>일 연속 학습!</h2>
+    <div class="card">${weekRow(d, app, true)}</div><p class="speech">내일이면 ${app.streak + 1}일째예요!</p></div>
+    <footer class="bottom">${action("계속", "tab", "primary", 'data-tab="home"')}</footer>`;
 }
+
+function banner(message, tag = "div", attrs = "") {
+  return `<${tag} class="banner" ${attrs}>${APP_ICON}<span class="banner-copy"><span class="banner-from"><b>킵고</b><span>지금</span></span>
+    <span class="banner-body">${esc(message)}</span></span></${tag}>`;
+}
+
+function sheet(body, labelled = "sheet-title") {
+  return `<div class="veil" data-act="sheet-close"></div><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="${labelled}">
+    <i class="handle" aria-hidden="true"></i>${body}</section>`;
+}
+
+const SHEETS = {
+  reminder: (d, app) => sheet(`<h2 id="sheet-title" tabindex="-1">${app.reminder ? `매일 ${esc(d.push_time)}에 알려 드려요` : `매일 ${esc(d.push_time)}에 알려 드릴까요?`}</h2>
+    <p class="meta">이렇게 알려 드려요</p>${banner("오늘의 영단어 한 문제, 1분이면 끝나요.")}<p class="note">언제든 끌 수 있어요</p>
+    ${app.reminder ? action("확인", "sheet-close") + action("알림 끄기", "reminder-off", "text danger") : action("알림 받기", "allow") + action("나중에", "sheet-close", "text")}`),
+  permission: () => `<div class="veil"></div><section class="alert-box" role="alertdialog" aria-modal="true" aria-labelledby="alert-title" aria-describedby="alert-text">
+    <h2 id="alert-title" tabindex="-1">'킵고'에서 알림을 보내려고 해요</h2><p id="alert-text">알림에는 문구, 소리, 배지가 들어갈 수 있어요. 설정에서 언제든 바꿀 수 있어요.</p>
+    <div class="alert-actions"><button type="button" data-act="deny">허용 안 함</button><button type="button" data-act="grant">허용</button></div></section>`,
+  leave: d => sheet(`${mascot(d.mascots.worried, "sheet-mascot")}<h2 id="sheet-title" tabindex="-1">잠깐만요, 가지 마세요!</h2>
+    <p class="meta">지금 나가도 푼 문제는 저장돼요.</p>${action("계속 학습하기", "keep")}${action("나가기", "save-exit", "text danger")}`),
+};
 
 function lock(d) {
-  const clock = `<div class="lock-clock"><p>${esc(d.date)}</p><h2>${esc(d.push_time)}</h2></div>`;
-  if (!d.alert) return clock + `<div class="quiet-lock"><p>오늘 저녁은 알림을 쉬어요.</p>${action("킵고 열기","unlock","secondary")}</div>`;
-  const [first, ...rest] = d.alert.split(". ");
-  return clock + `<button type="button" class="notification" data-act="unlock"><span class="notif-icon">${mascot(d.mascots.basic)}</span>
-    <span class="notif-copy"><span class="notif-from"><b>킵고</b><span>지금</span></span><strong>${esc(first)}.</strong><span>${esc(rest.join(". "))}</span></span></button>`;
+  const push = d.push, has = push.level !== "none";
+  return `<div class="lock"><div class="lock-art" aria-hidden="true"><i class="hill far"></i><i class="hill near"></i></div><div class="lock-top">${ic("lock")}<p class="lock-date">${esc(d.date)}</p><p class="lock-time">${esc(d.push_time)}</p></div>
+    <div class="lock-stack">${mascot(d.mascots.basic, "lock-mascot")}${has ? banner(push.message, "button", `type="button" data-act="open-push" data-level="${esc(push.level)}" aria-label="킵고 알림, ${esc(push.message)}"`)
+      : '<p class="lock-quiet">새 알림이 없어요</p>'}</div>
+    <div class="lock-bottom"><span aria-hidden="true">${ic("torch")}</span><button type="button" class="lock-open" data-act="unlock">눌러서 열기</button><span aria-hidden="true">${ic("camera")}</span></div></div>`;
+}
+
+function rail(d, app) {
+  const t = d.trace, risk = t.prob >= t.threshold;
+  return `<p><b>이탈 확률 ${(t.prob * 100).toFixed(2)}%</b><span> · 기준 ${+(t.threshold * 100).toFixed(2)}% · </span><b class="${risk ? "risk" : "keep"}">${risk ? "이탈 위험" : "유지 예상"}</b></p>
+    <p><span>모델 예측 · ${t.basis === "answers" ? "점검 답 기준" : "기록 기준"}</span><button type="button" data-act="evening" aria-pressed="${app.lock}">${app.lock ? "지금 화면으로" : "8시 알림 보기"}</button></p>`;
 }
 
 export default function ({parentElement, data, setTriggerValue}) {
   const wrapper = parentElement.querySelector(".dg-home-device");
-  const root = wrapper.querySelector(".dg-home");
+  const root = wrapper.querySelector(".dg-home"), railBox = wrapper.querySelector(".phone-rail");
   let mount = root.phoneApp;
   if (!mount) {
-    root.innerHTML = '<div class="app-router" data-app-router></div><div class="app-overlay" data-app-overlay hidden></div>';
-    mount = root.phoneApp = {app: null, d: null, emit: null, router: root.firstElementChild, overlay: root.lastElementChild};
+    root.innerHTML = '<div class="app-router"></div><div class="app-layer" hidden></div>';
+    mount = root.phoneApp = {app: null, router: root.firstElementChild, layer: root.lastElementChild};
   }
-  const d = data, app = appState(d);
-  const first = app.scene == null, entered = app.scene !== d.scene, attached = mount.app !== app;
-  const stagePath = location.pathname;
-  const launchHome = d.scene === 0 && (entered || app.away);
-  app.away = false;
-  const {router, overlay} = mount;
-  mount.app = app;
-  mount.d = d;
-  mount.emit = setTriggerValue;
-  const check = app.diagnosis;
+  const d = data, app = appState(d), attached = mount.app !== app;
+  const {router, layer} = mount;
+  const check = app.check;
   const arrived = check.pending != null && check.pending === d.diagnosis.id;
   if (arrived) {
     check.result = d.diagnosis.outcome;
     check.pending = null;
+    check.failed = false;
+    clearTimeout(check.timer);
   }
-  if (entered) {
-    app.scene = d.scene;
-    app.unlocked = false;
-  }
-  if (launchHome) {
-    app.stack = ["home"];
-    app.leave = false;
-  }
-  setPhoneScene(wrapper, d.scene, d.mascots.basic, first || launchHome);
-  root.dataset.view = "app";
-  root.dataset.scene = String(d.scene);
+  const pushChanged = mount.push !== JSON.stringify(d.push);
+  mount.push = JSON.stringify(d.push);
+  mount.app = app;
+  mount.emit = setTriggerValue;
 
-  function render(direction = 0, focus = "") {
+  function paint(motion = "", focus = "") {
     const screen = route(app);
-    root.dataset.route = screen;
-    root.dataset.flow = screen === "lesson" ? (app.leave ? "prompt" : app.lesson.feedback || "question") : screen;
-    if (screen === "lesson") root.dataset.question = String(app.lesson.index+1);
+    root.dataset.route = app.lock ? "lock" : screen;
+    root.dataset.flow = screen === "lesson" ? (app.sheet === "leave" ? "prompt" : app.lesson.feedback || "question") : screen;
+    if (screen === "lesson") root.dataset.question = String(app.lesson.done + 1);
     else delete root.dataset.question;
-    if (screen === "diagnosis") {
-      if (!router.querySelector(".dg-lesson")) router.innerHTML = '<section class="dg-lesson" aria-label="학습 습관 점검"></section>';
-      if (check.pending) {
-        router.innerHTML = '<section class="service-center" role="status"><h2>답변을 확인하고 있어요</h2></section>';
-      } else {
-        const props = {...d.diagnosis, hosted: true, progress: check.progress, outcome: check.result || {...d.diagnosis.outcome, prob: null, prompts: [], scenarios: []}};
-        KGDiag.renderDiagnosis(router.firstElementChild, props, {progress: updateCheck, action: diagnosisAction});
-      }
-    } else {
-      const views = {home, learn, record, lesson: quiz, complete, reminder};
-      router.innerHTML = views[screen](d, app);
+    root.dataset.sheet = app.sheet || "";
+    wrapper.querySelector(".dg-phone").classList.toggle("locked", app.lock);
+    wrapper.querySelector(".dg-phone-time").textContent = app.lock ? "" : d.time;
+    router.hidden = app.lock;
+    router.inert = app.lock || !!app.sheet;
+    if (!app.lock) {
+      if (screen === "check") paintCheck();
+      else router.innerHTML = VIEWS[screen](d, app);
     }
-    if (direction) phonePush(router, direction);
-    if (focus) router.querySelector(focus)?.focus({preventScroll: true});
+    layer.hidden = !app.lock && !app.sheet;
+    layer.innerHTML = app.lock ? lock(d) : app.sheet ? SHEETS[app.sheet](d, app) : "";
+    if (motion === "sheet") phoneMove(layer.querySelector(".sheet, .alert-box"), "up");
+    else if (motion) phoneMove(router.firstElementChild, motion);
+    const scope = app.lock || app.sheet ? layer : router;
+    if (focus) scope.querySelector(focus)?.focus({preventScroll: true});
+    paintRail();
   }
+  function paintRail() {
+    const html = rail(d, app);
+    if (railBox.dataset.html !== html) {
+      railBox.dataset.html = html;
+      railBox.innerHTML = html;
+    }
+  }
+  function paintCheck() {
+    if (!router.querySelector(":scope > .dg-lesson")) router.innerHTML = '<section class="dg-lesson modal" aria-label="이번 주 리듬 점검"></section>';
+    const busy = check.pending ? (check.failed ? "failed" : "busy") : "";
+    const progress = check.pending ? {step: 5, answers: check.progress.answers} : check.progress;
+    const outcome = check.result || {...d.diagnosis.outcome, prob: null, prompts: [], scenarios: []};
+    KGDiag.renderDiagnosis(router.firstElementChild, {...d.diagnosis, hosted: true, busy, push: d.push, progress, outcome},
+      {progress: updateCheck, action: checkAction});
+  }
+  mount.paint = paint;
 
-  function push(screen) {
-    if (route(app) !== screen) app.stack.push(screen);
-    render(1);
+  function open(screen) {
+    app.sheet = null;
+    app.stack = [app.stack[0], screen];
+    paint("up", "h2");
   }
-  function back() {
-    if (app.stack.length > 1) app.stack.pop();
-    render(-1);
+  function close() {
+    app.sheet = null;
+    app.stack = [app.stack[0]];
+    paint("", ".tabbar [aria-current]");
   }
-  function tab(key) {
+  function goTab(key) {
     app.stack = [key];
-    app.leave = false;
-    render();
+    app.sheet = null;
+    paint("", "h1, .chips button");
+  }
+  function openSheet(name) {
+    app.sheet = name;
+    paint("sheet", "h2");
+  }
+  function submitCheck() {
+    const id = check.pending = newId();
+    check.failed = false;
+    check.result = null;
+    clearTimeout(check.timer);
+    check.timer = setTimeout(() => {
+      if (check.pending !== id) return;
+      check.failed = true;
+      if (route(app) === "check" && !app.lock) mount.paint();
+    }, RETRY_MS);
+    mount.emit("diagnosis", {id, step: 6, answers: structuredClone(check.progress.answers)});
+    paint();
   }
   function updateCheck(value) {
     if (check.pending) return;
     check.progress = value;
-    if (value.step === 6) {
-      check.pending = newId();
-      check.result = null;
-      mount.emit("diagnosis", {id: check.pending, step: 6, answers: structuredClone(value.answers)});
-    }
-    render();
+    if (value.step === 6) return submitCheck();
+    paint();
   }
-  function diagnosisAction({name, step}) {
-    if (name === "coach") return tab("home");
-    if (name === "back") return back();
-    if (name === "example") check.progress = {step: 0, answers: structuredClone(d.diagnosis.example_answers)};
+  function checkAction({name, step}) {
+    if (name === "back") return close();
+    if (name === "coach") return goTab("home");
+    if (name === "lesson") return startLesson();
+    if (name === "retry") return submitCheck();
+    if (name === "example") {
+      check.progress = {step: 6, answers: structuredClone(d.diagnosis.example_answers)};
+      return submitCheck();
+    }
     if (name === "restart") check.progress = blankCheck();
-    if (name === "edit") check.progress.step = step;
+    if (name === "edit") check.progress = {...check.progress, step};
     check.result = null;
-    render();
+    paint();
   }
   function startLesson() {
-    app.leave = false;
+    app.lock = false;
     if (!app.lesson || app.lesson.finished) {
-      app.lesson = {id: newId(), index: 0, answers: [], choice: null, feedback: null, finished: false};
+      const ids = d.path[0].items;
+      app.lesson = {id: newId(), queue: [...ids], total: ids.length, done: 0, missed: [], combo: 0, answers: {},
+                    choice: null, feedback: null, finished: false, started: Date.now()};
     }
-    push("lesson");
+    open("lesson");
   }
   function nextItem() {
     const run = app.lesson;
-    if (run.finished || run.feedback !== "correct") return;
-    const item = d.lessons[d.path[0].items[run.index]];
-    run.answers[run.index] = item.choices[run.choice];
-    if (run.index + 1 < d.path[0].items.length) {
-      run.index++;
-      run.choice = run.feedback = null;
-      render(1, "h2");
-      return;
-    }
+    if (!run.feedback) return;
+    const id = run.queue.shift();
+    if (run.feedback === "correct") run.done++;
+    else run.queue.push(id);  // 틀린 단어는 레슨 끝에 "다시 나온 단어"로 한 번 더 나와요
+    run.choice = run.feedback = null;
+    if (run.queue.length) return paint("push", "h2");
     run.finished = true;
-    app.completions.push({id: run.id, answers: [...run.answers]});
+    const secs = Math.max(1, Math.round((Date.now() - run.started) / 1000));
+    app.completions.push({id: run.id, answers: d.path[0].items.map(k => run.answers[k]), correct: run.total - run.missed.length,
+                          total: run.total, time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`});
     app.xp += d.initial.lesson_xp;
+    app.extended = !app.practiced;
     if (!app.practiced) { app.practiced = true; app.streak++; }
     if (!app.doneNodes.includes(0)) app.doneNodes.push(0);
-    app.stack[app.stack.length-1] = "complete";
-    render(1, "h2");
-    if (app.scene === 7) kgDawn();
-  }
-  function overlays() {
-    const locked = app.scene === 6 && !app.unlocked;
-    wrapper.querySelector(".dg-phone").classList.toggle("locked", locked);
-    const dawn = app.scene === 7 && document.documentElement.dataset.dawn === "1";
-    wrapper.querySelector(".dg-phone-time").textContent = (app.scene === 6 || (app.scene === 7 && !dawn)) ? d.push_time : d.time;
-    router.inert = locked;
-    router.hidden = locked;
-    if (locked && overlay.hidden) overlay.innerHTML = lock(d);
-    if (!locked && !overlay.hidden) overlay.replaceChildren();
-    overlay.hidden = !locked;
-    root.dataset.overlay = locked ? "lock" : "";
-    root.dataset.phase = dawn ? "after" : "before";
+    app.stack[app.stack.length - 1] = "complete";
+    paint("push", "h2");
   }
   function click(event) {
-    const b = event.target.closest("button[data-act]");
+    const b = event.target.closest("[data-act]");
     if (!b || b.disabled) return;
-    if (event.detail === 0) phoneTap(event);
-    const act = b.dataset.act;
     const run = app.lesson;
-    switch (act) {
-      case "tab": return tab(b.dataset.tab);
-      case "diagnosis": return push("diagnosis");
-      case "reminder": return push("reminder");
-      case "allow-reminder": app.reminder = true; return render();
-      case "back": return back();
-      case "unlock":
-        app.unlocked = true;
-        overlays();
-        return d.alert ? startLesson() : render();
+    switch (b.dataset.act) {
+      case "tab": return goTab(b.dataset.tab);
       case "open-lesson": return startLesson();
-      case "ask": app.leave = true; return render(0, "#leave-title");
-      case "keep": app.leave = false; return render(0, ".close-lesson");
-      case "save-exit": app.leave = false; return back();
+      case "check": return open("check");
+      case "reminder": return openSheet("reminder");
+      case "allow": app.sheet = "permission"; return paint("sheet", "h2");
+      case "grant": app.reminder = true; app.sheet = null; return paint("", ".chips .bell");
+      case "deny": app.sheet = null; return paint("", ".chips .bell");
+      case "reminder-off": app.reminder = false; app.sheet = null; return paint("", ".chips .bell");
+      case "sheet-close": {
+        const wasLeave = app.sheet === "leave";
+        app.sheet = null;
+        return paint("", wasLeave ? ".modal-top button" : ".chips .bell");
+      }
+      case "ask": return openSheet("leave");
+      case "keep": app.sheet = null; return paint("", ".modal-top button");
+      case "save-exit": return close();
+      case "evening":
+        app.lock = !app.lock;
+        app.sheet = null;
+        return paint(app.lock ? "" : "up");
+      case "unlock": app.lock = false; return paint("up");
+      case "open-push": return startLesson();
+      case "speak": {
+        const word = d.lessons[run.queue[0]].prompt;
+        if ("speechSynthesis" in window) {
+          speechSynthesis.cancel();
+          const say = new SpeechSynthesisUtterance(word);
+          say.lang = "en-US";
+          say.rate = .9;
+          speechSynthesis.speak(say);
+        }
+        return;
+      }
       case "answer":
-        if (!run.feedback) { run.choice = Number(b.dataset.value); render(0, '[data-value="'+run.choice+'"]'); }
+        if (!run.feedback) { run.choice = Number(b.dataset.value); paint("", `[data-value="${run.choice}"]`); }
         return;
       case "submit": {
         if (run.choice == null || run.feedback) return;
-        const item = d.lessons[d.path[0].items[run.index]];
-        run.feedback = item.choices[run.choice] === item.answer ? "correct" : "wrong";
-        return render(0, ".grade-sheet button");
+        const id = run.queue[0], item = d.lessons[id], right = item.choices[run.choice] === item.answer;
+        run.feedback = right ? "correct" : "wrong";
+        if (right) { run.combo++; run.answers[id] = item.answer; }
+        else { run.combo = 0; if (!run.missed.includes(id)) run.missed.push(id); }
+        paint("", ".feedback button");
+        phoneMove(router.querySelector(".feedback"), "up");
+        return;
       }
-      case "retry": run.feedback = null; return render(0, '[data-value="'+run.choice+'"]');
       case "continue": return nextItem();
-      case "show-record": return tab("record");
+      case "after-complete":
+        if (!app.extended) return goTab("home");
+        app.extended = false;
+        app.stack[app.stack.length - 1] = "streak";
+        return paint("push", "h2");
     }
   }
-  mount.onDawn ??= () => {
-    if (mount.app.scene === 7) {
-      root.dataset.phase = "after";
-      wrapper.querySelector(".dg-phone-time").textContent = mount.d.time;
-    }
+  wrapper.onclick = click;
+  wrapper.onkeydown = event => {
+    if (event.key !== "Escape" || event.repeat) return;
+    if (app.sheet && app.sheet !== "permission") { event.preventDefault(); click({target: layer.querySelector('[data-act="sheet-close"]')}); }
   };
-  root.onpointerdown = event => {
-    const button = event.target.closest("button:not(:disabled)");
-    if (button && event.button === 0 && router.phoneSlide?.playState === "running") {
-      button.setPointerCapture(event.pointerId);
-    }
-    phoneTap(event);
-  };
-  root.onclick = click;
-  window.addEventListener("kg-dawn", mount.onDawn);
-  if (attached || launchHome || (arrived && route(app) === "diagnosis")) render();
-  overlays();
+
+  if (!window.__kgLaunched) {  // 처음 열 때 한 번만, 글자 없는 실행 화면(앱 아이콘)
+    window.__kgLaunched = true;
+    const splash = document.createElement("div");
+    splash.className = "launch";
+    splash.setAttribute("aria-hidden", "true");
+    splash.innerHTML = APP_ICON;
+    root.append(splash);
+    setTimeout(() => {
+      if (phoneStill()) return splash.remove();
+      splash.animate([{opacity: 1}, {opacity: 0}], {duration: 200}).onfinish = () => splash.remove();
+    }, 600);
+  }
+  if (attached || (arrived && route(app) === "check") || (pushChanged && app.lock)) paint();
+  else paintRail();
   return () => {
-    if (location.pathname !== stagePath) app.away = true;
-    window.removeEventListener("kg-dawn", mount.onDawn);
-    closePhoneSplash(wrapper);
-    router.phoneSlide?.cancel();
-    cancelAnimationFrame(router.querySelector(".dg-lesson")?.animation);
+    router.firstElementChild?.phoneSlide?.cancel();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
   };
 }
+
+const VIEWS = {home, learn, record, lesson: quiz, complete, streak: streakScreen};

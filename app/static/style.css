@@ -365,22 +365,52 @@ html[data-theme="night"]:not([data-force="day"]) :is(a, button, summary, [tabind
 .st-key-sc-top-links { gap: clamp(12px, 1.6vw, 28px); }
 .st-key-sc-top-links a p { font-weight: 700; color: var(--ink-secondary, #324239); }
 
+/* 줄 하나 = 문서(최대 880px) + 사이 + 휴대폰. 휴대폰 높이는 화면 높이에서 머리줄 · 위 여백 · 휴대폰 아래 줄(--sc-rail-h)을 뺀 값.
+   wrap 을 끄지 않는다(줄 자체가 스크롤 상자가 되어 sticky 가 죽음) */
 .st-key-sc-main {
-  --dg-phone-h: clamp(560px, calc(100dvh - var(--sc-top-h) - 40px), 940px);
-  flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: clamp(32px, 3vw, 64px); padding-block: 16px 0;
+  --sc-rail-h: 40px; --sc-gap: clamp(32px, 3vw, 56px);
+  --dg-phone-h: clamp(560px, calc(100dvh - var(--sc-top-h) - 32px - var(--sc-rail-h)), 940px);
+  --sc-phone-w: calc(var(--dg-phone-h) * .94 * 360 / 700);  /* 그려지는 휴대폰 = 높이의 .94 */
+  flex-wrap: nowrap; align-items: flex-start; justify-content: center; padding-block: 16px 0;
+  gap: var(--sc-gap); width: 100%; max-width: calc(880px + var(--sc-gap) + var(--sc-phone-w)); margin-inline: auto;
 }
 .st-key-sc-main > :has(> .st-key-sc-doc) { flex: 1 1 0; min-width: 0; max-width: 880px; }
 /* 고정은 칸을 감싼 바깥 상자에. top = 머리줄 + 처음 위 여백이라 스크롤해도 휴대폰 자리가 그대로 */
 .st-key-sc-main > :has(> .st-key-sc-phone) {
-  position: sticky; top: calc(var(--sc-top-h) + 16px); flex: none; align-self: flex-start;
-  width: calc(var(--dg-phone-h) * .94 * 360 / 700);
+  position: sticky; top: calc(var(--sc-top-h) + 16px); flex: none; align-self: flex-start; width: var(--sc-phone-w);
 }
+.st-key-sc-phone { gap: 8px; }
+/* 좁은 화면: 휴대폰이 먼저, 고정 없이 문서와 같이 스크롤 */
+@media (max-width: 1099px) {
+  .st-key-sc-main { flex-direction: column; align-items: center; --dg-phone-h: 640px; }
+  .st-key-sc-main > :has(> .st-key-sc-phone) { position: static; order: -1; align-self: center; }
+  .st-key-sc-main > :has(> .st-key-sc-doc) { width: 100%; }
+}
+
+/* 문서 섹션: 단계 · 제목 · 한 줄 결론 · 그림 하나 · 사실 타일 · 근거. 색은 R17 밝은 토큰(contrast_tokens.py) */
 .st-key-sc-doc { gap: 0; }
 .st-key-sc-doc > :last-child [class*="st-key-sc-sec-"] { border-bottom: 0; }
-[class*="st-key-sc-sec-"] { gap: .75rem; padding-block: 1.75rem 2rem; border-bottom: 1px solid var(--dg-line, #e3eadf); scroll-margin-top: calc(var(--sc-top-h) + 8px); }
-.sc-take { margin: 0; font: 700 1.2rem/1.5 var(--font-body); color: var(--dg-ink, #1b2b1f); word-break: keep-all; }
-[data-testid="stHtml"] .sc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
-.sc-facts li { display: grid; gap: 2px; padding: .75rem 1rem; border-radius: var(--dg-r, 16px); background: var(--dg-mint, #eef7e8); word-break: keep-all; }
-.sc-facts span { font-size: .8125rem; font-weight: 700; color: var(--dg-muted, #5b6b5f); }
-.sc-facts b { font: 800 1rem/1.4 var(--font-body); color: var(--dg-ink, #1b2b1f); }
-.sc-note { margin: 0; font-size: .9rem; color: var(--dg-muted, #5b6b5f); word-break: keep-all; }
+[class*="st-key-sc-sec-"] {
+  gap: .75rem; padding-block: 1.75rem 2rem; border-bottom: 1px solid #E3EADF; scroll-margin-top: calc(var(--sc-top-h) + 8px);
+}
+[class*="st-key-sc-sec-"] h2 { padding-block: 0 .375rem; }
+.sc-phase { margin: 0 0 -.5rem; font: 700 .75rem/1.3 var(--font-body); letter-spacing: .02em; color: #5B6B5F; }
+.sc-take { margin: 0; font: 700 1.125rem/1.5 var(--font-body); color: #1B2B1F; word-break: keep-all; }
+[data-testid="stHtml"] .sc-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none;
+}
+.sc-facts li { display: grid; align-content: start; gap: 4px; padding: .75rem 1rem; border-radius: 12px; background: #F4F7F5; word-break: keep-all; }
+.sc-facts span { font: 700 .8125rem/1.3 var(--font-body); color: #5B6B5F; }
+.sc-facts b { font: 800 1rem/1.45 var(--font-body); color: #1B2B1F; font-variant-numeric: tabular-nums; }
+[data-testid="stHtml"] .sc-facts .sc-arrow { font-family: system-ui, -apple-system, sans-serif !important; font-weight: 700; }
+:is(.sc-cap, .sc-basis, .sc-note, .sc-pending) { margin: 0; font: 500 .8125rem/1.5 var(--font-body); color: #5B6B5F; word-break: keep-all; }
+.sc-note { font-weight: 700; }
+.sc-pending { margin-top: .25rem; font-weight: 700; color: #1B2B1F; }
+[class*="st-key-sc-sec-"] [data-testid="stImageCaption"] { font-size: .8125rem; color: #5B6B5F; opacity: 1; text-align: left; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sc-chips a {
+  padding: .375rem .875rem; border-radius: 999px; background: #EEF7E8; color: #0B6A2C; font: 700 .8125rem/1.3 var(--font-body);
+  text-decoration: none;
+}
+.sc-chips a:hover { text-decoration: underline; }
+.sc-chips a:focus-visible { outline: 2px solid #0B6A2C; outline-offset: 2px; }

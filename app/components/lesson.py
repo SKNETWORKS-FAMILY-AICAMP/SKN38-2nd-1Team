@@ -4,12 +4,12 @@ import streamlit as st
 
 import core
 import ui
-from components.frame import FRAME_CSS, PHONE_MOTION_JS, phone
+from components.frame import FRAME_CSS, PHONE_ICONS_JS, PHONE_MOTION_JS, phone
 
 HERE = Path(__file__).parent
 KG_DIAG_JS = (HERE / "lesson.js").read_text(encoding="utf-8")
 LESSON_CSS = (HERE / "lesson.css").read_text(encoding="utf-8")
-LESSON_JS = PHONE_MOTION_JS + KG_DIAG_JS + """
+LESSON_JS = PHONE_MOTION_JS + PHONE_ICONS_JS + KG_DIAG_JS + """
 export default function ({parentElement, data, setStateValue, setTriggerValue}) {
   return KGDiag.renderDiagnosis(parentElement.querySelector(".dg-lesson"), data, {
     progress: value => setStateValue("progress", value),
@@ -21,6 +21,9 @@ DIAG_TERMS = ("연습한 시간대", "최근 이틀 연습 횟수", "그 전 이
 DIAG_QUESTIONS = tuple(term + ending for term, ending in zip(
     DIAG_TERMS, ("를 모두 골라 주세요", "는 몇 회예요?", "는 몇 회예요?", "는 몇 회예요?", "는 몇 개예요?", "은 어느 정도였어요?"),
 ))
+# 학습자 앱(휴대폰 리듬 점검)에서 쓰는 같은 여섯 질문의 학습자 말투. 운영 진단 화면은 위 DIAG_QUESTIONS 를 그대로 써요
+LEARNER_QUESTIONS = ("지난 8일 중 연습한 날을 골라 주세요", "최근 이틀 동안 몇 번 연습했어요?", "그 전 이틀 동안은 몇 번 했어요?",
+                     "그보다 전에는 몇 번 했어요?", "요즘 연습하는 언어는 몇 개예요?", "문제를 얼마나 맞히는 편이에요?")
 lesson = st.components.v2.component(
     "dongo_lesson",
     html='<div class="dg-lesson-device">' + phone(

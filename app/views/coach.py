@@ -4,7 +4,7 @@ import streamlit as st
 
 import core
 import ui
-from components.frame import FRAME_CSS, phone
+from components.frame import CLOSE_SVG, FRAME_CSS, phone
 from components.home import VOCAB_LESSONS
 
 state = st.session_state
@@ -49,38 +49,37 @@ SHEET = "".join(
 )
 SCREEN = (
     '<div class="dg-go" data-state="ask">'
-    '<div class="dg-go-lesson" aria-hidden="true" inert><div class="top"><span class="ms">close</span><i class="track"><b></b></i></div>'
+    '<div class="dg-go-lesson" aria-hidden="true" inert><div class="top">' + CLOSE_SVG + '<i class="track"><b></b></i></div>'
     '<p class="tag">복습할 단어</p><p class="q">이 단어의 뜻은?</p>'
     f'<p class="word-card" lang="en">{escape(review["prompt"])}</p><div class="opts">{choices}</div></div>'
     f'<div class="dg-go-sheet" role="group" aria-label="학습을 멈출 때"><i class="handle" aria-hidden="true"></i>{SHEET}</div></div>'
 )
 GO_CSS = """
 .dg-go-device { display: flex; justify-content: center; }
-.dg-go { position: relative; flex: 1; color: var(--phone-ink,var(--st-text-color)); background: var(--phone-screen-bg,var(--st-background-color)); font: 500 calc(16 * var(--dg-u))/1.4 var(--font-body,"SUIT",sans-serif); }
-.dg-go-lesson { padding: var(--dg-s2) calc(20 * var(--dg-u)); }
-.dg-go-lesson .top { display: flex; align-items: center; gap: var(--dg-s3); color: var(--st-gray-text-color); }
-.dg-go-lesson .ms { font-family: "Material Symbols Rounded"; font-size: calc(26 * var(--dg-u)); line-height: 1; font-feature-settings: "liga"; }
-.dg-go-lesson .track { flex: 1; height: calc(12 * var(--dg-u)); border-radius: calc(6 * var(--dg-u)); background: var(--st-border-color); overflow: hidden; }
-.dg-go-lesson .track b { display: block; width: 60%; height: 100%; background: var(--dg-btn-bg); }
-.dg-go-lesson .tag { margin: calc(22 * var(--dg-u)) 0 var(--dg-s1); color: var(--dg-t-blue); font-weight: 800; font-size: var(--text-label,18px); }
-.dg-go-lesson .q { margin: 0; font: 700 calc(20 * var(--dg-u))/1.3 var(--font-display); }
-.dg-go-lesson .word-card { margin: var(--dg-s3) 0; padding: var(--dg-s3); border-radius: var(--dg-btn-radius);
-  background: var(--raised); color: var(--ink); text-align: center; font: 800 max(calc(25 * var(--fp)), calc(30 * var(--dg-u)))/1.35 var(--font-body); }
-.dg-go-panel summary { min-height: 44px; align-content: center; cursor: pointer; font-size: max(calc(16 * var(--fp)),calc(17 * var(--dg-u))); }
-.dg-go-lesson .opts { display: grid; gap: calc(10 * var(--dg-u)); }
-.dg-go-lesson .opts span { padding: var(--dg-s3) var(--dg-s4); background: var(--phone-card-bg-2,var(--st-secondary-background-color)); border-radius: var(--dg-btn-radius); font-weight: 700; }
-.dg-go::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb,var(--phone-ink,var(--st-text-color)) 42%,transparent); }
-.dg-go-sheet { position: absolute; inset: auto 0 0; z-index: 1; padding: calc(12 * var(--dg-u)) calc(20 * var(--dg-u)) var(--dg-s6);
-  border-radius: calc(28 * var(--dg-u)) calc(28 * var(--dg-u)) 0 0; background: var(--phone-card-bg,var(--st-background-color)); text-align: center; animation: dg-sheet .32s ease-out both; }
-.dg-go-sheet .handle { display: block; width: calc(38 * var(--dg-u)); height: 4px; margin: 0 auto; background: var(--divider-strong,var(--st-border-color)); border-radius: 4px; }
+.dg-go { position: relative; flex: 1; color: var(--ink); background: var(--face); }
+.dg-go-lesson { padding: var(--s2) var(--gutter); }
+.dg-go-lesson .top { display: flex; align-items: center; gap: var(--s3); color: var(--muted); font-size: calc(26 * var(--ph)); }
+.dg-go-lesson .track { flex: 1; height: calc(16 * var(--ph)); border-radius: 999px; background: var(--off); overflow: hidden; }
+.dg-go-lesson .track b { display: block; width: 60%; height: 100%; border-radius: inherit; background: var(--brand-mark); }
+.dg-go-lesson .tag { margin: var(--s5) 0 var(--s1); color: var(--brand-deep); font: 800 var(--t-foot)/1.3 var(--ui-font); }
+.dg-go-lesson .q { margin: 0; font: 700 var(--t-title2)/1.25 var(--display); }
+.dg-go-lesson .word-card { margin: var(--s3) 0; padding: var(--s5) var(--s3); border: 2px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--ink); text-align: center; font: 800 var(--t-title1)/1.3 var(--font-body); }
+.dg-go-panel summary { min-height: 44px; align-content: center; cursor: pointer; font-size: var(--t-body); }
+.dg-go-lesson .opts { display: grid; gap: var(--s3); }
+.dg-go-lesson .opts span { min-height: calc(56 * var(--ph)); align-content: center; padding: var(--s2) var(--s4); border: 2px solid var(--line); border-bottom-width: 4px;
+  border-radius: var(--radius-s); font-weight: 700; }
+.dg-go::after { content: ""; position: absolute; inset: 0; background: #1B2B1F66; }
+.dg-go-sheet { position: absolute; inset: auto 0 0; z-index: 1; padding: var(--s3) var(--gutter) var(--safe);
+  border-radius: calc(24 * var(--ph)) calc(24 * var(--ph)) 0 0; background: var(--face); text-align: center; animation: dg-sheet .28s ease-out both; }
+.dg-go-sheet .handle { display: block; width: calc(40 * var(--ph)); height: calc(5 * var(--ph)); margin: 0 auto; background: var(--edge); border-radius: 4px; }
 @keyframes dg-sheet { from { transform: translateY(100%); } }
-.dg-go-panel { display: none; flex-direction: column; align-items: center; gap: var(--dg-s2); }
+.dg-go-panel { display: none; flex-direction: column; align-items: center; gap: var(--s2); }
 """ + ",\n".join(f'.dg-go[data-state="{p[0]}"] [data-for="{p[0]}"]' for p in PANELS) + """ { display: flex; }
-.dg-go-panel img { width: calc(104 * var(--dg-u)); height: calc(104 * var(--dg-u)); object-fit: contain; animation: dg-pop .32s ease-out both; }
-.dg-go-panel h3 { margin: 0; font: 700 calc(26 * var(--dg-u))/1.3 var(--font-display,"Dunggeunmiso","SUIT",sans-serif); }
-.dg-go-panel p { margin: 0 0 var(--dg-s2); color: var(--phone-muted,var(--st-gray-text-color)); font-size: max(calc(16 * var(--fp)),calc(17 * var(--dg-u))); }
-.dg-go-panel .dg-btn { box-shadow: none; font-size: max(calc(16 * var(--fp)),calc(17 * var(--dg-u))); }
-.dg-go-panel .dg-btn.text { min-height: max(calc(44 * var(--fp)),calc(44 * var(--dg-u))); }
+.dg-go-panel img { width: calc(104 * var(--ph)); height: calc(104 * var(--ph)); object-fit: contain; animation: dg-pop .32s ease-out both; }
+.dg-go-panel h3 { margin: 0; font: 700 var(--t-title2)/1.3 var(--display); }
+.dg-go-panel p { margin: 0 0 var(--s2); color: var(--muted); font-size: var(--t-body); }
+.dg-go-panel .dg-btn { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .dg-go-sheet,.dg-go-panel img { animation: none; } }
 """
 GO_JS = """

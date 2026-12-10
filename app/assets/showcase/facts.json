@@ -1,0 +1,268 @@
+{
+ "source": "reports/scripts/export_showcase_facts.py",
+ "funnel": {
+  "raw_rows": 12854226,
+  "raw_learners": 115222,
+  "ref_utc": "2013-03-08 16:14:57+00:00",
+  "last_utc": "2013-03-12 16:14:57+00:00",
+  "duplicate_rows_removed": 81,
+  "clean_rows": 12854145,
+  "pre_rows": 8666443,
+  "post_rows": 4187702,
+  "post_only_learners": 26783,
+  "excluded_inactive_96h": 28647,
+  "excluded_not_back_share": 0.8372,
+  "cohort_learners": 59792,
+  "churn_1": 34426,
+  "churn_0": 25366,
+  "churn_rate": 0.5758,
+  "table_shape": [
+   59792,
+   19
+  ],
+  "single_session_learners": 14314,
+  "excluded_learners": 55430,
+  "source": "reports/scripts/data_funnel.py -> out/data_funnel.json (checks 01_data_preprocessing#4)"
+ },
+ "eda": {
+  "train_n": 41854,
+  "train_churn_rate": 0.5758,
+  "medians": [
+   {
+    "feature": "n_active_days",
+    "retained": 3.0,
+    "churned": 1.0
+   },
+   {
+    "feature": "n_sessions",
+    "retained": 7.0,
+    "churned": 3.0
+   },
+   {
+    "feature": "hours_since_last",
+    "retained": 22.3056,
+    "churned": 43.9949
+   },
+   {
+    "feature": "accuracy",
+    "retained": 0.9111,
+    "churned": 0.9074
+   }
+  ],
+  "by_active_days": [
+   {
+    "n_active_days": 1,
+    "learners": 18420,
+    "churn_rate": 0.738
+   },
+   {
+    "n_active_days": 2,
+    "learners": 9451,
+    "churn_rate": 0.6063
+   },
+   {
+    "n_active_days": 3,
+    "learners": 5690,
+    "churn_rate": 0.462
+   },
+   {
+    "n_active_days": 4,
+    "learners": 3612,
+    "churn_rate": 0.3654
+   },
+   {
+    "n_active_days": 5,
+    "learners": 2154,
+    "churn_rate": 0.2526
+   },
+   {
+    "n_active_days": 6,
+    "learners": 1346,
+    "churn_rate": 0.1568
+   },
+   {
+    "n_active_days": 7,
+    "learners": 784,
+    "churn_rate": 0.0791
+   },
+   {
+    "n_active_days": 8,
+    "learners": 397,
+    "churn_rate": 0.0202
+   }
+  ],
+  "single_session": {
+   "learners": 10001,
+   "churn_rate": 0.7888,
+   "others_learners": 31853,
+   "others_churn_rate": 0.5089
+  },
+  "source": "reports/scripts/eda_train.py -> out/eda_train.json (team Train split; checks 01_data_preprocessing#4,13)"
+ },
+ "features": {
+  "definitions": {
+   "n_sessions": "고유 timestamp 수 (세션 대용값)",
+   "n_rows": "연습 행 수 (중복 제거 뒤)",
+   "n_attempts": "session_seen 합 (실제 시도 수)",
+   "n_lexemes": "고유 lexeme_id 수",
+   "n_active_days": "(age - 1) // 86400 의 고유값 수 (REF 에서 거꾸로 센 24시간 칸, 달력 날짜 아님). 가장 최근 칸 = [REF-86400, REF)",
+   "hours_since_last": "(REF - 마지막 timestamp) / 3600",
+   "obs_days": "(REF - 첫 timestamp) / 86400. 파일에서 처음 본 시각부터, 가입 기간 아님",
+   "span_days": "(마지막 timestamp - 첫 timestamp) / 86400. 최근성과 분리한 활동 폭",
+   "sessions_per_active_day": "n_sessions / n_active_days",
+   "session_gap_hours": "사용자별 고유 timestamp 를 시간순 정렬한 뒤 이웃한 두 세션 차이의 중앙값 / 3600. n_sessions == 1 이면 빈칸(NaN), 채우기는 모델 단계에서 학습셋 값으로",
+   "sessions_last48h": "0 < age <= 172800 인 고유 timestamp 수",
+   "sessions_prev48h": "172800 < age <= 345600 인 고유 timestamp 수",
+   "accuracy": "session_correct 합 / session_seen 합 (시도 수로 가중한 정답률)",
+   "hist_seen_max": "history_seen 최댓값 = 한 단어의 최대 과거 노출 횟수",
+   "hist_accuracy": "pre 를 user_id, lexeme_id, timestamp, history_seen 오름차순 정렬 뒤 (user_id, lexeme_id) 별 마지막 행만 남겨 history_correct 합 / history_seen 합",
+   "delta_median_days": "delta 중앙값 / 86400 = 단어를 다시 보기까지 간격",
+   "n_languages": "고유 learning_language 수"
+  },
+  "gap_missing": {
+   "label": "연습 간격 빈 값 표시",
+   "definition": "session_gap_hours 가 빈 칸(연습이 한 번뿐)이면 1, 아니면 0. 모델 단계에서 추가"
+  },
+  "groups": [
+   [
+    "양",
+    5
+   ],
+   [
+    "최근",
+    3
+   ],
+   [
+    "기간",
+    2
+   ],
+   [
+    "리듬",
+    2
+   ],
+   [
+    "실력",
+    2
+   ],
+   [
+    "복습",
+    2
+   ],
+   [
+    "언어",
+    1
+   ]
+  ],
+  "source": "owner PLAN.md 피처 table; groups from GROUPS in export_showcase_facts.py; gap_missing 01_data_preprocessing#10"
+ },
+ "notebook": {
+  "split": {
+   "value": {
+    "train": [
+     41854,
+     0.5758
+    ],
+    "val": [
+     8969,
+     0.5758
+    ],
+    "test": [
+     8969,
+     0.5758
+    ]
+   },
+   "cell": "01_data_preprocessing#7"
+  },
+  "gap_fill_hours": {
+   "value": 0.1906,
+   "cell": "01_data_preprocessing#10"
+  },
+  "model_columns": {
+   "value": 18,
+   "cell": "01_data_preprocessing#10"
+  },
+  "hist_seen_max_skew": {
+   "value": 19.68,
+   "cell": "01_data_preprocessing#13"
+  },
+  "hist_seen_max_p99": {
+   "value": 333.47,
+   "cell": "01_data_preprocessing#13"
+  },
+  "hist_seen_max_max": {
+   "value": 5617,
+   "cell": "01_data_preprocessing#13"
+  },
+  "log1p_columns": {
+   "value": 11,
+   "cell": "01_data_preprocessing#16"
+  },
+  "scaled_columns": {
+   "value": 18,
+   "cell": "01_data_preprocessing#19"
+  },
+  "mlp_60_val_loss": {
+   "value": 0.5729,
+   "cell": "03_mlp_regularization#6"
+  },
+  "mlp_es_val_loss": {
+   "value": 0.5687,
+   "cell": "03_mlp_regularization#6"
+  },
+  "mlp_es_best_epoch": {
+   "value": 14,
+   "cell": "03_mlp_regularization#6"
+  },
+  "mlp_es_epochs_run": {
+   "value": 24,
+   "cell": "03_mlp_regularization#6"
+  },
+  "xgb_default_gap": {
+   "value": 0.0769,
+   "cell": "04_xgboost_lightgbm#13"
+  },
+  "xgb_depth3_gap": {
+   "value": 0.002,
+   "cell": "04_xgboost_lightgbm#13"
+  },
+  "optuna_trials": {
+   "value": 30,
+   "cell": "05_lightgbm_tuning#6"
+  },
+  "leaves7_logloss": {
+   "value": 0.5679,
+   "cell": "05_lightgbm_tuning#10"
+  },
+  "optuna_logloss": {
+   "value": 0.567,
+   "cell": "05_lightgbm_tuning#10"
+  },
+  "optuna_trees": {
+   "value": 124,
+   "cell": "05_lightgbm_tuning#10"
+  },
+  "boosting_auc_min": {
+   "value": 0.7495,
+   "cell": "04_xgboost_lightgbm#13"
+  },
+  "boosting_auc_max": {
+   "value": 0.7633,
+   "cell": "05_lightgbm_tuning#10"
+  },
+  "best_threshold": {
+   "value": 0.42,
+   "cell": "06_threshold_selection#8"
+  },
+  "best_f1": {
+   "value": 0.7792,
+   "cell": "06_threshold_selection#8"
+  },
+  "band_0005": {
+   "value": [
+    0.34,
+    0.46
+   ],
+   "cell": "06_threshold_selection#8"
+  }
+ }
+}
