@@ -293,10 +293,44 @@ def answers_from_user(user_id):
 
 def what_if(answers):
     """같은 관찰창에서 답만 바꿔요. delta는 바꾼 답의 확률에서 원래 답의 확률을 뺀 값이에요."""
+    return _what_if(answers, record=None)
+
+
+def what_if_record(X_record, answers):
+    """실제 기록에서 오늘 연습 횟수나 정답률만 바꿔 원래 기록의 확률과 비교해요."""
+    if len(X_record) != 1:
+        raise ValueError("한 사람의 학습 기록을 넣어 주세요.")
+    return _what_if(answers, record=X_record)
+
+
+def _changed_record(record, key, answers, candidate, recalled):
+    row = record.iloc[0]
+    changed = record.copy()
+    if key == "accuracy_up":
+        # 다음 구간의 학습셋 중앙값은 바꾼 답을 변환한 행에 들어 있어요.
+        accuracy = recalled["accuracy"].iloc[0]
+        if accuracy > row["accuracy"]:
+            changed["accuracy"] = accuracy
+            return changed
+        return None
+
+    extra = candidate["counts"][0] - (answers["counts"][0] or 0)
+    changed["n_sessions"] += extra
+    changed["sessions_last48h"] += extra
+    if 0 not in answers["slots"]:
+        changed["n_active_days"] += 1
+        hours = min(row["hours_since_last"], recalled["hours_since_last"].iloc[0])
+        changed["hours_since_last"] = hours
+        changed["span_days"] = row["obs_days"] - hours / 24
+    changed["sessions_per_active_day"] = changed["n_sessions"] / changed["n_active_days"]
+    return changed
+
+
+def _what_if(answers, record):
     baseline, _, _ = features_from_answers(**answers)
     if baseline is None:
         return []
-    original = float(predict(baseline)[0])
+    original = float(predict(baseline if record is None else record)[0])
     slots = sorted(answers["slots"])
     counts = list(answers["counts"])
     candidates = []
@@ -317,10 +351,15 @@ def what_if(answers):
     results = []
     for key, label, candidate in candidates:
         X, _, _ = features_from_answers(**candidate)
-        if X is not None and not X.equals(baseline):
-            probability = float(predict(X)[0])
-            results.append({"id": key, "label": label, "answers": candidate,
-                            "prob": probability, "delta": probability - original})
+        if X is None or X.equals(baseline):
+            continue
+        if record is not None:
+            X = _changed_record(record, key, answers, candidate, X)
+            if X is None:
+                continue
+        probability = float(predict(X)[0])
+        results.append({"id": key, "label": label, "answers": candidate,
+                        "prob": probability, "delta": probability - original})
     return results
 
 

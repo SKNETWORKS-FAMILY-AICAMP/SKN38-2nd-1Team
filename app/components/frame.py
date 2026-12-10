@@ -15,11 +15,16 @@ const phoneStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // 화면 전환 0.28초. push = 옆에서 들어옴, back = 반대쪽, up = 아래에서 올라옴(모달 · 시트). 움직임 줄이기 설정이면 바로 바뀌어요
 function phoneMove(element, kind = "push") {
   if (!element) return;
+  let start;
+  if (element.phoneSlide?.playState === "running") {
+    const current = getComputedStyle(element);
+    start = {transform: current.transform, opacity: current.opacity};
+  }
   element.phoneSlide?.cancel();
   if (phoneStill()) return;
   const from = {push: "translateX(24%)", back: "translateX(-24%)", up: "translateY(12%)"}[kind];
-  element.phoneSlide = element.animate([{transform: from, opacity: .4}, {transform: "none", opacity: 1}],
-    {duration: 280, easing: "cubic-bezier(.2,.76,.24,1)"});
+  element.phoneSlide = element.animate([start || {transform: from, opacity: .4}, {transform: "none", opacity: 1}],
+    {duration: 280, easing: "cubic-bezier(.22,1,.36,1)"});
 }
 """
 

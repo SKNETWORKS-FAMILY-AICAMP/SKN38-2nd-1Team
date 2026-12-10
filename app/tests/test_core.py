@@ -212,6 +212,64 @@ def test_what_if_is_recomputed_without_changing_answers():
     assert core.what_if({"slots": [0], "counts": [limit, 0, 0]}) == []
 
 
+def _single_session_record(practiced_today):
+    val = core.load_val().merge(core.load_table(), on=["user_id", "churn"])
+    possible = val[(val.n_sessions == 1) & (val.hours_since_last <= 48) & (val.accuracy < core.ACCURACY_CUTS[-1])]
+    uid = possible.loc[(possible.hours_since_last <= 24) == practiced_today, "user_id"].iloc[0]
+    return core.user_features(uid), core.answers_from_user(uid)["answers"]
+
+
+@pytest.mark.parametrize("practiced_today", [False, True], ids=["new-day", "already-active"])
+def test_record_what_if_scores_only_the_edited_record_columns(monkeypatch, practiced_today):
+    record, answers = _single_session_record(practiced_today)
+    assert (0 in answers["slots"]) == practiced_today
+    original = record.copy()
+    predict = core.predict
+    scored = []
+
+    def observe(frame):
+        scored.extend(row.copy() for _, row in frame[record.columns].iterrows())
+        return predict(frame)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(core, "predict", observe)
+        actual = {v["id"]: v for v in core.what_if_record(record, answers)}
+    assert record.equals(original)
+    labels = {v["id"]: v["label"] for v in core.what_if(answers)}
+    assert set(actual) == set(labels) == {"today_plus_one", "today_plus_two", "accuracy_up"}
+    base = float(predict(original)[0])
+    rules = core.answer_rules()
+    start, end = core.answer_slots(rules["reference"])[0]
+    slot_midpoint_hours = (end - start).total_seconds() / 3600 / 2
+    for key, extra in (("today_plus_one", 1), ("today_plus_two", 2), ("accuracy_up", 0)):
+        expected = original.iloc[0].copy()
+        if extra:
+            expected["n_sessions"] += extra
+            expected["sessions_last48h"] += extra
+            if not practiced_today:
+                expected["n_active_days"] += 1
+                expected["hours_since_last"] = min(expected["hours_since_last"], slot_midpoint_hours)
+                expected["span_days"] = expected["obs_days"] - expected["hours_since_last"] / 24
+            expected["sessions_per_active_day"] = expected["n_sessions"] / expected["n_active_days"]
+        else:
+            expected["accuracy"] = rules["accuracy_medians"][answers["accuracy_band"] + 1]
+        assert any(row.equals(expected) for row in scored), key
+        probability = float(predict(expected.to_frame().T)[0])
+        assert actual[key]["label"] == labels[key]
+        assert actual[key]["prob"] == pytest.approx(probability, abs=1e-12, rel=0)
+        assert actual[key]["delta"] == pytest.approx(probability - base, abs=1e-12, rel=0)
+
+
+def test_record_what_if_drops_an_accuracy_target_already_met():
+    record, answers = _single_session_record(True)
+    answers = {**answers, "accuracy_band": 0}
+    target = core.answer_rules()["accuracy_medians"][1]
+    assert "accuracy_up" in {v["id"] for v in core.what_if(answers)}
+    for accuracy in (target, 1.0):
+        variants = core.what_if_record(record.assign(accuracy=accuracy), answers)
+        assert {v["id"] for v in variants} == {"today_plus_one", "today_plus_two"}
+
+
 def test_explain_folds_gap_before_ranking_and_preserves_input(monkeypatch):
     from types import SimpleNamespace
 
