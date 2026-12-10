@@ -1,7 +1,7 @@
 # DL Figures
 
-DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다. 노트북 순서대로 정리했습니다.
-모든 그림은 **Val 데이터** 기준이며, Test는 사용하지 않았습니다.
+DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다. 
+모든 그림은 **Val 데이터** 기준입니다.
 
 ## 01. Data Preprocessing
 | 파일 | 내용 |
@@ -39,7 +39,7 @@ DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다. 노트
 | `threshold_curves.png` | 후보 3개 모델의 임계값별 F1·Recall·Precision |
 | `threshold_confusion_matrix.png` | DL 대표 모델(LightGBM Optuna)의 임계값 0.5 vs 0.42 혼동행렬 |
 
-## LightGBM Tuning + SHAP (`lgbm_hyperparameter_tuning.ipynb`, 팀원 작성)
+## LightGBM Tuning + SHAP 
 | 파일 | 내용 |
 |---|---|
 | `lgbm_shap_beeswarm.png` | 피처별 SHAP 값 분포 (방향과 크기) |
