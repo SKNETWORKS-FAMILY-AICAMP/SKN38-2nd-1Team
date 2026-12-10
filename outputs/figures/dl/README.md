@@ -39,7 +39,13 @@ DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다.
 | `threshold_curves.png` | 후보 3개 모델의 임계값별 F1·Recall·Precision |
 | `threshold_confusion_matrix.png` | DL 대표 모델(LightGBM Optuna)의 임계값 0.5 vs 0.42 혼동행렬 |
 
-## LightGBM Tuning + SHAP 
+## 07. Val Error Analysis
+| 파일 | 내용 |
+|---|---|
+| `error_prob_dist.png` | 실제 이탈·유지별 예측 확률 분포 (임계값 0.42 기준 FN·FP 위치) |
+| `error_by_active_days.png` | 학습한 날 수 구간별 FN·FP 개수, 실제 이탈률 vs 이탈로 예측한 비율 |
+
+## LightGBM Tuning + SHAP (`lgbm_hyperparameter_tuning.ipynb`)
 | 파일 | 내용 |
 |---|---|
 | `lgbm_shap_beeswarm.png` | 피처별 SHAP 값 분포 (방향과 크기) |
