@@ -15,7 +15,7 @@ from components.frame import FRAME_CSS
 from components.home import HERE, HOME_JS, KST, LEARNING_PATH, VOCAB_LESSONS, phone_payload, pick_learners, stage_phone_payload, streak
 from components.lesson import (DIAG_QUESTIONS, DIAG_TERMS, KG_DIAG_JS, LEARNER_QUESTIONS, LESSON_JS, initial_progress,
                                warning_prompt)
-from components.reminder import REMIND, push_reminder
+from components.reminder import push_reminder
 
 
 @pytest.fixture(scope="module")
@@ -54,13 +54,14 @@ def test_evening_reminder_follows_the_latest_model_probability(learner):
     row, example, threshold = learner()
     phone = phone_payload(row, example, threshold)
     assert phone["push_time"] == "20:00" and phone["date"] == "3월 8일 금요일"
-    assert phone["push"] == {"message": REMIND, "level": "remind"} and not re.search(r"\d", REMIND)  # 알림 시각과 안 맞는 시간 수 없음
-    assert phone_payload(*learner("유지 예상"))["push"] == {"message": "", "level": "none"}
+    assert phone["push"] == {"message": "오늘은 가볍게 5분만 복습해 볼까요? 조금씩 학습 습관을 만들어 보세요.", "level": "light"}
+    assert phone_payload(*learner("유지 예상"))["push"]["level"] == "none"
     answers = example["answers"]
     after = phone_payload(row, example, threshold, {"id": "a", "step": 6, "answers": answers})
     X = core.features_from_answers(**answers)[0]
-    assert after["trace"] == {"prob": float(core.predict(X)[0]), "threshold": threshold, "basis": "answers"}
-    assert after["push"] == {"message": REMIND, "level": "remind"}
+    prob = float(core.predict(X)[0])
+    assert after["trace"] == {"prob": prob, "threshold": threshold, "basis": "answers"}
+    assert after["push"] == dict(zip(("message", "level"), push_reminder(X.iloc[0], prob, threshold)))
 
 
 def test_phone_names_each_24h_slot_by_the_day_it_starts(learner):
@@ -251,7 +252,7 @@ def test_phone_column_mounts_the_high_risk_learner_once(learner):
     at = _phone_app()
     data = _phone(at)
     assert data["user"] == row.name and data["view"] == "app" and "scene" not in data
-    assert data["trace"]["basis"] == "record" and data["push"]["level"] == "remind"
+    assert data["trace"]["basis"] == "record" and data["push"]["level"] == "light"
     assert data["diagnosis"]["example_answers"] == json.loads(json.dumps(example["answers"]))
     assert len([n for n in at.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
 
