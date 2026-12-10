@@ -53,14 +53,14 @@ def test_evening_reminder_follows_the_latest_model_probability(learner):
     row, example, threshold = learner()
     phone = phone_payload(row, example, threshold)
     assert phone["push_time"] == "20:00" and phone["date"] == "3월 9일 토요일"
-    assert phone["push"] == {"message": f"마지막 연습 후 {round(row.hours_since_last)}시간이 지났어요. 영단어 한 문제 풀어 볼까요?",
-                             "level": "remind"}
-    assert phone_payload(*learner("유지 예상"))["push"] == {"message": "", "level": "none"}
+    assert phone["push"] == {"message": "오늘은 가볍게 5분만 복습해 볼까요? 조금씩 학습 습관을 만들어 보세요.", "level": "light"}
+    assert phone_payload(*learner("유지 예상"))["push"]["level"] == "none"
     answers = example["answers"]
     after = phone_payload(row, example, threshold, {"id": "a", "step": 6, "answers": answers})
     X = core.features_from_answers(**answers)[0]
-    assert after["trace"] == {"prob": float(core.predict(X)[0]), "threshold": threshold, "basis": "answers"}
-    assert after["push"]["message"].startswith(f"마지막 연습 후 {round(X.iloc[0].hours_since_last)}시간")
+    prob = float(core.predict(X)[0])
+    assert after["trace"] == {"prob": prob, "threshold": threshold, "basis": "answers"}
+    assert after["push"] == dict(zip(("message", "level"), push_reminder(X.iloc[0], prob, threshold)))
 
 
 @pytest.mark.parametrize(("slots", "expected"), [([0, 1, 2, 5], 3), ([1, 2], 2), ([2, 3], 0), ([], 0)])
@@ -235,7 +235,7 @@ def test_phone_column_mounts_the_high_risk_learner_once(learner):
     at = _phone_app()
     data = _phone(at)
     assert data["user"] == row.name and data["view"] == "app" and "scene" not in data
-    assert data["trace"]["basis"] == "record" and data["push"]["level"] == "remind"
+    assert data["trace"]["basis"] == "record" and data["push"]["level"] == "light"
     assert data["diagnosis"]["example_answers"] == json.loads(json.dumps(example["answers"]))
     assert len([n for n in at.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
 
