@@ -96,14 +96,17 @@ def model_name(meta):
     return "로지스틱 회귀" if name == "LogisticRegression" else name
 
 
+PENDING = "아직 정해지지 않음"
+
+
 def score(value):
-    return f"{value:.4f}" if isinstance(value, (float, int)) and np.isfinite(value) else "TODO"
+    return f"{value:.4f}" if isinstance(value, (float, int)) and np.isfinite(value) else PENDING
 
 
 def split_gap(splits, metric):
     train, val = (splits[key].get(metric) for key in ("train", "val"))
-    if score(train) == "TODO" or score(val) == "TODO":
-        return "TODO"
+    if score(train) == PENDING or score(val) == PENDING:
+        return PENDING
     return score(abs(train - val))
 
 
@@ -120,7 +123,7 @@ def comparison(meta):
              "AUC": score(r.get("roc_auc")), "AP": score(r.get("ap"))}
             for r in sorted(candidates, key=lambda r: r.get("chosen") is not True)
         ]
-    pending = [{"모델": f"팀 {family} 후보", "계열": family, "AUC": "TODO", "AP": "TODO"}
+    pending = [{"모델": f"팀 {family} 후보", "계열": family, "AUC": PENDING, "AP": PENDING}
                for family in ("ML", "DL") if not any(r.get("family") == family for r in candidates)]
     ui.report_table(rows[:3 - len(pending)] + pending, label="후보 모델별 검증 점수")
     if candidates:
@@ -130,7 +133,7 @@ def comparison(meta):
                 "precision": "정밀도", "note": "실험 메모", "chosen": "채택",
             })
             for metric in ("AUC", "AP", "재현율", "정밀도"):
-                scores[metric] = scores[metric].map(score) if metric in scores else "TODO"
+                scores[metric] = scores[metric].map(score) if metric in scores else PENDING
             st.dataframe(scores, hide_index=True, alt="모든 후보 모델의 지표, 채택 여부와 실험 메모예요.")
 
 

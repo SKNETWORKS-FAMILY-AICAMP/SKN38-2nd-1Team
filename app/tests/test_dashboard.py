@@ -91,7 +91,7 @@ def test_optional_evidence_and_current_threshold(dashboard, monkeypatch):
     assert not dashboard.exception
     assert any("학습·검증 지표" in i.value for i in dashboard.info)
     table = next(e.value for e in dashboard.get("html") if 'aria-label="후보 모델별 검증 점수"' in e.value)
-    assert "팀 ML 후보" in table and "팀 DL 후보" in table and table.count(">TODO<") == 4
+    assert "팀 ML 후보" in table and "팀 DL 후보" in table and table.count(">아직 정해지지 않음<") == 4 and "TODO" not in table
     assert any("현재 운영 기준은 100.0%" in item.value for item in dashboard.markdown)
     expected = core.metrics_at(1.0)
     assert any(f"정밀도는 {ui.pct(expected['precision'])}" in cap.value for cap in dashboard.caption)
