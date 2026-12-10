@@ -1,0 +1,7 @@
+streamlit==1.66.1
+pandas
+numpy
+scikit-learn
+joblib
+altair
+lightgbm==4.7.0

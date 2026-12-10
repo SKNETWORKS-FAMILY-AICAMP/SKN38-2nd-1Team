@@ -1,0 +1,386 @@
+/* 킵고 공용 CSS (ui.load_css 가 모든 페이지에 넣음). 색 · 글꼴 · 모서리는 .streamlit/config.toml 이 먼저,
+   여기는 테마 키로 안 되는 것만. 선택자는 .dg-* · .st-key-* · data-testid 만 (emotion 클래스 금지) */
+/* r13 토큰 (이름 = proto/css/tokens.css, 밤 값 = proto/css/_navy.css). html 요소에 두면 CCv2 shadow root 까지 상속.
+   낮이 기본, 밤은 html[data-theme=night] 이고 T 키(data-force=day)면 낮. 컴포넌트는 var(--이름, 대체값) 만 쓴다 */
+:root {
+  /* 글꼴 1안(R16 C1 승인, W/type-options.html): 둥근미소(학교안심 둥근미소) = 이름 · 슬로건 · 제목 · 휴대폰 CTA/말풍선,
+     SUIT = 본문 · 라벨 · 숫자 · 차트 제목, 코드 = 시스템 고정폭(글꼴 파일 없음) */
+  --font-display: "Dunggeunmiso", "SUIT", sans-serif;
+  --font-body: "SUIT", "Apple SD Gothic Neo", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* 1안 자간 · 줄 간격: 둥근미소 700 은 -0.02em, SUIT 800 제목은 -0.02em, 핵심 숫자는 -0.045em */
+  --track-display: -0.02em;
+  --track-head: -0.02em;
+  --track-num: -0.045em;
+  --leading-display: 1.2;
+
+  /* 발표 화면 글자 크기 (1920x1080 기준: 히어로 >=120px, 본문 >=22px, 라벨 >=18px, 1280x720 무잘림) */
+  --text-hero: clamp(78px, 6.7vw, 132px);
+  --text-slogan: clamp(64px, 6.46vw, 124px);  /* 1안 슬로건 124px(1920), 1280 에서 83px */
+  --text-head: clamp(24px, 1.98vw, 38px);     /* 1안 차트 제목 SUIT 800 38px */
+  --text-menu: clamp(19px, 1.46vw, 28px);     /* 1안 위 띠 장면 표 28px */
+  --text-title: clamp(28px, 2.35vw, 46px);
+  --text-sub: clamp(18px, 1.3vw, 25px);
+  --text-body: clamp(17px, 1.22vw, 24px);
+  --text-label: clamp(15px, 1.02vw, 20px);
+  --text-stat: clamp(24px, 2.0vw, 38px);
+
+  /* 공간 · 모서리 */
+  --pad-x: clamp(28px, 3.8vw, 72px);
+  --pad-y: clamp(14px, 2.0vh, 28px);
+  --gap-stage: clamp(24px, 3.2vw, 60px);
+  --radius-card: 22px;
+  --radius-pill: 999px;
+  --radius-btn: 14px;
+
+  /* 움직임 타이밍 */
+  --dur-scene: 320ms;
+  --dur-dawn: 1200ms;
+  --ease-dawn: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 공통 의미선 굵기 (1px 금지) */
+  --stroke-strong: 3.5px;
+  --stroke-axis: 2px;
+
+  /* r14 무대 빛(밤에만 보임): 데이터 뒤 초록, 휴대폰 뒤 불꽃 */
+  --glow-keep: rgba(46, 229, 125, 0.12);
+  --glow-flame: rgba(255, 140, 36, 0.16);
+}
+
+:root {  /* 낮 = 기본값(테마 없음 · data-theme="day" · T 키 data-force="day") */
+  color-scheme: light;
+
+  --bg-stage: #DFDCD2;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #F1EFE8;
+  --bg-track: #D0CCC0;
+
+  --ink-primary: #15201A;
+  --ink-secondary: #324239;
+  --ink-muted: #465A50;
+  --ink-inverse: #FFFFFF;
+
+  --accent-keep: #0A7534;
+  --accent-keep-soft: #DCEFE2;
+  --accent-keep-ink: #FFFFFF;
+
+  --accent-flame: #B34D00;
+  --accent-flame-soft: #FDEBD6;
+  --accent-flame-ink: #7A3200;
+
+  --accent-risk: #B81D32;
+  --accent-risk-soft: #FADDE1;
+  --accent-risk-ink: #8C1122;
+
+  --accent-neutral-bar: #8F9991;
+  --divider-strong: #C2BEB2;
+
+  /* 아침이 되면 불꽃 광채가 따뜻한 햇살 톤으로 부드럽게 확장 */
+  --flame-glow: radial-gradient(circle, rgba(255, 166, 58, 0.44) 0%, rgba(255, 206, 92, 0.20) 48%, rgba(255, 206, 92, 0) 76%);
+  --flame-glow-scale: 1.18;
+
+  /* 휴대폰 프레임 · 내부 (깨끗한 밝은 아침 앱) */
+  --phone-bezel: #1D2521;
+  --phone-bezel-edge: #4B5751;
+  --phone-screen-bg: #F6F5F0;
+  --phone-card-bg: #FFFFFF;
+  --phone-card-bg-2: #E8E6DC;
+  --phone-ink: #15201A;
+  --phone-muted: #4A5D53;
+
+  /* 버튼 B (납작한 면 - compare.html 오너 선택안 그대로) */
+  --btn-primary-bg: #12883A;
+  --btn-primary-bg-hover: #0B6A2C;
+  --btn-primary-ink: #FFFFFF;
+  --btn-secondary-bg: #DCEFE2;
+  --btn-secondary-ink: #0B5C27;
+  --btn-chip-bg: #FFFFFF;
+  --btn-chip-ink: #15201A;
+  --btn-chip-active-bg: #12883A;
+  --btn-chip-active-ink: #FFFFFF;
+
+  /* 상단 진행 점 */
+  --dot-idle: #B9B5A9;
+  --dot-done: #6B7D72;
+  --dot-active: #0A7534;
+
+  --shadow-phone: 0 22px 48px rgba(21, 32, 26, 0.18);
+}
+
+html[data-theme="night"]:not([data-force="day"]) {  /* r14 D12: concept dir-3 (초록빛 검정 무대 · 초록 #2EE57D · 불꽃 #FF8C24 · 위험 #FF4D6A) */
+  color-scheme: dark;
+
+  --bg-stage: #0E1513;
+  --bg-surface: #1A2420;
+  --bg-surface-2: #22302A;
+  --bg-track: #16201C;
+
+  --ink-primary: #F5F7F5;
+  --ink-secondary: #C9D3CD;
+  --ink-muted: #A3AFA8;
+  --ink-inverse: #0E1513;
+
+  --accent-keep: #2EE57D;
+  --accent-keep-soft: #123423;
+  --accent-keep-ink: #062614;
+
+  --accent-flame: #FF8C24;
+  --accent-flame-soft: #3A2512;
+  --accent-flame-ink: #FFC890;
+
+  --accent-risk: #FF4D6A;
+  --accent-risk-soft: #3D1A22;
+  --accent-risk-ink: #FFC2CC;
+
+  --accent-neutral-bar: #4E5D56;
+  --divider-strong: #2A3732;
+
+  /* 유일한 발광 요소: 마스코트 불꽃 주변광 */
+  --flame-glow: radial-gradient(circle, rgba(255, 140, 36, 0.42) 0%, rgba(255, 140, 36, 0.16) 44%, rgba(255, 140, 36, 0) 74%);
+  --flame-glow-scale: 1;
+
+  /* 휴대폰 프레임 · 내부 (밤 무대 속 선명한 다크/저녁 학습 앱) */
+  --phone-bezel: #121715;
+  --phone-bezel-edge: #2E3833;
+  --phone-screen-bg: #101816;
+  --phone-card-bg: #1C2622;
+  --phone-card-bg-2: #24302B;
+  --phone-ink: #F3F6F4;
+  --phone-muted: #A8B4AD;
+
+  /* 버튼 B (납작한 면) */
+  --btn-primary-bg: #2EE57D;
+  --btn-primary-bg-hover: #24C86B;
+  --btn-primary-ink: #062614;
+  --btn-secondary-bg: #22302A;
+  --btn-secondary-ink: #DDE6E0;
+  --btn-chip-bg: #1C2622;
+  --btn-chip-ink: #E6EDE8;
+  --btn-chip-active-bg: #2EE57D;
+  --btn-chip-active-ink: #062614;
+
+  /* 상단 진행 점 */
+  --dot-idle: #2E3A35;
+  --dot-done: #6F8078;
+  --dot-active: #2EE57D;
+
+  /* 그림자 (과한 네온 없이 단정한 분리) */
+  --shadow-phone: 0 24px 56px rgba(0, 0, 0, 0.6);
+}
+
+:root {
+  --dg-green-ink: #12883a; --dg-green-dark: #0b6a2c; --dg-mint: #eef7e8;
+  --dg-ink: #1b2b1f; --dg-muted: #5b6b5f; --dg-line: #e3eadf;
+  --dg-red: #c8303f; --dg-blue-ink: #1b6fbd; --dg-r: 16px;
+  /* r11 무대: 위 메뉴 높이 · 위아래 여백 · 휴대폰 높이(frame.css 가 이 하나로 틀 크기를 정함) · 카드 · 묶음 폭.
+     shadow DOM 까지 상속. 위 메뉴 안쪽 폭 = 무대 묶음 폭 = --kg-bundle-w, 둘 다 가운데 */
+  --kg-nav-h: clamp(76px, 8.6vh, 96px); --kg-pad-y: clamp(16px, 2.2vh, 24px);
+  --dg-phone-h: clamp(560px, calc(100vh - var(--kg-nav-h) - 2 * var(--kg-pad-y)), 1000px);
+  /* stage phone column = the drawn phone (frame.css draws it at .94 of --dg-phone-h, vertically centred), so nav end, gutter
+     and margins line up with the visible phone. --kg-phone-inset = its top and bottom gap, the stage.css top line */
+  --kg-phone-w: calc(var(--dg-phone-h) * .94 * 360 / 700); --kg-phone-inset: calc(var(--dg-phone-h) * .03);
+  --kg-side: clamp(24px, 2.4vw, 48px); --kg-gap: clamp(40px, 3vw, 64px);
+  --kg-card-w: min(1100px, calc(100vw - 2 * var(--kg-side) - var(--kg-gap) - var(--kg-phone-w)));
+  --kg-bundle-w: calc(var(--kg-card-w) + var(--kg-gap) + var(--kg-phone-w));
+}
+
+:is(a, button, summary, [tabindex]):focus-visible { outline: 3px solid var(--dg-blue-ink); outline-offset: 2px; }
+
+/* 버튼 B 납작한 면(r13): 턱 없이 면 색으로 단계, 누르면 살짝 작아지고 어두워짐 */
+:is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"]) {
+  font-family: var(--font-display); font-weight: 700; box-shadow: none; transition: transform .08s ease-out, filter .08s ease-out;
+}
+:is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"]) :is(p, div, span):not([data-testid="stIconMaterial"]) { font-family: inherit; font-weight: inherit; }
+[data-testid^="stBaseButton-primary"] { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); color: var(--btn-primary-ink); }
+[data-testid^="stBaseButton-primary"]:hover:not(:disabled) { background: var(--btn-primary-bg-hover); border-color: var(--btn-primary-bg-hover); color: var(--btn-primary-ink); }
+[data-testid^="stBaseButton-secondary"]:not(:disabled) { background: var(--btn-secondary-bg); border-color: transparent; color: var(--btn-secondary-ink); }
+:is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"]):active:not(:disabled) { transform: scale(.97); filter: brightness(.94); }
+/* 킵고 말풍선 (ui.coach) */
+.dg-bubble {
+  position: relative; width: fit-content; max-width: 100%; margin-left: 8px; padding: 12px 18px;
+  background: #fff; border: 2px solid var(--dg-line); border-radius: var(--dg-r); color: var(--dg-ink);
+  font-family: var(--font-display); font-weight: 700; font-size: 17px; line-height: 1.5;
+  animation: dg-pop .4s cubic-bezier(.2, .9, .3, 1.3) both; transform-origin: left center;
+}
+.dg-bubble::before {
+  content: ""; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+  background: #fff; border-left: 2px solid var(--dg-line); border-bottom: 2px solid var(--dg-line); transform: rotate(45deg);
+}
+.dg-bubble :is(p, li) { margin: 0; font: inherit; color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-testid^="stBaseButton"], .dg-bubble { transition: none; animation: none; }
+  [data-testid^="stBaseButton"]:active { transform: none; }
+}
+
+/* st.caption 은 글자색에 opacity .6 을 얹어 흰 바탕 4.09 (미달) → 보조글 색으로 5.66 */
+[data-testid="stCaptionContainer"] { opacity: 1; color: var(--dg-muted); }
+
+/* coach (r7) */
+.dg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dg-coach-pair { margin: 0; white-space: nowrap; font-size: 15px; color: var(--dg-muted); font-variant-numeric: tabular-nums; }
+.dg-coach-pair span { display: inline-flex; align-items: center; gap: 4px; }
+.dg-coach-pair i { font: normal 18px/1 "Material Symbols Rounded"; font-feature-settings: "liga"; }
+.dg-coach-pair b { font-size: 22px; font-weight: 800; color: var(--dg-ink); }
+/* cards: one look everywhere = st.container(border=True) (1px line, 16px radius from config.toml, no shadow) */
+.dg-notif { display: flex; gap: 12px; align-items: flex-start; max-width: 420px; padding: 12px 14px; border-radius: var(--dg-r);
+  background: #fff; border: 1px solid var(--dg-line); animation: dg-drop .45s ease-out both; }
+.dg-notif img { width: 40px; height: 40px; border-radius: 10px; background: var(--dg-mint); object-fit: contain; flex: none; }
+.dg-notif p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--dg-ink); word-break: keep-all; }
+.dg-notif .dg-notif-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.dg-notif-head span { color: var(--dg-muted); font-weight: 700; }
+@keyframes dg-drop { from { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .dg-notif { animation: none; } }
+
+/* qa-r7 3: contrast fixes. Selected segmented-control text 4.0 to 5.92; slider tick labels and st.table header 4.09 to 5.66 */
+[data-testid="stButtonGroup"] [aria-checked="true"] p { color: #0B6A2C; }
+[data-testid="stSliderTickBar"] p, [data-testid="stSliderTickBar"] div, [data-testid="stTable"] th, [data-testid="stTable"] th p { color: #5B6B5F; }
+
+/* layout (r8): full width, phone on the right (ui.stage), left menu like concept 1 */
+/* tall screens: everything in rem grows a little (16px up to 1080 high, up to 22px on taller screens) */
+/* r9: rem follows the phone height so the left column grows with the phone (16px at 860 high, 20px at 1080, 22px max) */
+html { font-size: clamp(16px, calc(var(--dg-phone-h) / 50), 22px); }
+/* cards side by side when there is room, one per row when narrow */
+.st-key-dg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: stretch; }
+.st-key-dg-cards > * > [data-testid="stVerticalBlock"] { height: 100%; }
+[data-testid="stMainBlockContainer"] { position: relative; padding: 0 var(--kg-side); }
+[data-testid="stMainBlockContainer"]:not(:has(.st-key-kg-stage)) { padding-bottom: 48px; }
+.st-key-dg-stage { align-items: flex-start; }
+/* sticky goes on the flex item that wraps the phone column, not on the column itself */
+.st-key-dg-stage > :has(> .st-key-dg-stage-phone) { position: sticky; top: 16px; flex: none; align-self: flex-start; }
+.st-key-dg-title { min-height: 0; }
+.st-key-dg-title h1 { padding: 0; line-height: 1.2; }
+
+/* r9: Korean wraps by word in the new blocks */
+:is(.dg-bars, .dg-scn, .dg-big) { word-break: keep-all; }
+
+/* r9: type hierarchy. Page title = Dunggeunmiso (config.toml size), card titles = SUIT 800, key numbers biggest */
+[data-testid="stHeading"] h1 { letter-spacing: var(--track-display); }
+[data-testid="stHeading"] :is(h2, h3, h4, h5, h6) { font-family: var(--font-body); font-weight: 800; letter-spacing: var(--track-head); }
+.dg-big { margin: 0; font: 800 3.25rem/1 var(--font-body); color: var(--dg-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.dg-big small { display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 700; letter-spacing: 0; color: var(--dg-muted); }
+
+/* probability gauge: 0 to 100 track, fill, threshold tick with label, optional ghost (value before the change) */
+.dg-gauge { padding-top: 1.5rem; }
+.dg-gauge-track { position: relative; height: 14px; border-radius: 7px; background: #e3eadf; }
+.dg-gauge-track :is(i, s) { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; }
+.dg-gauge-track i { background: var(--dg-green-ink); animation: dg-fill .8s cubic-bezier(.2, .8, .2, 1) both; }
+.dg-gauge-track i.risk { background: var(--dg-red); }
+.dg-gauge-track s { background: repeating-linear-gradient(135deg, #b9c4b6 0 4px, #e3eadf 4px 8px); }
+.dg-gauge-track b { position: absolute; top: -6px; bottom: -6px; width: 0; }
+.dg-gauge-track b::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; border-radius: 2px; background: var(--dg-ink); }
+.dg-gauge-track b span { position: absolute; bottom: calc(100% + 2px); white-space: nowrap; font-size: 0.8125rem; font-weight: 700; color: var(--dg-ink); }
+.dg-gauge-track b.mid span { left: 50%; transform: translateX(-50%); }
+.dg-gauge-track b.left span { left: 0; }
+.dg-gauge-track b.right span { right: 0; }
+.dg-gauge-scale { display: flex; justify-content: space-between; margin: 6px 0 0; font-size: 0.75rem; color: var(--dg-muted); }
+.dg-gauge.compact { padding-top: 8px; }
+.dg-gauge.compact b span { display: none; }
+.dg-gauge.compact .dg-gauge-track { height: 10px; }
+@keyframes dg-fill { from { width: 0; } }
+
+/* model inputs as bars: label + value . typical value . change in pp, then bar sized by the change */
+[data-testid="stHtml"] .dg-bars { padding: 0; }
+.dg-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.dg-bars li { margin: 0; }
+.dg-bars p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 0 6px; font-size: 0.9375rem; line-height: 1.4; }
+.dg-bars b { font-weight: 800; color: var(--dg-ink); }
+.dg-bars span { color: var(--dg-muted); font-size: 0.875rem; }
+.dg-bars em { margin-left: auto; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dg-bars em.up { color: var(--dg-red); }
+.dg-bars em.down { color: var(--dg-green-dark); }
+.dg-bar { display: block; height: 12px; border-radius: 6px; background: #eef0ee; overflow: hidden; }
+.dg-bar i { display: block; height: 100%; border-radius: 6px; animation: dg-fill .8s .15s cubic-bezier(.2, .8, .2, 1) both; }
+.dg-bar i.up { background: var(--dg-red); }
+.dg-bar i.down { background: var(--dg-green-ink); }
+
+/* coach: scenario cards with an icon, the biggest change first on mint */
+.dg-scn { display: flex; gap: 12px; align-items: center; margin: 0; }
+.dg-scn .ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--dg-mint); color: var(--dg-green-dark);
+  font: normal 24px/1 "Material Symbols Rounded"; font-feature-settings: "liga"; }
+.dg-scn .lbl { margin: 0 0 2px; font-size: 1rem; font-weight: 800; color: var(--dg-ink); }
+.dg-scn .dg-coach-pair { margin: 0; }
+.st-key-coach_card_0 { background: var(--dg-mint); border-color: #b9dcb0; }
+.st-key-coach_card_0 .dg-scn .ic { background: #fff; }
+.st-key-dg-scns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+.st-key-dg-scns > * > [data-testid="stVerticalBlock"] { height: 100%; }
+.dg-notif.risk { border-color: #f3c2c8; background: #fffafa; }
+
+/* entrance: cards rise in one after another (first paint only, Streamlit keeps the nodes on rerun) */
+:is(.st-key-dg-cards, .st-key-dg-scns) > * { animation: dg-rise .45s ease-out both; }
+:is(.st-key-dg-cards, .st-key-dg-scns) > :nth-child(2) { animation-delay: 70ms; }
+:is(.st-key-dg-cards, .st-key-dg-scns) > :nth-child(3) { animation-delay: 140ms; }
+@media (prefers-reduced-motion: reduce) {
+  .dg-gauge-track i, .dg-bar i, :is(.st-key-dg-cards, .st-key-dg-scns) > * { animation: none; }
+}
+
+/* r11 앱 틀: 스트림릿 머리줄 · 상태 표시 숨김(사이드바는 navigation position="hidden"), 재실행 때 흐려지지 않게 */
+[data-testid="stHeader"], [data-testid="stStatusWidget"] { display: none; }
+[data-testid="stElementContainer"][data-stale="true"], [data-stale="true"] { opacity: 1 !important; transition: none !important; }
+
+/* r11 무대(views/stage.py): 위 메뉴 바로 아래 [장면 카드 | 휴대폰] 한 묶음을 가운데. 정밀한 여백은 Task 5 */
+[data-testid="stMain"]:has(.st-key-kg-stage) { overflow: hidden; }
+[data-testid="stMainBlockContainer"]:has(.st-key-kg-stage) > [data-testid="stVerticalBlock"] { gap: 0; }
+.st-key-kg-stage { gap: var(--kg-gap); padding-block: var(--kg-pad-y); flex-wrap: nowrap; }
+/* 칸 폭은 key 블록을 감싼 stLayoutWrapper(무대의 직접 자식)에. key 블록에 flex 를 주면 세로 축이라 높이가 된다 */
+.st-key-kg-stage > :has(> .st-key-kg-stage-card) { flex: 0 0 var(--kg-card-w); width: var(--kg-card-w); }
+.st-key-kg-stage-card { height: var(--dg-phone-h); }
+/* 휴대폰 칸 폭 고정: home → lesson 바뀌는 순간에도 카드가 출렁이지 않게 */
+.st-key-kg-stage > :has(> .st-key-kg-stage-phone) { flex: 0 0 var(--kg-phone-w); width: var(--kg-phone-w); }
+
+/* r13 무대 틀(design). 밤/낮은 html 요소의 토큰이 정하고, 무대 화면만 무대 바탕을 쓴다(운영 화면은 config.toml 흰 바탕 그대로) */
+html:has(.st-key-kg-stage) :is(body, [data-testid="stApp"]) { background-color: var(--bg-stage); color: var(--ink-primary); }
+html:has(.st-key-kg-stage) :is([data-testid="stAppViewContainer"], [data-testid="stMain"]) { background-color: transparent; }
+/* r14 D12 은은한 빛: stApp 를 쌓임 맥락으로 만들고 그 바탕 위 · 내용 아래(z-index -1)에 깐다. 밤에만 opacity 1 */
+html:has(.st-key-kg-stage) [data-testid="stApp"] { isolation: isolate; }
+html:has(.st-key-kg-stage) [data-testid="stApp"]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(ellipse 38% 48% at 31% 64%, var(--glow-keep), transparent 72%),
+    radial-gradient(ellipse 24% 42% at 81% 50%, var(--glow-flame), transparent 72%);
+}
+html[data-theme="night"]:not([data-force="day"]):has(.st-key-kg-stage) [data-testid="stApp"]::before { opacity: 1; }
+html.is-dawning :is(body, [data-testid="stApp"]) {
+  transition: background-color var(--dur-dawn) var(--ease-dawn), color var(--dur-dawn) var(--ease-dawn);
+}
+html.is-dawning [data-testid="stApp"]::before { transition: opacity var(--dur-dawn) var(--ease-dawn); }
+html[data-theme="night"]:not([data-force="day"]) :is(a, button, summary, [tabindex]):focus-visible { outline-color: var(--accent-flame); }
+@media (prefers-reduced-motion: reduce) {
+  html.is-dawning :is(body, [data-testid="stApp"], [data-testid="stApp"]::before) { transition: none; }
+}
+
+/* r17 한 장 페이지(views/showcase.py). 모든 쪽 위에 얇은 머리줄, 한 장 페이지는 왼쪽 문서 | 오른쪽 휴대폰(스크롤해도 고정).
+   밝은 낮 토큰만 쓴다. 머리줄은 위에 붙어 있고(sticky), 휴대폰은 머리줄 바로 아래에 붙어서 처음 자리와 붙은 자리가 같다 */
+[data-testid="stMainBlockContainer"] { --sc-top-h: 56px; padding-top: 0; }
+[data-testid="stMainBlockContainer"]:has(.st-key-sc-main) { padding-bottom: 0; }
+[data-testid="stMainBlockContainer"]:has(.st-key-sc-main) > [data-testid="stVerticalBlock"] { gap: 0; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :has(> .st-key-sc-top) {
+  position: sticky; top: 0; z-index: 20; margin-inline: calc(-1 * var(--kg-side)); width: calc(100% + 2 * var(--kg-side)); max-width: none;
+  background: var(--bg-surface, #fff);
+}
+[data-testid="stMainBlockContainer"] .st-key-sc-top {
+  box-sizing: border-box; flex: none; height: var(--sc-top-h); padding-inline: var(--kg-side); border-bottom: 1px solid var(--dg-line, #e3eadf);
+}
+.st-key-sc-top-brand a p { font: 700 1.75rem/1 var(--font-display); color: var(--accent-keep, #0a7534); }
+.st-key-sc-top-links { gap: clamp(12px, 1.6vw, 28px); }
+.st-key-sc-top-links a p { font-weight: 700; color: var(--ink-secondary, #324239); }
+
+.st-key-sc-main {
+  --dg-phone-h: clamp(560px, calc(100dvh - var(--sc-top-h) - 40px), 940px);
+  flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: clamp(32px, 3vw, 64px); padding-block: 16px 0;
+}
+.st-key-sc-main > :has(> .st-key-sc-doc) { flex: 1 1 0; min-width: 0; max-width: 880px; }
+/* 고정은 칸을 감싼 바깥 상자에. top = 머리줄 + 처음 위 여백이라 스크롤해도 휴대폰 자리가 그대로 */
+.st-key-sc-main > :has(> .st-key-sc-phone) {
+  position: sticky; top: calc(var(--sc-top-h) + 16px); flex: none; align-self: flex-start;
+  width: calc(var(--dg-phone-h) * .94 * 360 / 700);
+}
+.st-key-sc-doc { gap: 0; }
+.st-key-sc-doc > :last-child [class*="st-key-sc-sec-"] { border-bottom: 0; }
+[class*="st-key-sc-sec-"] { gap: .75rem; padding-block: 1.75rem 2rem; border-bottom: 1px solid var(--dg-line, #e3eadf); scroll-margin-top: calc(var(--sc-top-h) + 8px); }
+.sc-take { margin: 0; font: 700 1.2rem/1.5 var(--font-body); color: var(--dg-ink, #1b2b1f); word-break: keep-all; }
+[data-testid="stHtml"] .sc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.sc-facts li { display: grid; gap: 2px; padding: .75rem 1rem; border-radius: var(--dg-r, 16px); background: var(--dg-mint, #eef7e8); word-break: keep-all; }
+.sc-facts span { font-size: .8125rem; font-weight: 700; color: var(--dg-muted, #5b6b5f); }
+.sc-facts b { font: 800 1rem/1.4 var(--font-body); color: var(--dg-ink, #1b2b1f); }
+.sc-note { margin: 0; font-size: .9rem; color: var(--dg-muted, #5b6b5f); word-break: keep-all; }

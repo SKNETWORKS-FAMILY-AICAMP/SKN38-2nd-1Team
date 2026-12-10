@@ -1,0 +1,59 @@
+/* KGC chart kit (R16 D20). App tokens with dark-stage fallbacks. */
+.kgc-host { --kgc-ink: var(--ink-primary, #eef5f2); --kgc-sub: var(--ink-secondary, #c9d6d2); --kgc-mute: var(--ink-muted, #8fa19c);
+  --kgc-keep: var(--accent-keep, #5fd3b0); --kgc-risk: var(--accent-risk, #ff6b5e); --kgc-track: var(--bg-track, rgba(255,255,255,.07));
+  font-family: var(--font-body, "SUIT", sans-serif); color: var(--kgc-ink); font-size: clamp(12px, 1.05vw, 24px); }
+.kgc-models-host { display: flex; flex-direction: column; gap: 1.4em; --kgc-labw: 9.5em; }
+.kgc-stack { display: grid; }
+.kgc-stack > .kgc-g { grid-area: 1 / 1; }
+.kgc-g { transition: opacity .35s ease; }
+.kgc-off { opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+
+.kgc-axis { margin: 0 0 .55em; color: var(--kgc-mute); font-weight: 600; font-size: .9em; }
+.kgc-note { display: flex; flex-wrap: wrap; gap: .4em 1.2em; margin: .7em 0 0; color: var(--kgc-sub); font-weight: 600; font-size: .95em; }
+.kgc-quiet { color: var(--kgc-mute); }
+
+.kgc-hbar { display: grid; grid-template-columns: var(--kgc-labw, max-content) minmax(8em, 1fr) 4.4em; column-gap: .75em; row-gap: .38em; }
+.kgc-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-radius: 6px; outline: none; }
+.kgc-row:focus-visible { box-shadow: 0 0 0 2px var(--kgc-keep); }
+.kgc-lab { position: relative; color: var(--kgc-sub); font-weight: 650; font-size: 1em; line-height: 1.2; white-space: nowrap; }
+/* the code shows as a chip over the track start, out of flow, so the max-content label column never grows on hover */
+.kgc-lab code { display: none; position: absolute; z-index: 1; left: 100%; top: 50%; translate: .45em -50%; padding: .12em .4em; border-radius: 6px;
+  background: var(--bg-stage, #0e1513); pointer-events: none; font: 500 1em/1 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); color: var(--kgc-mute); }
+.kgc-row:hover .kgc-lab code, .kgc-row:focus-visible .kgc-lab code { display: inline; }
+.kgc-track { position: relative; height: .66em; border-radius: 999px; background: var(--kgc-track); }
+.kgc-bar { position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: 999px; background: color-mix(in srgb, var(--kgc-keep) 62%, transparent); transform-origin: left center; }
+.kgc-row.is-top .kgc-bar { background: var(--kgc-keep); box-shadow: 0 0 18px color-mix(in srgb, var(--kgc-keep) 55%, transparent); }
+.kgc-row.is-top .kgc-lab { color: var(--kgc-ink); }
+.kgc-row.is-risk .kgc-bar { background: var(--kgc-risk); }
+.kgc-val { color: var(--kgc-ink); font-weight: 700; font-size: 1em; text-align: right; font-variant-numeric: tabular-nums; }
+.kgc-line { grid-column: 2; position: relative; pointer-events: none; }
+.kgc-line::before { content: ""; position: absolute; top: -.35em; bottom: -.35em; left: var(--x); border-left: 2px dashed var(--kgc-mute); }
+.kgc-line span { position: absolute; left: var(--x); top: -1.6em; transform: translateX(-50%); color: var(--kgc-mute); font-size: .9em; font-weight: 600; white-space: nowrap; }
+.kgc-overfit .kgc-hbar { margin-top: 1.4em; }
+
+.kgc-dense { row-gap: .22em; }
+.kgc-dense .kgc-lab, .kgc-dense .kgc-val { font-size: .9em; }
+.kgc-dense .kgc-track { height: .52em; }
+
+.kgc-hero { display: flex; align-items: baseline; gap: .55em; margin: 0 0 .7em; }
+.kgc-hero-n { font: 800 clamp(48px, 4.2vw, 84px)/1 var(--font-display, sans-serif); color: var(--kgc-keep); font-variant-numeric: tabular-nums; }
+.kgc-hero span { font-weight: 700; font-size: 1.15em; line-height: 1.3; }
+.kgc-hero small, .kgc-model small { display: block; margin-top: .2em; color: var(--kgc-mute); font-weight: 500; font-size: .9em; }
+
+.kgc-srow { display: grid; grid-template-columns: var(--kgc-labw, max-content) 1fr 4.4em; column-gap: .75em; align-items: center; margin-top: .55em; }
+.kgc-strack { position: relative; height: 1.5em; border-bottom: 1px solid var(--divider-strong, rgba(255,255,255,.16)); }
+.kgc-dot { position: absolute; left: var(--x); top: 50%; width: .72em; height: .72em; margin: -.36em 0 0 -.36em; border-radius: 50%;
+  background: var(--kgc-mute); box-shadow: 0 0 0 2px var(--bg-stage, #0e1513); }
+.kgc-dot.is-top { width: 1em; height: 1em; margin: -.5em 0 0 -.5em; background: var(--kgc-keep);
+  box-shadow: 0 0 0 2px var(--bg-stage, #0e1513), 0 0 16px var(--kgc-keep); }
+
+.kgc-model { margin: 0 0 .5em; font-weight: 700; font-size: 1.05em; }
+.kgc-swarm { display: grid; grid-template-columns: max-content 1fr; column-gap: .75em; row-gap: 1px; }
+.kgc-swarm .kgc-srow { grid-column: 1 / -1; grid-template-columns: subgrid; margin: 0; }
+.kgc-swarm .kgc-lab { font-size: .9em; }
+.kgc-sc { display: block; width: 100%; height: 1.15em; }
+.kgc-ax { display: flex; justify-content: space-between; margin-top: .3em; color: var(--kgc-mute); font-size: .9em; font-weight: 600; }
+.kgc-legend { display: flex; align-items: center; gap: .5em; margin-top: .6em; color: var(--kgc-mute); font-size: .9em; font-weight: 600; }
+.kgc-legend i { width: 6em; height: .5em; border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) { .kgc-g, .kgc-off { transition: none; } }
