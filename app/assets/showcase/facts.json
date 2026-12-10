@@ -123,37 +123,7 @@
    "label": "연습 간격 빈 값 표시",
    "definition": "session_gap_hours 가 빈 칸(연습이 한 번뿐)이면 1, 아니면 0. 모델 단계에서 추가"
   },
-  "groups": [
-   [
-    "양",
-    5
-   ],
-   [
-    "최근",
-    3
-   ],
-   [
-    "기간",
-    2
-   ],
-   [
-    "리듬",
-    2
-   ],
-   [
-    "실력",
-    2
-   ],
-   [
-    "복습",
-    2
-   ],
-   [
-    "언어",
-    1
-   ]
-  ],
-  "source": "owner PLAN.md 피처 table; groups from GROUPS in export_showcase_facts.py; gap_missing 01_data_preprocessing#10"
+  "source": "owner PLAN.md 피처 table; gap_missing 01_data_preprocessing#10"
  },
  "notebook": {
   "split": {
@@ -227,6 +197,20 @@
   },
   "optuna_trials": {
    "value": 30,
+   "cell": "05_lightgbm_tuning#6"
+  },
+  "optuna_best_trial": {
+   "value": 27,
+   "cell": "05_lightgbm_tuning#6"
+  },
+  "optuna_best_params": {
+   "value": {
+    "num_leaves": 21,
+    "min_child_samples": 185,
+    "subsample": 0.912,
+    "colsample_bytree": 0.5371,
+    "reg_lambda": 0.0015
+   },
    "cell": "05_lightgbm_tuning#6"
   },
   "leaves7_logloss": {

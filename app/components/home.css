@@ -158,6 +158,7 @@
 .tiles .ic { font-size: calc(20 * var(--ph)); }
 .tiles .t-xp { --c: var(--xp); } .tiles .t-time { --c: var(--pick); }
 .streak .big-flame { color: var(--flame-mark); font-size: calc(96 * var(--ph)); line-height: 1; }
+.big-flame .core { fill: #FFC53D; stroke: none; }
 .streak-num { margin-top: calc(-16 * var(--ph)); color: var(--flame); font: 800 var(--t-hero)/1 var(--ui-font); letter-spacing: -.03em; }
 .streak h2 { margin-top: calc(-8 * var(--ph)); font-size: var(--t-title2); color: var(--ink); }
 .streak .card { width: 100%; margin-top: var(--s3); }

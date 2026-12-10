@@ -97,7 +97,8 @@ def streak(slots):
 
 def phone_payload(row, example, threshold, diagnosis=None):
     """앱 데이터. 모델 입력은 제출된 학습 습관 답 여섯 개로만 만들고, 답이 없으면 학습자 기록의 예측을 써요.
-    오늘 = 기준 시각에서 끝나는 24시간 칸(점검 달력의 "오늘"과 같음)."""
+    오늘 = 기준 시각에서 끝나는 24시간 칸. 칸 이름은 칸이 시작한 날(칸 대부분이 그날)이라, 휴대폰 날짜 · 요일 줄 ·
+    점검 달력이 같은 날을 가리켜요. 끝난 날로 부르면 하루씩 밀려요(목요일 연습이 금요일로 보임)."""
     answers = example["answers"]
     slots = set(answers["slots"])
     progress = initial_progress()
@@ -105,10 +106,12 @@ def phone_payload(row, example, threshold, diagnosis=None):
         fields = ("slots", "counts", "n_languages", "accuracy_band")
         progress = {"step": 6, "answers": {k: diagnosis["answers"][k] for k in fields}}
     reference = core.answer_rules()["reference"].astimezone(KST)
-    ends = [end.astimezone(KST) for _, end in core.answer_slots(reference)]
+    starts = [start.astimezone(KST) for start, _ in core.answer_slots(reference)]
     weekdays = "월화수목금토일"
-    today = ends[0]
+    today = starts[0]
     check = {**lesson_payload("input", row.name, progress, reference, threshold, REMINDER_TIME), "questions": LEARNER_QUESTIONS}
+    check["periods"] = [{**p, "day": f"{s:%m/%d}", "week": "오늘" if k == 0 else weekdays[s.weekday()]}
+                        for k, (p, s) in enumerate(zip(check["periods"], starts))]  # 운영자 진단 페이지는 끝난 날 + 시간 범위 그대로
     prob, basis, state = check["outcome"]["prob"], "answers", None
     if prob is None:
         prob, basis, state = example["record_prob"], "record", row
@@ -120,7 +123,7 @@ def phone_payload(row, example, threshold, diagnosis=None):
         "date": f"{today.month}월 {today.day}일 {weekdays[today.weekday()]}요일",
         "mascots": {name: ui.mascot_url(name) for name in ("basic", "happy", "worried", "cheer", "sleepy")},
         "initial": {**DEMO_START, "streak": streak(slots), "today_practiced": 0 in slots},
-        "week": [{"day": weekdays[ends[k].weekday()], "on": k in slots} for k in reversed(range(WEEK))],
+        "week": [{"day": weekdays[starts[k].weekday()], "on": k in slots} for k in reversed(range(WEEK))],
         "course": "기초 영단어", "path": LEARNING_PATH, "lessons": VOCAB_LESSONS,
         "push": {"message": message, "level": level},
         "trace": {"prob": prob, "threshold": threshold, "basis": basis},

@@ -88,7 +88,7 @@ function learn(d, app) {
 function record(d, app) {
   const r = app.check.result, goal = d.initial.daily_goal, done = Math.min(app.completions.length, goal);
   const right = app.completions.reduce((sum, c) => sum + c.correct, 0);
-  const last = r?.prob == null ? "답 6개로 이번 주 흐름을 살펴봐요" : r.prob >= r.threshold ? "지난 결과 · 이탈 위험이 높아요" : "지난 결과 · 계속 이어 갈 흐름이에요";
+  const last = r?.prob == null ? "답 6개로 이번 주 흐름을 살펴봐요" : r.prob >= r.threshold ? "지난 결과 · 리듬이 끊길 수 있어요" : "지난 결과 · 계속 이어 갈 흐름이에요";
   const history = app.completions.length
     ? `<ul class="list">${app.completions.map(c => `<li><span class="badge">${ic("check")}</span><span class="grow"><b>${esc(d.path[0].title)}</b>
         <span>정답 ${c.correct}/${c.total} · ${esc(c.time)}</span></span><b class="plus">+${d.initial.lesson_xp} XP</b></li>`).reverse().join("")}</ul>`
@@ -145,7 +145,7 @@ function complete(d, app) {
 }
 
 function streakScreen(d, app) {
-  return `<div class="celebrate streak"><span class="big-flame dg-flicker">${ic("flame", true)}</span>
+  return `<div class="celebrate streak"><span class="big-flame dg-flicker"><svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true">${ICONS.flame}<path class="core" d="M12 12.2c.35 1.7 1.5 2.6 2.2 3.6.5.7.8 1.4.8 2.2 0 1.8-1.3 3.2-3 3.2s-3-1.4-3-3.2c0-1 .5-1.9 1.1-2.6.2.7.5 1.1 1 1.4-.2-1.6.2-3.2.9-4.6z"/></svg></span>
     <p class="streak-num" aria-hidden="true">${app.streak}</p><h2 tabindex="-1"><span class="sr">${app.streak}</span>일 연속 학습!</h2>
     <div class="card">${weekRow(d, app, true)}</div><p class="speech">내일이면 ${app.streak + 1}일째예요!</p></div>
     <footer class="bottom">${action("계속", "tab", "primary", 'data-tab="home"')}</footer>`;

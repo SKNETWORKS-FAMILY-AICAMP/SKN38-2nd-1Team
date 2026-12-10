@@ -20,6 +20,9 @@ FACTS = ROOT / "assets" / "showcase" / "facts.json"
 INK, MUTED, REF, MINT = "#1B2B1F", "#5B6B5F", "#6B7A72", "#EEF7E8"
 BRAND_MARK, KEEP_MARK, ORANGE, RISK_MARK = "#1E9E48", "#1F7FD6", "#D2660C", "#C8303F"
 METRICS = {"F1": BRAND_MARK, "재현율": KEEP_MARK, "정밀도": ORANGE}
+# 글자는 선 색보다 진한 글자용 색 (흰 바탕 4.5:1 이상). 선은 METRICS 색 그대로
+METRIC_TEXT = {"F1": "#0B6A2C", "재현율": "#1B6FBD", "정밀도": "#A84F06"}
+LABEL = 14  # 그래프 안 글자 크기(px). 발표 화면에서도 읽히게
 GRID = np.round(np.arange(0.05, 0.96, 0.01), 2)  # 06_threshold_selection 과 같은 기준 목록
 
 
@@ -70,8 +73,10 @@ def gain_frame(top=8):
 
 
 def sized(chart, height):
-    """height = 그림 영역 높이. 폭만 칸에 맞춰요(fit-x). fit 은 축 · 글자까지 높이 안에 넣느라 그림을 줄여요."""
-    return chart.properties(height=height, autosize=alt.AutoSizeParams(type="fit-x", contains="padding"))
+    """height = 그림 영역 높이. 폭만 칸에 맞춰요(fit-x). fit 은 축 · 글자까지 높이 안에 넣느라 그림을 줄여요.
+    축 글자는 테마 기본 회색(흰 바탕 3.7:1)이 아니라 MUTED(5.7:1)로 칠해요."""
+    return chart.properties(height=height, autosize=alt.AutoSizeParams(type="fit-x", contains="padding")).configure_axis(
+        labelColor=MUTED, titleColor=MUTED)
 
 
 def active_days_chart(rows, average):
@@ -82,18 +87,19 @@ def active_days_chart(rows, average):
         x=x, y=alt.Y("이탈률:Q", title="이탈률 (%)", scale=alt.Scale(domain=[0, 100])),
         tooltip=[alt.Tooltip("n_active_days:O", title="연습한 날 수"), alt.Tooltip("learners:Q", title="학습자 수", format=","),
                  alt.Tooltip("이탈률:Q", title="이탈률 (%)", format=".2f")])
-    labels = bars.mark_text(dy=-8, color=INK, fontWeight=700).encode(text="표시:N")
+    labels = bars.mark_text(dy=-10, color=INK, fontWeight=700, fontSize=LABEL).encode(text="표시:N")
     avg = alt.Chart(pd.DataFrame({"y": [average * 100], "t": [f"학습셋 평균 {average * 100:.2f}%"], "x": [7]}))
     rule = avg.mark_rule(color=REF, strokeDash=[6, 4], strokeWidth=1.5).encode(y="y:Q")
-    note = avg.mark_text(dy=-8, color=MUTED, fontWeight=700).encode(x=alt.X("x:O"), y="y:Q", text="t:N")
+    note = avg.mark_text(dy=-10, color=MUTED, fontWeight=700, fontSize=LABEL).encode(x=alt.X("x:O"), y="y:Q", text="t:N")
     return sized(bars + labels + rule + note, 220)
 
 
 def gain_chart(df):
-    base = alt.Chart(df).encode(y=alt.Y("변수:N", sort=None, title=None), x=alt.X("비율:Q", title="gain 비율 (%)"))
+    base = alt.Chart(df).encode(y=alt.Y("변수:N", sort=None, title=None, axis=alt.Axis(labelLimit=400)),  # 이름이 잘리지 않게
+                            x=alt.X("비율:Q", title="gain 비율 (%)"))
     bars = base.mark_bar(color=BRAND_MARK, size=20, cornerRadiusEnd=4).encode(
         tooltip=[alt.Tooltip("변수:N"), alt.Tooltip("표시:N", title="gain 비율 (%)")])
-    labels = base.mark_text(align="left", dx=4, color=INK, fontWeight=700).encode(text=alt.Text("표시:N"))
+    labels = base.mark_text(align="left", dx=4, color=INK, fontWeight=700, fontSize=LABEL).encode(text=alt.Text("표시:N"))
     return sized(bars + labels, 30 * len(df))
 
 
@@ -105,15 +111,15 @@ def threshold_chart(df, chosen, band):
     color = alt.Color("지표:N", scale=alt.Scale(domain=list(METRICS), range=list(METRICS.values())), legend=None)
     zone = alt.Chart(pd.DataFrame({"a": [band[0]], "b": [band[1]], "t": ["F1 최대와 0.005 안"]}))
     shade = zone.mark_rect(color=MINT).encode(x=alt.X("a:Q", scale=xs), x2="b:Q")
-    shade_note = zone.mark_text(align="center", baseline="bottom", color=MUTED, fontWeight=700).encode(
+    shade_note = zone.mark_text(align="center", baseline="bottom", color=MUTED, fontWeight=700, fontSize=LABEL).encode(
         x=alt.X("mid:Q", scale=xs), y=alt.value(252), text="t:N").transform_calculate(mid="(datum.a + datum.b) / 2")
     pick = alt.Chart(pd.DataFrame({"x": [chosen], "t": [f"기준 {chosen:g}"]}))
     pick_rule = pick.mark_rule(color=REF, strokeDash=[6, 4], strokeWidth=1.5).encode(x=alt.X("x:Q", scale=xs))
-    pick_note = pick.mark_text(align="left", baseline="top", dx=4, color=INK, fontWeight=700).encode(
+    pick_note = pick.mark_text(align="left", baseline="top", dx=4, color=INK, fontWeight=700, fontSize=LABEL).encode(
         x=alt.X("x:Q", scale=xs), y=alt.value(4), text="t:N")
     lines = alt.Chart(long).mark_line(strokeWidth=2.5).encode(x=x, y=y, color=color)
-    ends = alt.Chart(long[long["기준"] == 0.2]).mark_text(align="left", dx=6, dy=-10, fontWeight=800).encode(
-        x=x, y=y, text="지표:N", color=color)
+    ends = alt.Chart(long[long["기준"] == 0.2].assign(글자색=lambda d: d["지표"].map(METRIC_TEXT))).mark_text(
+        align="left", dx=6, dy=-10, fontWeight=800, fontSize=LABEL).encode(x=x, y=y, text="지표:N", color=alt.Color("글자색:N", scale=None))
     hover = alt.selection_point(fields=["기준"], nearest=True, on="pointerover", empty=False)
     tips = [alt.Tooltip("기준:Q", format=".2f"), alt.Tooltip("F1:Q", format=".4f"), alt.Tooltip("재현율:Q", format=".4f"),
             alt.Tooltip("정밀도:Q", format=".4f"), alt.Tooltip("FN:Q", title="놓친 이탈 FN", format=","),

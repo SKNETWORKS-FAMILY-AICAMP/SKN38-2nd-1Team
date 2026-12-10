@@ -17,6 +17,9 @@ from components.home import phone_column
 
 FIGURES = sc.ROOT / "assets" / "showcase"
 PHASES = ("비즈니스 이해", "데이터 이해", "데이터 준비", "모델링", "평가", "배포")
+# 근거에는 노트북 셀과 앱 · 팀 레포에 들어 있는 파일만 적어요. 원본 기록 재계산 값은 facts.json 에 모여 있어요
+FACTS_FILE = "assets/showcase/facts.json"
+FACTS_SRC = f"{FACTS_FILE} (원본 기록 재계산)"
 
 
 def n(value):
@@ -45,6 +48,10 @@ def sections():
     passed = int((cases["맞음 여부"] == "통과").sum())
     check = meta["answer_check"]
     split = nb["split"]
+    ref = pd.Timestamp(fun["ref_utc"]).strftime("%Y-%m-%d %H:%M UTC")
+    top_precision = max(rows.values(), key=lambda r: r["val_precision"])
+    flagged = now["caught"] + now["false_alarm"]  # 기준 이상이라 알림이 가는 학습자
+    four = {c: st.column_config.NumberColumn(format="%.4f") for c in ("F1", "재현율", "정밀도", "ROC-AUC")}
     dummy = charts["model_comparison"]["baseline"]["rows"][0]
     definitions = f["features"]["definitions"]
     columns = pd.DataFrame([(k, labels[k], v) for k, v in definitions.items()]
@@ -54,47 +61,49 @@ def sections():
         {"phase": "비즈니스 이해", "title": "비즈니스 문제와 CRISP-DM",
          "take": f"다음 {days}일 안에 연습을 멈출 학습자를 미리 찾아, 그날 저녁 짧은 복습을 먼저 권해요.",
          "chips": True,
-         "facts": [("예측 시점", pd.Timestamp(fun["ref_utc"]).strftime("%Y-%m-%d %H:%M UTC")),
-                   ("이탈 정의", f"예측 시점 뒤 {days}일 동안 기록 없음"),
+         "facts": [("왜", "언어 학습 앱은 학습을 이어 가야 유지돼요. 그만두기 전엔 연습이 줄고 연속 기록이 끊기곤 해요"),
+                   ("이탈 정의", f"예측 시점({ref}) 뒤 {days}일, 데이터의 마지막 {days}일 동안 기록 없음. "
+                                f"앞서 {days}일 쉰 학습자는 {pct(fun['excluded_not_back_share'])}가 이 {days}일에도 안 왔어요"),
                    ("대상", f"직전 {hours}시간 안에 연습한 {n(fun['cohort_learners'])}명")],
-         "basis": "01_data_preprocessing 셀 4 · data_funnel.py · 전처리 계획 PLAN.md · 데이터 Duolingo 학습 기록 (CC BY-NC 4.0)"},
+         "basis": f"팀 README 프로젝트 소개 · 01_data_preprocessing 셀 4 · {FACTS_SRC} · 데이터 Duolingo 학습 기록 (CC BY-NC 4.0)"},
         {"phase": "데이터 이해", "title": "데이터 이해",
          "take": "정답률은 거의 같고, 얼마나 자주 · 최근에 연습했는지가 달라요.",
          "figure": {"table": pd.DataFrame([(labels[r["feature"]] + (" (시간)" if r["feature"] == "hours_since_last" else ""),
                                              f"{r['retained']:g}", f"{r['churned']:g}") for r in eda["medians"]],
                                            columns=["변수", "유지", "이탈"]),
-                    "caption": f"재계산: 학습셋 {n(eda['train_n'])}명 중앙값 · eda_train.py"},
+                    "caption": f"재계산: 학습셋 {n(eda['train_n'])}명 중앙값 · {FACTS_FILE}"},
          "facts": [("표 · 전체", f"{n(fun['table_shape'][0])}명 × {fun['table_shape'][1]}열"),
                    ("타깃 churn · 전체", f"이탈 {n(fun['churn_1'])}명 · 유지 {n(fun['churn_0'])}명, 이탈률 {pct(fun['churn_rate'])}"),
                    ("입력", f"변수 {len(definitions)}개 + 빈 값 표시 1개")],
-         "expander": ("변수 18개 뜻", columns, "REF = 예측 시점, age = REF - 기록 시각(초). 출처: 전처리 계획 PLAN.md 피처 표"),
-         "basis": "01_data_preprocessing 셀 4, 10 · data_funnel.py · eda_train.py · 전처리 계획 PLAN.md"},
+         "expander": ("변수 18개 뜻", columns, f"REF = 예측 시점, age = REF - 기록 시각(초). 출처: 전처리 계획의 피처 표 ({FACTS_FILE}에 옮겨 둠)"),
+         "basis": f"01_data_preprocessing 셀 4, 10 · {FACTS_SRC}"},
         {"phase": "데이터 이해", "title": "EDA",
          "take": f"연습한 날이 하루뿐이면 {pct(by_day[0]['churn_rate'], 1)}가 떠났고, "
                  f"{by_day[-1]['n_active_days']}일 모두 연습하면 {pct(by_day[-1]['churn_rate'], 1)}만 떠났어요.",
          "figure": {"chart": sc.active_days_chart(by_day, eda["train_churn_rate"]), "alt": "연습한 날 수별 이탈률 막대그래프",
-                    "caption": f"재계산: 학습셋 {n(eda['train_n'])}명 · 연습한 날 수별 이탈률 · eda_train.py"},
+                    "caption": f"재계산: 학습셋 {n(eda['train_n'])}명 · 연습한 날 수별 이탈률 · {FACTS_FILE}"},
          "facts": [("빈 값 · 전체", f"session_gap_hours 한 열뿐. 연습이 한 번이라 간격이 없는 {n(fun['single_session_learners'])}명"),
                    ("연습 한 번뿐 · 학습셋", f"{n(eda['single_session']['learners'])}명, 이탈률 {pct(eda['single_session']['churn_rate'])}"),
                    ("치우침 · 학습셋", f"hist_seen_max 왜도 {nb['hist_seen_max_skew']}, 최댓값 {n(nb['hist_seen_max_max'])}")],
-         "basis": "01_data_preprocessing 셀 4, 13 · data_funnel.py · eda_train.py"},
+         "basis": f"01_data_preprocessing 셀 4, 13 · {FACTS_SRC}"},
         {"phase": "데이터 준비", "title": "결측치·이상치 처리",
-         "take": f"지운 행은 완전히 같은 {fun['duplicate_rows_removed']}행뿐이에요. 큰 값은 남기고 LR · MLP에만 log1p를 썼어요.",
+         "take": "큰 값은 소수 학습자의 학습량이라 지우지 않고, LR · MLP에만 log1p를 썼어요.",
          "figure": {"image": "01_data_preprocessing__c16__1.png", "caption": "출처: 01_data_preprocessing 셀 16 · 학습셋 · log1p 변환 전후 분포"},
-         "facts": [("지운 행", f"{fun['duplicate_rows_removed']}행 ({n(fun['raw_rows'])} → {n(fun['clean_rows'])}행)"),
-                   ("빈 값 처리", f"학습셋 중앙값 {nb['gap_fill_hours']}시간으로 채우고 gap_missing 표시"),
+         "facts": [("지운 행", f"완전히 같은 {fun['duplicate_rows_removed']}행 ({n(fun['raw_rows'])} → {n(fun['clean_rows'])}행)"),
+                   ("빈 값 처리 · 학습셋", f"중앙값 {nb['gap_fill_hours']}시간으로 채우고 gap_missing 표시. 중앙값만 넣으면 한 번만 연습한 "
+                                         f"학습자(이탈률 {pct(eda['single_session']['churn_rate'])})가 연달아 연습한 것처럼 읽혀요"),
                    (f"뺀 학습자 · 전체 {n(fun['raw_learners'])}명 중", f"{n(fun['excluded_learners'])}명: 예측 시점 뒤 기록만 있는 "
                     f"{n(fun['post_only_learners'])}명 + 직전 {hours}시간 연습 없는 {n(fun['excluded_inactive_96h'])}명 "
                     f"(그중 {pct(fun['excluded_not_back_share'])}는 뒤 {days}일에도 안 옴)")],
-         "basis": "data_funnel.py · 01_data_preprocessing 셀 10, 16 · team_model.py (서비스 모델은 중앙값 채우기만, log1p 없음)"},
+         "basis": f"01_data_preprocessing 셀 9, 10, 14, 15, 16 · {FACTS_SRC} · team_model.py (서비스 모델은 중앙값 채우기만, log1p 없음)"},
         {"phase": "데이터 준비", "title": "피처 엔지니어링",
          "take": f"기록 행을 학습자 한 명의 변수 {len(meta['features'])}개로 묶었고, {gain[0]['label']}가 가장 크게 쓰였어요.",
          "figure": {"chart": sc.gain_chart(sc.gain_frame()), "alt": "변수 중요도(gain 비율) 위 8개 막대그래프",
-                    "caption": f"재계산: {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · gain_check.py"},
-         "facts": [("묶음", " · ".join(f"{name} {count}" for name, count in f["features"]["groups"])),
+                    "caption": f"재계산: {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · models/churn_model.joblib"},
+         "facts": [("만든 예 · 연습한 날 수", "예측 시점에서 거꾸로 센 24시간 칸 중 기록이 있는 칸 수 (달력 날짜 아님)"),
                    ("1위", f"{gain[0]['label']} {gain[0]['display_percent']}%"),
                    ("변환", f"LR · MLP만 log1p {nb['log1p_columns']}개 + 표준화, 학습셋 기준")],
-         "basis": "전처리 계획 PLAN.md · models/meta.json · gain_check.py · 01_data_preprocessing 셀 16, 19"},
+         "basis": f"{FACTS_FILE} (피처 정의) · models/meta.json · chart_facts.json (gain) · 01_data_preprocessing 셀 16, 19"},
         {"phase": "데이터 준비", "title": "누수 없는 분할",
          "take": "한 학습자는 한 세트에만 있고, 채우기 · 변환 · 표준화 기준은 학습셋에서만 계산했어요.",
          "facts": [("분할 · 학습자", f"학습 {n(split['train'][0])} · 검증 {n(split['val'][0])} · 테스트 {n(split['test'][0])}명, "
@@ -102,15 +111,16 @@ def sections():
                    ("시간", f"변수는 예측 시점 전 {n(fun['pre_rows'])}행에서만, 정답은 그 뒤 {days}일 {n(fun['post_rows'])}행에서만"),
                    ("테스트셋", "최종 모델이 정해진 뒤 한 번만")],
          "note": "검증셋을 튜닝과 기준 선택에 같이 써서 검증 점수가 조금 높게 나왔을 수 있어요.",
-         "basis": "01_data_preprocessing 셀 7 · data_funnel.py · modeling_rules.md §5 · 06_threshold_selection 셀 14"},
+         "basis": f"01_data_preprocessing 셀 7 · {FACTS_SRC} · docs/modeling_rules.md §5 · 06_threshold_selection 셀 14"},
         {"phase": "모델링", "title": "평가 지표 선정",
-         "take": f"모두 이탈로 찍어도 F1이 {dummy['val_f1']}이라, 재현율 · 정밀도 · ROC-AUC를 같이 봤어요.",
+         "take": f"모두 이탈로 찍어도 F1이 {dummy['val_f1']:.4f}이라, 재현율 · 정밀도 · ROC-AUC를 같이 봤어요.",
          "figure": {"chart": sc.threshold_chart(curve, chosen, (lo, hi)), "alt": "경고 기준에 따른 F1 · 재현율 · 정밀도 선그래프",
                     "caption": f"재계산: 검증셋 {n(now['n'])}명 · 기준 0.05~0.95를 0.01씩 · models/val_predictions.csv"},
-         "facts": [("주 지표", "이탈 F1, 재현율 · 정밀도 · ROC-AUC 함께"),
-                   ("기준선 · 모두 이탈", f"F1 {dummy['val_f1']} · ROC-AUC {dummy['val_roc_auc']}"),
+         "facts": [("주 지표", "이탈 F1. 재현율도 함께 봐요: 놓친 이탈자는 알림을 못 받지만, 잘못 잡은 유지자는 알림을 한 번 더 받을 뿐이에요"),
+                   ("기준선 · 모두 이탈", f"F1 {dummy['val_f1']:.4f} · ROC-AUC {dummy['val_roc_auc']:.4f}. "
+                                        f"앱 모델은 {best['val_f1']:.4f} · {best['val_roc_auc']:.4f}"),
                    ("기준 고르기", f"0.05~0.95를 0.01씩, F1 최대 {chosen:g}")],
-         "basis": "modeling_rules.md §2 · lgbm_hyperparameter_tuning 셀 11 · 06_threshold_selection 셀 8"},
+         "basis": "docs/modeling_rules.md §2, §4 · lgbm_hyperparameter_tuning 셀 11 · 06_threshold_selection 셀 8, 13"},
         {"phase": "모델링", "title": "하이퍼파라미터 튜닝",
          "take": f"검증 손실이 {nb['mlp_es_epochs_run'] - nb['mlp_es_best_epoch']}번 연속 나아지지 않으면 멈추고, "
                  f"마지막으로 나아진 epoch {nb['mlp_es_best_epoch']}로 되돌렸어요.",
@@ -118,30 +128,35 @@ def sections():
          "facts": [("조기 종료 · MLP 64-32", f"검증 손실 60 epoch 끝까지 {nb['mlp_60_val_loss']:.4f} → 조기 종료 {nb['mlp_es_val_loss']:.4f}, "
                                           f"{nb['mlp_es_epochs_run']} epoch에서 멈춤"),
                    ("부스팅 · XGBoost", f"학습-검증 F1 차이 {nb['xgb_default_gap']:.4f} → {nb['xgb_depth3_gap']:.4f} (깊이 3)"),
-                   ("Optuna", f"{nb['optuna_trials']}회, 검증 logloss {nb['leaves7_logloss']:.4f} → {nb['optuna_logloss']:.4f}, "
-                              f"나무 {nb['optuna_trees']}그루")],
+                   (f"Optuna · LightGBM {nb['optuna_trials']}회", f"검증 logloss {nb['leaves7_logloss']:.4f} → {nb['optuna_logloss']:.4f} "
+                    f"(trial {nb['optuna_best_trial']}): " + " · ".join(f"{k} {v:g}" for k, v in nb["optuna_best_params"].items())
+                    + f", 나무 {nb['optuna_trees']}그루")],
          "basis": "03_mlp_regularization 셀 6, 8 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 6, 10"},
         {"phase": "평가", "title": "최종 모델 선정",
          "take": f"세 후보 F1이 0.01 안이라, 재현율이 가장 높은 {best['model']}를 골랐어요.",
          "figure": {"table": pd.DataFrame([{"모델": r["model"], "기준": r["threshold"], "F1": r["val_f1"], "재현율": r["val_recall"],
                                             "정밀도": r["val_precision"], "ROC-AUC": r["val_roc_auc"], "놓친 이탈 FN": r["fn"]}
                                            for r in rows.values()]),
+                    "config": {**four, "기준": st.column_config.NumberColumn(format="%.2f")},
                     "caption": "출처: 06_threshold_selection 셀 13 · DL·부스팅 파트 후보 (검증셋)"},
-         "facts": [("성능", f"F1 {best['val_f1']} · 재현율 {best['val_recall']} · 정밀도 {best['val_precision']}"),
-                   ("해석", f"변수 중요도를 gain으로 확인, 1위 {gain[0]['label']}"),
-                   ("서비스", f"나무 {charts['gain']['n_trees']}그루, 모델 파일 하나, 기준 {t:g}")],
-         "basis": "06_threshold_selection 셀 13 · gain_check.py · 05_lightgbm_tuning 셀 10 · models/meta.json",
+         "facts": [("성능", f"F1 {best['val_f1']:.4f} · 재현율 {best['val_recall']:.4f} · 정밀도 {best['val_precision']:.4f}"
+                    + ("" if top_precision is best else f". 정밀도 1위는 {top_precision['model']} ({top_precision['val_precision']:.4f})")),
+                   ("해석", "LightGBM 두 후보는 gain으로 변수 중요도를 바로 봐요. MLP는 따로 계산해야 해요"),
+                   ("서비스", f"LightGBM은 빈 값 채우기만 하면 되고, MLP는 log1p · 표준화가 더 붙어요. "
+                             f"앱 모델은 나무 {charts['gain']['n_trees']}그루, 기준 {t:g}")],
+         "basis": "06_threshold_selection 셀 13 · 01_data_preprocessing 셀 16, 19 · team_model.py · 05_lightgbm_tuning 셀 10 · models/meta.json",
          "pending": "ML과 DL 최종 선택 · 테스트 점수 · SVM"},
         {"phase": "배포", "title": "비즈니스 활용",
          "take": f"기준을 0.5에서 {t:g}로 낮춰 놓친 이탈자 {n(half['missed'] - now['missed'])}명을 줄이고, "
                  f"잘못 잡은 유지자 {n(now['false_alarm'] - half['false_alarm'])}명은 감수했어요.",
-         "figure": {"image": "06_threshold_selection__c15__1.png", "width": 640,
+         "figure": {"image": "06_threshold_selection__c15__1.png",
                     "caption": f"출처: 06_threshold_selection 셀 15 · 기준 0.5와 {t:g}의 혼동행렬 (검증셋)"},
          "facts": [(f"기준 {t:g} · 검증셋 {n(now['n'])}명",
                     f"TP {n(now['caught'])} · FN {n(now['missed'])} · FP {n(now['false_alarm'])} · TN {n(tn)}"),
-                   ("알림", "위험 학습자에게 저녁 8시 짧은 복습 알림. 세기는 학습 패턴과 위험도로 정해요 (팀 백엔드에서 만드는 중)"),
+                   ("알림", f"기준 {t:g}면 검증셋 {n(flagged)}명({pct(flagged / now['n'], 1)})에게 저녁 8시 알림이 가요. "
+                            "그래서 세기를 학습 패턴과 위험도로 나눠요 (팀 백엔드에서 만드는 중)"),
                    ("효과", "알림이 이탈을 줄이는지는 아직 실험 전")],
-         "basis": "models/val_predictions.csv (core.metrics_at) · 06_threshold_selection 셀 15"},
+         "basis": "models/val_predictions.csv (core.metrics_at) · 06_threshold_selection 셀 15 · components/reminder.py (알림 문구)"},
         {"phase": "배포", "title": "모델 추론 테스트",
          "take": (f"앱 추론 테스트 {len(cases)}건이 모두 통과했어요." if passed == len(cases)
                   else f"앱 추론 테스트 {len(cases)}건 중 {passed}건만 통과했어요.") + " 휴대폰에서 직접 답하면 같은 모델이 바로 예측해요.",
@@ -151,12 +166,14 @@ def sections():
                    ("6문항 입력 오차", f"확률 차이 중앙값 {check['median_abs_diff'] * 100:.2f}%p, 검증셋 {n(check['n'])}명 중 "
                                      f"{n(check['flips'])}명 ({pct(check['flips'] / check['n'], 1)}) 판정 바뀜"),
                    ("기준", f"이탈 확률 {t:g} 이상이면 위험")],
-         "basis": "ui.inference_cases() · models/meta.json (answer_check) · inference_record.py"},
+         "basis": "ui.inference_cases() · models/meta.json (answer_check)"},
         {"phase": "배포", "title": "결과 정리와 개선 방향",
          "take": f"검증 F1 {best['val_f1']}까지 왔고, 테스트셋은 최종 모델이 정해진 뒤 한 번만 봐요.",
-         "facts": [("다음 1", meta["next_steps"][0]), ("다음 2", meta["next_steps"][1]),
+         "facts": [("다음 1", f"6문항 입력으로 검증셋 {n(check['n'])}명 중 {n(check['flips'])}명({pct(check['flips'] / check['n'], 1)}) "
+                              "판정이 바뀌어, 질문 다듬기"),
+                   ("다음 2", "저녁 알림이 이탈을 줄이는지 A/B 실험으로 확인하기"),
                    ("다음 3", f"부스팅 ROC-AUC가 {nb['boosting_auc_min']}~{nb['boosting_auc_max']}에 머물러, 정보가 더 많은 피처 찾기")],
-         "basis": "models/meta.json (next_steps) · modeling_rules.md §5 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 10, 12",
+         "basis": "models/meta.json (answer_check) · docs/modeling_rules.md §5 · 04_xgboost_lightgbm 셀 13 · 05_lightgbm_tuning 셀 10, 12",
          "pending": "최종 모델 · 테스트 점수"},
     ]
 
@@ -172,10 +189,10 @@ def chips(items):
 
 def draw(figure):
     if "image" in figure:
-        st.image(str(FIGURES / figure["image"]), caption=figure["caption"], width=figure.get("width", "stretch"))
+        st.image(str(FIGURES / figure["image"]), caption=figure["caption"], width="stretch")
         return
     if "table" in figure:
-        st.dataframe(figure["table"], hide_index=True, width="stretch", height="content")
+        st.dataframe(figure["table"], hide_index=True, width="stretch", height="content", column_config=figure.get("config"))
     else:
         st.altair_chart(figure["chart"], width="stretch", theme="streamlit", alt=figure["alt"])
     st.html(f'<p class="sc-cap">{escape(figure["caption"])}</p>')

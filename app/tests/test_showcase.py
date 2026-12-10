@@ -101,7 +101,7 @@ def test_facts_json_is_internally_consistent(facts):
     assert f["pre_rows"] + f["post_rows"] == f["clean_rows"] == f["raw_rows"] - f["duplicate_rows_removed"]
     assert sum(r["learners"] for r in facts["eda"]["by_active_days"]) == facts["eda"]["train_n"] == split["train"][0]
     features = core.load_meta()["features"]
-    assert list(facts["features"]["definitions"]) == features and sum(c for _, c in facts["features"]["groups"]) == len(features)
+    assert list(facts["features"]["definitions"]) == features and "groups" not in facts["features"]  # 팀 자료에 없는 묶음은 안 씀
     assert nb["model_columns"] == len(features) + 1  # 17개 + gap_missing
     assert all(v["cell"].split("#")[1].isdigit() for v in facts["notebook"].values())
     assert facts["source"] == "reports/scripts/export_showcase_facts.py"
@@ -110,7 +110,8 @@ def test_facts_json_is_internally_consistent(facts):
 def test_data_sections_show_the_exported_numbers(app, facts):
     f, eda, nb = facts["funnel"], facts["eda"], {k: v["value"] for k, v in facts["notebook"].items()}
     assert dict(tiles(app, 1))["대상"] == "직전 96시간 안에 연습한 59,792명"
-    assert dict(tiles(app, 1))["예측 시점"] == "2013-03-08 16:14 UTC"
+    assert dict(tiles(app, 1))["이탈 정의"] == ("예측 시점(2013-03-08 16:14 UTC) 뒤 4일, 데이터의 마지막 4일 동안 기록 없음. "
+                                            "앞서 4일 쉰 학습자는 83.72%가 이 4일에도 안 왔어요")
     table = next(k for k in kids(app, 2) if k.type == "dataframe").value
     assert table.values.tolist() == [["연습한 날 수", "3", "1"], ["전체 연습 횟수", "7", "3"],
                                      ["마지막 연습 후 시간 (시간)", "22.3056", "43.9949"], ["정답률", "0.9111", "0.9074"]]
@@ -119,10 +120,12 @@ def test_data_sections_show_the_exported_numbers(app, facts):
     assert eda["by_active_days"][0]["churn_rate"] == 0.738 and eda["by_active_days"][-1]["churn_rate"] == 0.0202
     assert dict(tiles(app, 3))["치우침 · 학습셋"] == "hist_seen_max 왜도 19.68, 최댓값 5,617"
     assert "14,314명" in text(app, 3) and f["single_session_learners"] == 14314
-    assert dict(tiles(app, 4))["지운 행"] == "81행 (12,854,226 → 12,854,145행)"
+    assert dict(tiles(app, 4))["지운 행"] == "완전히 같은 81행 (12,854,226 → 12,854,145행)"
+    assert "학습자(이탈률 78.88%)가 연달아 연습한 것처럼 읽혀요" in text(app, 4)
     assert "0.1906시간" in text(app, 4) and nb["gap_fill_hours"] == 0.1906
     assert "55,430명: 예측 시점 뒤 기록만 있는 26,783명 + 직전 96시간 연습 없는 28,647명 (그중 83.72%는 뒤 4일에도 안 옴)" in text(app, 4)
-    assert dict(tiles(app, 5))["묶음"] == "양 5 · 최근 3 · 기간 2 · 리듬 2 · 실력 2 · 복습 2 · 언어 1"
+    assert "묶음" not in dict(tiles(app, 5))
+    assert dict(tiles(app, 5))["만든 예 · 연습한 날 수"] == "예측 시점에서 거꾸로 센 24시간 칸 중 기록이 있는 칸 수 (달력 날짜 아님)"
     assert dict(tiles(app, 6))["분할 · 학습자"] == "학습 41,854 · 검증 8,969 · 테스트 8,969명, 층화로 세 곳 모두 이탈률 57.58%, seed 42"
     assert "8,666,443행" in text(app, 6) and "4,187,702행" in text(app, 6)
 
@@ -151,7 +154,7 @@ def test_c7_sweep_matches_the_team_threshold_notebook(app, facts):
     chosen, lo, hi = sc.best_band(sc.threshold_frame())
     nb = facts["notebook"]
     assert (chosen, [lo, hi]) == (nb["best_threshold"]["value"], nb["band_0005"]["value"]) == (0.42, [0.34, 0.46])
-    assert "F1 0.7308 · ROC-AUC 0.5" in text(app, 7) and "F1 최대 0.42" in text(app, 7)
+    assert "F1 0.7308 · ROC-AUC 0.5000. 앱 모델은 0.7792 · 0.7633" in text(app, 7) and "F1 최대 0.42" in text(app, 7)
 
 
 def test_c8_facts_come_from_notebook_cells(app):
@@ -159,20 +162,25 @@ def test_c8_facts_come_from_notebook_cells(app):
     facts8 = dict(tiles(app, 8))
     assert facts8["조기 종료 · MLP 64-32"] == "검증 손실 60 epoch 끝까지 0.5729 → 조기 종료 0.5687, 24 epoch에서 멈춤"
     assert facts8["부스팅 · XGBoost"] == "학습-검증 F1 차이 0.0769 → 0.0020 (깊이 3)"
-    assert facts8["Optuna"] == "30회, 검증 logloss 0.5679 → 0.5670, 나무 124그루"
+    assert facts8["Optuna · LightGBM 30회"] == ("검증 logloss 0.5679 → 0.5670 (trial 27): num_leaves 21 · min_child_samples 185 · "
+                                               "subsample 0.912 · colsample_bytree 0.5371 · reg_lambda 0.0015, 나무 124그루")
     image = next(k for k in kids(app, 8) if k.type == "image").proto.imgs[0]
     assert image.caption == "출처: 03_mlp_regularization 셀 8 · EarlyStopping 동작 (64-32)"
 
 
 def test_c9_table_equals_the_team_selection_rows(app):
     rows = json.loads((ROOT / "chart_facts.json").read_text(encoding="utf-8"))["selection"]["rows"]
-    table = next(k for k in kids(app, 9) if k.type == "dataframe").value
+    element = next(k for k in kids(app, 9) if k.type == "dataframe")
+    table = element.value
+    assert element.proto.columns.count('"%.4f"') == 4  # 0.6910 이 0.691 로 줄지 않게 네 자리
     assert table.values.tolist() == [[r["model"], r["threshold"], r["val_f1"], r["val_recall"], r["val_precision"],
                                       r["val_roc_auc"], r["fn"]] for r in rows]
     assert [r["fn"] for r in rows] == [546, 578, 524]
     assert max(r["val_f1"] for r in rows) - min(r["val_f1"] for r in rows) < 0.01
     assert max(rows, key=lambda r: r["val_recall"])["model"] == "LightGBM Optuna"
-    assert dict(tiles(app, 9))["성능"] == "F1 0.7792 · 재현율 0.8985 · 정밀도 0.6879"
+    top = max(rows, key=lambda r: r["val_precision"])
+    assert top["model"] != "LightGBM Optuna" and top["val_precision"] == 0.691
+    assert dict(tiles(app, 9))["성능"] == f"F1 0.7792 · 재현율 0.8985 · 정밀도 0.6879. 정밀도 1위는 {top['model']} (0.6910)"
     best = core.load_meta()["experiments"][0]
     assert (best["model"], best["threshold"], best["f1"], best["recall"]) == ("LightGBM Optuna", 0.42, 0.7792, 0.8985)
 
@@ -184,6 +192,7 @@ def test_c10_counts_are_recomputed_from_validation_predictions(app):
     assert dict(tiles(app, 10))["기준 0.42 · 검증셋 8,969명"] == "TP 4,640 · FN 524 · FP 2,105 · TN 1,700"
     assert "놓친 이탈자 358명을 줄이고, 잘못 잡은 유지자 405명은 감수했어요." in text(app, 10)
     assert "팀 백엔드에서 만드는 중" in text(app, 10)
+    assert "검증셋 6,745명(75.2%)에게 저녁 8시 알림이 가요" in text(app, 10) and 4640 + 2105 == 6745
 
 
 def test_c11_inference_table_and_counts_come_from_ui(app):
@@ -198,10 +207,30 @@ def test_c11_inference_table_and_counts_come_from_ui(app):
 
 
 def test_c12_next_steps_and_auc_range(app):
-    steps = core.load_meta()["next_steps"]
     facts12 = dict(tiles(app, 12))
-    assert [facts12["다음 1"], facts12["다음 2"]] == steps
+    assert facts12["다음 1"] == "6문항 입력으로 검증셋 8,969명 중 922명(10.3%) 판정이 바뀌어, 질문 다듬기"
+    assert facts12["다음 2"] == "저녁 알림이 이탈을 줄이는지 A/B 실험으로 확인하기"
     assert facts12["다음 3"] == "부스팅 ROC-AUC가 0.7495~0.7633에 머물러, 정보가 더 많은 피처 찾기"
+
+
+def test_sources_are_shipped_and_chart_text_is_readable(app, facts):
+    """근거는 노트북 셀과 앱 · 팀 레포에 있는 파일만. 그래프 글자는 14px 이상, 축 글자는 4.5:1 넘는 MUTED, 변수 이름은 안 잘림."""
+    page = " ".join(text(app, n) for n in range(1, 13))
+    assert not re.search(r"data_funnel|eda_train|gain_check|inference_record|PLAN\.md", page)
+    curve = sc.threshold_frame()
+    chosen, lo, hi = sc.best_band(curve)
+    charts = [sc.active_days_chart(facts["eda"]["by_active_days"], facts["eda"]["train_churn_rate"]),
+              sc.gain_chart(sc.gain_frame()), sc.threshold_chart(curve, chosen, (lo, hi))]
+
+    def marks(spec):
+        return [m for layer in spec.get("layer", []) for m in marks(layer)] or [spec]
+
+    for chart in charts:
+        spec = chart.to_dict()
+        assert spec["config"]["axis"] == {"labelColor": sc.MUTED, "titleColor": sc.MUTED}
+        texts = [m["mark"] for m in marks(spec) if m["mark"]["type"] == "text"]
+        assert texts and all(t["fontSize"] >= 14 for t in texts)
+    assert marks(charts[1].to_dict())[0]["encoding"]["y"]["axis"]["labelLimit"] >= 400
 
 
 def test_figures_are_the_three_team_pngs(app):

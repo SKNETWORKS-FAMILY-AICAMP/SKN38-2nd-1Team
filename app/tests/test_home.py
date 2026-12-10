@@ -1,5 +1,6 @@
 """무대 앱의 입력 경계, 학습 경로, 두 CCv2 진입점을 확인한다."""
 import json
+from datetime import timedelta
 import re
 import subprocess
 
@@ -11,10 +12,10 @@ from streamlit.testing.v1 import AppTest
 import core
 import ui
 from components.frame import FRAME_CSS
-from components.home import HERE, HOME_JS, LEARNING_PATH, VOCAB_LESSONS, phone_payload, pick_learners, stage_phone_payload, streak
+from components.home import HERE, HOME_JS, KST, LEARNING_PATH, VOCAB_LESSONS, phone_payload, pick_learners, stage_phone_payload, streak
 from components.lesson import (DIAG_QUESTIONS, DIAG_TERMS, KG_DIAG_JS, LEARNER_QUESTIONS, LESSON_JS, initial_progress,
                                warning_prompt)
-from components.reminder import push_reminder
+from components.reminder import REMIND, push_reminder
 
 
 @pytest.fixture(scope="module")
@@ -52,15 +53,30 @@ def test_payload_is_one_app_with_a_model_trace_and_a_reminder(learner, label):
 def test_evening_reminder_follows_the_latest_model_probability(learner):
     row, example, threshold = learner()
     phone = phone_payload(row, example, threshold)
-    assert phone["push_time"] == "20:00" and phone["date"] == "3월 9일 토요일"
-    assert phone["push"] == {"message": f"마지막 연습 후 {round(row.hours_since_last)}시간이 지났어요. 영단어 한 문제 풀어 볼까요?",
-                             "level": "remind"}
+    assert phone["push_time"] == "20:00" and phone["date"] == "3월 8일 금요일"
+    assert phone["push"] == {"message": REMIND, "level": "remind"} and not re.search(r"\d", REMIND)  # 알림 시각과 안 맞는 시간 수 없음
     assert phone_payload(*learner("유지 예상"))["push"] == {"message": "", "level": "none"}
     answers = example["answers"]
     after = phone_payload(row, example, threshold, {"id": "a", "step": 6, "answers": answers})
     X = core.features_from_answers(**answers)[0]
     assert after["trace"] == {"prob": float(core.predict(X)[0]), "threshold": threshold, "basis": "answers"}
-    assert after["push"]["message"].startswith(f"마지막 연습 후 {round(X.iloc[0].hours_since_last)}시간")
+    assert after["push"] == {"message": REMIND, "level": "remind"}
+
+
+def test_phone_names_each_24h_slot_by_the_day_it_starts(learner):
+    """칸은 예측 시점(토 01:14 KST)에서 거꾸로 센 24시간. 끝난 날로 부르면 목요일 03:13 연습이 금요일 칸에 찍혀요."""
+    row, example, threshold = learner()
+    d = phone_payload(row, example, threshold)
+    reference = core.answer_rules()["reference"]
+    starts = [s.astimezone(KST) for s, _ in core.answer_slots(reference.astimezone(KST))]
+    days = "월화수목금토일"
+    assert d["date"] == f"{starts[0].month}월 {starts[0].day}일 {days[starts[0].weekday()]}요일"
+    assert [w["day"] for w in reversed(d["week"])] == [days[s.weekday()] for s in starts[:7]]
+    periods = d["diagnosis"]["periods"]
+    assert periods[0]["week"] == "오늘" and [p["day"] for p in periods] == [f"{s:%m/%d}" for s in starts]
+    last = (reference - timedelta(hours=float(row.hours_since_last))).astimezone(KST)
+    k = min(example["answers"]["slots"])
+    assert d["week"][-1 - k]["on"] and d["week"][-1 - k]["day"] == days[last.weekday()]
 
 
 @pytest.mark.parametrize(("slots", "expected"), [([0, 1, 2, 5], 3), ([1, 2], 2), ([2, 3], 0), ([], 0)])

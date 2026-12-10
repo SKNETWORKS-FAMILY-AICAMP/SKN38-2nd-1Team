@@ -154,8 +154,8 @@ const KGDiag = (() => {
       const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i === level ? "on" : ""}"></i>`).join("");
       const odd = outcome.prompts[0];
       return `<div class="result ${risk ? "risk" : "keep"}"><p class="basis">내 답 6개로 본 결과</p>
-        <h2 tabindex="-1">${risk ? "이탈 위험이 높아요" : "이 흐름이면 계속 이어 갈 거예요"}</h2>
-        <div class="scale" role="img" aria-label="위험 5단계 중 ${level + 1}단계"><span class="segs">${segs}<b class="tick" style="left:${outcome.threshold * 100}%"></b></span>
+        <h2 tabindex="-1">${risk ? "이번 주 리듬이 끊길 수 있어요" : "이 흐름이면 계속 이어 갈 거예요"}</h2>
+        <div class="scale" role="img" aria-label="끊길 가능성 5단계 중 ${level + 1}단계"><span class="segs">${segs}<b class="tick" style="left:${outcome.threshold * 100}%"></b></span>
           <span class="ends"><span>낮음</span><span>높음</span></span></div>
         <p class="lead">지난 8일 중 ${slots.length}일 연습했어요.${last}</p>
         <section class="plan" aria-label="오늘의 계획"><h3>오늘의 계획</h3>
