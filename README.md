@@ -58,7 +58,6 @@
 
 - `user_id` 정렬 → Train / Val / Test = 70 / 15 / 15
 - `churn` 기준 층화 추출, `SEED = 42`
-- Test는 최종 모델 확정 후 한 번만 평가
 
 ### 평가 지표
 
@@ -114,19 +113,11 @@ SKN38-2nd-1Team/
 └── docs/              # 전처리 결과서, 학습 결과서
 ```
 
-## 실행 방법
-
-```bash
-pip install -r requirements.txt
-```
-
 ## 데이터 출처
 
 - 데이터: Duolingo Spaced Repetition Data ([duolingo/halflife-regression](https://github.com/duolingo/halflife-regression))
 - 논문: Settles, B. & Meeder, B. (2016). A Trainable Spaced Repetition Model for Language Learning. ACL 2016.
 - 라이선스: CC BY-NC 4.0. 비상업적 교육 목적으로 사용하며 출처를 밝힙니다.
-
-원본 학습 기록(약 380MB)은 GitHub 파일 용량 제한(100MB) 때문에 저장소에 넣지 않았습니다. 위 링크에서 받아 `data/` 폴더에 넣어 주세요.
 
 ## 앞으로의 계획
 
@@ -135,4 +126,4 @@ pip install -r requirements.txt
 
 ---
 
-SK Networks Family AI Camp · SKN38 2nd Project · 1Team
+SK Networks Family AI Camp · SKN38 2nd Project · 1Team · KEEPGO
