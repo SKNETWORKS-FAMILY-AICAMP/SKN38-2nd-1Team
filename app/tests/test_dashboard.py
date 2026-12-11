@@ -56,7 +56,7 @@ def test_chart_axis_text_is_readable(dashboard):
 
 def test_threshold_survives_page_change(dashboard):
     dashboard.slider(key="_threshold").set_value(0.73).run()
-    dashboard.switch_page("views/showcase.py").run()
+    dashboard.switch_page("views/service.py").run()
     assert not dashboard.exception
     assert dashboard.session_state["threshold"] == 0.73
     dashboard.switch_page("views/dashboard.py").run()

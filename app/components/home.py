@@ -9,7 +9,7 @@ import streamlit as st
 import core
 import ui
 from components.frame import FRAME_CSS, PHONE_ICONS_JS, PHONE_MOTION_JS, phone
-from components.lesson import ACCURACY_BANDS, warning_prompt
+from components.lesson import ACCURACY_BANDS, DIAG_TERMS, warning_prompt
 from components.reminder import push_reminder
 from components.showcase_charts import facts
 
@@ -19,6 +19,7 @@ WEEK = 7
 REMINDER_TIME = "20:00"
 WEEKDAYS = "월화수목금토일"
 ANSWER_FIELDS = ("slots", "counts", "n_languages", "accuracy_band")
+PERSONA_NAMES = {"light": "보리", "coach": "다온", "prevent": "하늘", "none": "소라"}
 VOCAB_LESSONS = {
     "habit": {
         "kind": "meaning", "prompt": "habit", "choices": ["습관", "취미", "약속"], "answer": "습관",
@@ -59,9 +60,12 @@ DEMO_START = {"xp": 0, "done_nodes": [], "daily_goal": 1, "lesson_xp": 20}
 HOME_JS = PHONE_MOTION_JS + PHONE_ICONS_JS + (HERE / "home.js").read_text(encoding="utf-8")
 home_phone = st.components.v2.component(
     "dongo_home",
-    html='<div class="dg-home-device">' + phone('<div class="dg-home"></div>', "킵고 학습자 화면", time="")
-    + '<div class="phone-rail" aria-live="polite"></div></div>',
-    css=FRAME_CSS + "\n" + (HERE / "home.css").read_text(encoding="utf-8"),
+    html='<div class="kg-demo-body"><div class="dg-home-device">'
+    + phone('<div class="dg-home"></div>', "킵고 학습자 화면", time="")
+    + '<div class="phone-rail" aria-live="polite"></div></div>'
+    + '<section class="kg-demo-why" aria-label="학습자 판단 근거" hidden></section></div>',
+    css="\n".join((FRAME_CSS, (HERE / "home.css").read_text(encoding="utf-8"),
+                   (HERE.parent / "static" / "learner_demo.css").read_text(encoding="utf-8"))),
     js=HOME_JS,
 )
 
@@ -118,36 +122,51 @@ def _phone_reasons(items):
 
 def _prediction(X, threshold, basis, warnings):
     """확률, 알림, 이유를 모두 같은 입력 행으로 계산해요."""
-    prob = push = None
+    prob = push = activity = None
     reasons = []
     if X is not None:
         prob = float(core.predict(X)[0])
-        message, level = push_reminder(X.iloc[0], prob, threshold)
+        row = X.iloc[0]
+        message, level = push_reminder(row, prob, threshold)
         push = {"message": message, "level": level}
+        activity = {"days": int(row["n_active_days"]), "hours": float(row["hours_since_last"])}
         if not core.load_meta().get("temporary"):
             reasons = _phone_reasons(core.explain(X, top=3))
-    return {"trace": {"prob": prob, "threshold": threshold, "basis": basis}, "push": push, "reasons": reasons,
+    return {"trace": {"prob": prob, "threshold": threshold, "basis": basis}, "push": push, "activity": activity, "reasons": reasons,
             "prompts": [warning_prompt(code) for code in warnings]}
 
 
 def _practice_result(answers, threshold, periods, sample, *, record=None):
     """학습자가 보는 확률과 같은 기록에서 연습 조건을 바꿔 비교해요."""
-    if record is None:
+    # 숫자로 확정되지 않은 입력은 그대로 보관해 학습자가 적은 자리에서 고칠 수 있어요.
+    fields = (*answers["counts"], answers["n_languages"])
+    invalid_steps = [step for step, value in enumerate(fields, 1) if isinstance(value, str)]
+    if invalid_steps:
+        result = _prediction(None, threshold, "answers", [])
+        result["prompts"] = [
+            {"code": "invalid_integer", "step": step,
+             "text": f"{DIAG_TERMS[step]} 항목에 {1 if step == 4 else 0} 이상의 정수를 입력해 주세요."}
+            for step in invalid_steps
+        ]
+        candidates = []
+    elif record is None:
         answer_row, _, warnings = core.features_from_answers(**answers)
         result = _prediction(answer_row, threshold, "answers", warnings)
         candidates = core.what_if(answers) if answer_row is not None else []
     else:
         result = _prediction(record, threshold, "record", [])
         candidates = core.what_if_record(record, answers)
-    scenario = None
-    best = min(candidates, key=lambda item: item["delta"], default=None)
-    if best is not None:
-        scenario = {key: best[key] for key in ("id", "label", "prob", "delta")}
-        scenario["base_prob"] = result["trace"]["prob"]
+    comparisons = [{key: item[key] for key in ("id", "label", "prob", "delta")} for item in candidates]
+    for item in comparisons:
+        item["base_prob"] = result["trace"]["prob"]
+    scenario = min(comparisons, key=lambda item: item["delta"], default=None)
+    panel_scenario = scenario
+    if record is not None:
+        panel_scenario = next((item for item in comparisons if item["id"] == "today_plus_one"), None)
     slots = set(answers["slots"] or [])
     estimated = bool(sample.get("slots_estimated") and slots == set(sample["answers"]["slots"]))
     return {
-        **result, "answers": answers, "scenario": scenario, "slots_estimated": estimated,
+        **result, "answers": answers, "scenario": scenario, "panel_scenario": panel_scenario, "slots_estimated": estimated,
         "initial": {**DEMO_START, "streak": streak(slots), "today_practiced": 0 in slots},
         "week": [{"day": periods[k]["weekday"], "on": k in slots} for k in reversed(range(WEEK))],
     }
@@ -179,7 +198,7 @@ def phone_payload(row, example, threshold, diagnosis=None):
         _, level = push_reminder(row, float(core.predict(record)[0]), threshold)
     return {
         **result, "view": "app", "user": row.name, "event_id": diagnosis["id"] if diagnosis is not None else None,
-        "profiles": [{"user": row.name, "label": "학습자 기록", "level": level}],
+        "profiles": [{"user": row.name, "name": PERSONA_NAMES[level], "label": "학습자 기록", "level": level}],
         "push_time": REMINDER_TIME,
         "date": f"{today.month}월 {today.day}일 {WEEKDAYS[today.weekday()]}요일",
         "periods": periods, "bands": ACCURACY_BANDS, "language_max": rules["language_max"],
@@ -194,16 +213,20 @@ def stage_phone_payload(scene, *args):
     return phone_payload(*args)
 
 
-def _valid_answer_event(answers):
+def _valid_answer_event(answers, day_count):
     if not isinstance(answers, dict) or answers.keys() != set(ANSWER_FIELDS):
         return False
-    if answers["slots"] is not None:
-        return True  # 날짜가 있으면 core에서 모든 입력값을 검사해요.
-    # 날짜 미응답 시 core는 바로 보류해요. 다른 칸에 잘못된 값이 저장되지 않게 해요.
+    days = answers["slots"]
+    if days is not None and not (isinstance(days, list) and all(type(k) is int and 0 <= k < day_count for k in days)
+                                 and len(days) == len(set(days))):
+        return False
+
+    def entered_number(value, minimum):
+        return value is None or (type(value) is int and value >= minimum) or (isinstance(value, str) and bool(value))
+
     counts, languages, band = answers["counts"], answers["n_languages"], answers["accuracy_band"]
     return (isinstance(counts, list) and len(counts) == 3
-            and all(n is None or (type(n) is int and n >= 0) for n in counts)
-            and (languages is None or (type(languages) is int and languages >= 1))
+            and all(entered_number(n, 0) for n in counts) and entered_number(languages, 1)
             and (band is None or (type(band) is int and 0 <= band < len(ACCURACY_BANDS))))
 
 
@@ -218,6 +241,11 @@ def _input_result(answers, sample, profiles):
 @st.fragment
 def phone_column(key: str = "_showcase_phone"):
     """현재 컨테이너에 휴대폰을 그려요. 여러 대를 띄울 때는 서로 다른 키를 써요."""
+    render_phone(key)
+
+
+def render_phone(key: str = "_showcase_phone", *, panel_labels=None):
+    """휴대폰을 그리고 같은 화면에서 판단을 설명할 수 있게 현재 결과를 돌려줘요."""
     samples, profiles = _sample_phones()
     first = profiles[0]["user"]
     state = st.session_state
@@ -234,12 +262,13 @@ def phone_column(key: str = "_showcase_phone"):
         scenario = active.get("scenario")
         prob = saved_trace.get("prob")
         wrong_base = scenario is not None and (prob is None or scenario.get("base_prob") != prob)
-        if saved_trace.get("basis") != "answers" or "reasons" not in active or "scenario" not in active or wrong_base:
+        missing_result = not {"activity", "reasons", "scenario", "panel_scenario"} <= active.keys()
+        if saved_trace.get("basis") != "answers" or missing_result or wrong_base or active.get("panel_scenario") != scenario:
             restored = _input_result(active["answers"], sample, profiles)
             active = state[result_key] = {**active, **restored}
 
     def on_phone_diagnosis():
-        submitted = state[key].diagnosis
+        submitted = getattr(state.get(key), "diagnosis", None)
         if not isinstance(submitted, dict) or not isinstance(submitted.get("id"), str) or not submitted["id"]:
             return
         uid = submitted.get("user")
@@ -249,7 +278,7 @@ def phone_column(key: str = "_showcase_phone"):
         if submitted.keys() == {"user", "id", "step", "answers"}:
             current = state.get(result_key, {}).get("user", first)
             answers = submitted["answers"]
-            if uid != current or submitted["step"] != 6 or not _valid_answer_event(answers):
+            if uid != current or submitted["step"] != 6 or not _valid_answer_event(answers, len(samples[uid]["periods"])):
                 return
             sample = samples[uid]
             try:
@@ -261,7 +290,10 @@ def phone_column(key: str = "_showcase_phone"):
         state[result_key] = update
 
     data = {**sample, **active, "profiles": profiles}
+    if panel_labels is not None:
+        data["panel_labels"] = panel_labels
     home_phone(key=key, data=data, on_diagnosis_change=on_phone_diagnosis)
+    return data
 
 
 @st.cache_data(show_spinner=False)
@@ -273,9 +305,11 @@ def _sample_phones():
     for uid, label in pick_learners(include_prevent=True).items():
         sample = phone_payload(table.loc[uid], core.answers_from_user(uid), threshold)
         samples[uid] = sample
-        fields = ("answers", "initial", "week", "trace", "reasons", "scenario", "push", "prompts", "slots_estimated")
+        fields = ("answers", "initial", "week", "trace", "reasons", "scenario", "panel_scenario", "push", "activity", "prompts", "slots_estimated")
         record = {key: sample[key] for key in fields}
         seeded = _practice_result(sample["answers"], threshold, sample["periods"], sample)
-        direct = {key: seeded[key] for key in ("trace", "reasons", "prompts", "push", "scenario")}
-        profiles.append({"user": uid, "label": label, "level": sample["push"]["level"], "record": record, "direct": direct})
+        direct = {key: seeded[key] for key in ("trace", "reasons", "prompts", "push", "activity", "scenario", "panel_scenario")}
+        level = sample["push"]["level"]
+        profiles.append({"user": uid, "name": PERSONA_NAMES[level], "label": label, "level": level,
+                         "record": record, "direct": direct})
     return samples, profiles

@@ -49,7 +49,7 @@ def test_question_and_mid_lesson_round_trip(app):
     ]
     answers = {"slots": [0], "counts": [1, 0, 0], "n_languages": None, "accuracy_band": None}
     entered = progress(app, answers, step=1)
-    app.switch_page("views/showcase.py").run()
+    app.switch_page("views/service.py").run()
     app.switch_page("views/diagnose.py").run()
     assert payload(app)["progress"] == entered["progress"]
     assert payload(app)["periods"] == initial["periods"]

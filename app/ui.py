@@ -187,8 +187,8 @@ def pct(x):
 FEATURES = {
     "n_sessions": ("전체 연습", "번", 0), "n_rows": ("학습 기록", "줄", 0), "n_attempts": ("문제 시도", "번", 0),
     "n_lexemes": ("연습한 어휘", "개", 0), "n_active_days": ("연습한 날", "일", 0),
-    "hours_since_last": ("마지막 연습 후", "시간", 0), "obs_days": ("첫 기록 후", "일", 1),
-    "session_gap_hours": ("연습 사이 보통 간격", "시간", 2),
+    "hours_since_last": ("마지막 연습 후", "시간", 1), "obs_days": ("첫 기록 후", "일", 1),
+    "session_gap_hours": ("연습 사이 보통 간격", "시간", 1),
     "span_days": ("첫 기록부터 마지막 기록까지", "일", 1), "sessions_per_active_day": ("연습한 날 평균", "번", 1),
     "sessions_last48h": ("최근 48시간 연습", "번", 0), "sessions_prev48h": ("그 전 48시간 연습", "번", 0),
     "accuracy": ("정답률", "%", 0), "hist_seen_max": ("한 어휘 최대 노출", "번", 0),
@@ -198,14 +198,15 @@ FEATURES = {
 
 
 def feature_value(feature, value):
-    """37.333056 → "37시간", 0.909091 → "91%", 1.058831 → "1.1일"."""
+    """37.333056 → "37.3시간", 0.909091 → "91%", 1.058831 → "1.1일"."""
     if isinstance(value, str):
         return value
     if feature == "session_gap_hours" and value != value:
         return "간격 없음"
     _, unit, digits = FEATURES.get(feature, (feature, "", 1))
     value = float(value) * (100 if unit == "%" else 1)
-    return f"{value:,.{digits}f}".removesuffix(".0") + unit
+    number = f"{value:,.{digits}f}"
+    return (number if unit == "시간" else number.removesuffix(".0")) + unit
 
 
 def big_number(prob, label, *, risk=False):

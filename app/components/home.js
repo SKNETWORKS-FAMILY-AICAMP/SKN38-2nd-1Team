@@ -9,14 +9,16 @@ const route = app => app.stack[app.stack.length - 1];
 const TABS = [["home", "홈", "home"], ["learn", "학습", "book"], ["record", "기록", "chart"]];
 const PRAISE = ["정답이에요!", "잘했어요!", "완벽해요!", "좋아요!", "훌륭해요!"];
 const NUDGE = {
-  light: {name: "보리", label: "가벼운 복습", tier: "가벼운 복습 추천", mood: "worried", headline: "아직 습관이 자리 잡는 중이에요"},
-  coach: {name: "다온", label: "맞춤 코칭", tier: "맞춤 코칭 필요", mood: "worried", headline: "쌓아 온 흐름이 끊길 수 있어요"},
-  prevent: {name: "하늘", label: "예방 알림", tier: "예방 알림 대상", mood: "sleepy", headline: "꾸준하던 리듬이 잠시 멈췄어요"},
-  none: {name: "소라", label: "알림 쉼", tier: "안정적인 흐름", mood: "happy", headline: "지금 리듬 아주 좋아요!"},
+  light: {label: "가벼운 복습", tier: "가벼운 복습 추천", mood: "worried", headline: "아직 습관이 자리 잡는 중이에요"},
+  coach: {label: "맞춤 코칭", tier: "맞춤 코칭 필요", mood: "worried", headline: "쌓아 온 흐름이 끊길 수 있어요"},
+  prevent: {label: "예방 알림", tier: "예방 알림 대상", mood: "sleepy", headline: "꾸준하던 리듬이 잠시 멈췄어요"},
+  none: {label: "알림 쉼", tier: "안정적인 흐름", mood: "happy", headline: "지금 리듬 아주 좋아요!"},
 };
 const pct = (value, digits = 1) => (value * 100).toFixed(digits) + "%";
-const inputBasis = trace => trace.basis === "record" ? "학습 기록" : "직접 입력";
-const verdict = trace => trace.prob == null ? "입력 확인" : trace.prob >= trace.threshold ? "이탈 위험" : "유지 예상";
+const inputBasis = trace => trace.basis === "record" ? "학습 기록" : "입력한 여섯 답";
+const verdict = trace => trace.prob == null ? "입력 확인" : trace.prob >= trace.threshold ? "이탈 위험" : "위험 낮음";
+const displayedChange = scenario => (Math.round(parseFloat(pct(scenario.prob)) * 10)
+  - Math.round(parseFloat(pct(scenario.base_prob)) * 10)) / 10;
 const COUNT_LABELS = ["최근 이틀", "그 전 이틀", "그보다 앞선 날"];
 const BRAND_MARK = `<span class="brand-mark">${APP_ICON}<span>킵고</span></span>`;
 const CLOCK = new Intl.DateTimeFormat("ko-KR", {hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
@@ -61,8 +63,8 @@ function profileBar(d) {
   return `<div class="persona-bar" role="group" aria-label="샘플 학습자">${d.profiles.map(p => {
     const tone = NUDGE[p.level];
     return `<button type="button" class="profile-chip" data-act="profile" data-user="${esc(p.user)}" data-level="${p.level}"
-      aria-label="${tone.name}, ${esc(p.label)} 샘플">${mascot(d.mascots[tone.mood], "avatar")}
-      <b>${tone.name}</b><small>${esc(p.label)}</small></button>`;
+      aria-label="${esc(p.name)}, ${esc(p.label)} 샘플">${mascot(d.mascots[tone.mood], "avatar")}
+      <b>${esc(p.name)}</b><small>${esc(p.label)}</small></button>`;
   }).join("")}</div>`;
 }
 
@@ -113,16 +115,16 @@ function updateReasons(card, reasons) {
 }
 
 function comparisonCard() {
-  return `<section class="comparison"><h3 class="detail-title">한 번 더 하면?</h3>
-    <p class="scenario-name" data-text="scenario"></p><strong class="scenario-change" data-text="delta"></strong>
+  return `<section class="comparison"><h3 class="detail-title" data-text="scenario"></h3>
+    <strong class="scenario-change" data-text="delta"></strong>
     <p class="scenario-values"><span data-text="scenario-before"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-label="에서" role="img"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
     <span data-text="scenario-after"></span></p><p class="scenario-basis" data-text="comparison"></p></section>`;
 }
 
-function reminderPreview(d) {
+function reminderPreview() {
   return `<button type="button" class="reminder-row" data-act="evening">
-      <span class="row-icon">${ic("bell")}</span><span class="grow"><b>${esc(d.push_time)} 저녁 알림</b>
+      <span class="row-icon">${ic("bell")}</span><span class="grow"><b data-text="reminder-title"></b>
       <span data-text="reminder"></span></span>${ic("next")}</button>`;
 }
 
@@ -132,7 +134,7 @@ function home(d, app) {
     ${modeSwitch(d)}${profileBar(d)}<div class="scroll rh-home">
     ${riskCard(d)}${reasonCard()}${comparisonCard()}
     <section class="rh-week"><h3>이번 주 연습 <small class="rh-date">${esc(d.date)} 기준</small></h3>${weekRow(d, app)}<p class="slot-note" data-text="slot-note" hidden></p></section>
-    ${reminderPreview(d)}
+    ${reminderPreview()}
   </div>`;
 }
 
@@ -140,11 +142,17 @@ function hint(step) {
   return `<p class="field-hint" id="rh-hint-${step}" aria-live="polite" hidden></p>`;
 }
 
-function stepper(step, label, unit, dates = "") {
+function numberAnswer(text, step) {
+  if (text === "") return null;
+  const number = Number(text);
   const floor = step === 4 ? 1 : 0;
+  return /^[0-9]+$/.test(text) && Number.isSafeInteger(number) && number >= floor ? number : text;
+}
+
+function stepper(step, label, unit, dates = "") {
   return `<div class="count-row"><label for="rh-count-${step}">${label}${dates ? `<small>${dates}</small>` : ""}</label>
     <div class="stepper"><button type="button" data-act="adjust" data-step="${step}" data-by="-1" aria-label="${label} 줄이기">-</button>
-      <input id="rh-count-${step}" name="rh-count-${step}" data-count="${step}" type="number" inputmode="numeric" autocomplete="off" step="1" min="${floor}" aria-label="${label} (${unit})" aria-describedby="rh-hint-${step}">
+      <input id="rh-count-${step}" name="rh-count-${step}" data-count="${step}" type="text" inputmode="numeric" autocomplete="off" aria-label="${label} (${unit})" aria-describedby="rh-hint-${step}">
       <button type="button" data-act="adjust" data-step="${step}" data-by="1" aria-label="${label} 늘리기">+</button></div></div>${hint(step)}`;
 }
 
@@ -167,7 +175,7 @@ function editor(d) {
     <section class="edit-group"><h3>연습한 언어 수</h3><p class="meta">등록만 한 언어는 빼고 세어 주세요.</p><div class="language-picks" role="group" aria-label="연습한 언어 수">${languages}</div>
       ${stepper(4, "언어 수 직접 입력", "개")}</section>
     <section class="edit-group"><h3>평균 정답률</h3><p class="meta">대략 맞히는 비율을 골라 주세요.</p><div class="band-options" role="group" aria-label="정답률">${bands}</div>${hint(5)}</section>
-    <div class="editor-tail">${reasonCard()}${comparisonCard()}${reminderPreview(d)}</div><button type="button" class="reset-sample" data-act="reset">샘플 값으로 되돌리기</button></div>`;
+    <div class="editor-tail">${reasonCard()}${comparisonCard()}${reminderPreview()}</div><button type="button" class="reset-sample" data-act="reset">샘플 값으로 되돌리기</button></div>`;
 }
 
 function learn(d, app) {
@@ -268,7 +276,7 @@ const SHEETS = {
   profiles: d => sheet(`<h2 id="sheet-title" tabindex="-1">샘플 학습자를 골라요</h2>
     <div class="profile-list">${d.profiles.map(p => `<button type="button" class="profile-option" data-act="profile"
       data-user="${esc(p.user)}" aria-pressed="${p.user === d.user}">
-      ${mascot(d.mascots[NUDGE[p.level].mood], "avatar")}<span class="grow"><b>${NUDGE[p.level].name}</b>
+      ${mascot(d.mascots[NUDGE[p.level].mood], "avatar")}<span class="grow"><b>${esc(p.name)}</b>
         <span>${esc(p.label)} · ${NUDGE[p.level].label}</span></span>${p.user === d.user ? ic("check") : ""}</button>`).join("")}</div>
     ${action("닫기", "sheet-close", "text")}`),
   reminder: (d, app) => sheet(`<h2 id="sheet-title" tabindex="-1">${app.reminder ? `매일 ${esc(d.push_time)}에 알려 드려요` : `매일 ${esc(d.push_time)}에 알려 드릴까요?`}</h2>
@@ -288,11 +296,77 @@ function lock(d) {
     <div class="lock-bottom"><span aria-hidden="true">${ic("torch")}</span><button type="button" class="lock-open" data-act="unlock">눌러서 열기</button><span aria-hidden="true">${ic("camera")}</span></div></div>`;
 }
 
-const RAIL = `<p><b data-text="rail-prob"></b><span data-text="rail-threshold"></span><b data-text="rail-tier"></b></p>
-  <p><span data-text="rail-basis"></span><button type="button" data-act="evening"></button></p>`;
+const RAIL = '<button type="button" data-act="evening"></button>';
+
+function whyTrack(prob, threshold) {
+  const tone = prob >= threshold ? "kg-why-risk" : "kg-why-keep";
+  return `<span class="kg-why-track ${tone}" aria-hidden="true"><i style="width:${prob * 100}%"></i>
+    <b style="left:${threshold * 100}%"></b></span>`;
+}
+
+function whyComparison(sc, threshold) {
+  if (!sc) return '<p class="kg-why-quiet">입력 범위 안에서 비교할 수 있는 변화가 없어요.</p>';
+  const after = sc.prob, before = sc.base_prob, change = displayedChange(sc);
+  const limit = pct(threshold, 0), high = after >= threshold, wasHigh = before >= threshold;
+  let relation = high ? `아직 기준 ${limit} 이상` : `기준 ${limit} 미만`;
+  if (high !== wasHigh) relation = `기준 ${limit} ${high ? "이상" : "미만"}으로 바뀌어요`;
+  const delta = change === 0 ? "표시 확률이 같아요" : `${Math.abs(change).toFixed(1)}%p ${change < 0 ? "내려가요" : "올라가요"}`;
+  const afterLabels = {today_plus_one: "한 번 더 연습 후", today_plus_two: "두 번 더 연습 후", accuracy_up: "정답률 조정 후"};
+  return `<b class="kg-why-endpoints">${pct(before)} → ${pct(after)}</b><div class="kg-why-compare">
+    <div class="kg-why-compare-row" aria-hidden="true"><span></span><span class="kg-why-limit"><b style="left:${threshold * 100}%">${limit}</b></span></div>
+    <div class="kg-why-compare-row"><span>지금</span>${whyTrack(before, threshold)}</div>
+    <div class="kg-why-compare-row"><span>${esc(afterLabels[sc.id] || "변경 후")}</span>${whyTrack(after, threshold)}</div></div>
+    <p class="kg-why-difference ${high ? "kg-why-risk" : "kg-why-keep"}">${delta} · ${relation}</p>`;
+}
+
+function whyReasons(d) {
+  if (!d.reasons.length) return '<p class="kg-why-quiet">이 예측에는 입력별 영향 정보가 없어요.</p>';
+  return `<p class="kg-why-caption">막대는 이번 판단에 준 영향 크기예요.</p><ol class="kg-why-reasons">${d.reasons.map(item =>
+    `<li class="kg-why-reason"><b title="${esc(item.label)}">${esc(d.panel_labels[item.feature] || item.label)} <span>· ${esc(item.value)}</span></b>
+      <i aria-hidden="true"><i style="width:${item.strength * 100}%"></i></i>
+      <span class="${item.direction === "이탈 쪽" ? "kg-why-risk" : "kg-why-keep"}">${esc(item.direction)}</span></li>`
+  ).join("")}</ol>`;
+}
+
+function whyReminder(d) {
+  const level = d.push.level, {days, hours} = d.activity;
+  const tier = {
+    light: ["짧은 복습 추천", `위험이 높고 연습한 날이 ${days}일이라 가볍게 복습을 권해요.`],
+    coach: ["맞춤 코칭", `위험이 높지만 ${days}일 동안 연습한 습관을 잇도록 도와요.`],
+    prevent: ["학습 패턴 변화 안내", `${days}일 동안 연습한 뒤 ${hours.toFixed(1)}시간 쉬어서 먼저 물어요.`],
+    none: ["알림 없이 격려 문구", "위험이 낮고 예방 알림 조건에도 해당하지 않아 앱에서만 응원해요."],
+  }[level];
+  return `<blockquote class="kg-why-quote${level === "none" ? " quiet" : ""}">${esc(d.push.message)}</blockquote>
+    <p class="kg-why-tier"><b>${tier[0]}</b> · ${tier[1]}</p>
+    <button type="button" class="kg-why-evening" data-act="evening"></button>`;
+}
+
+function whyPanel(d, name) {
+  const {prob, threshold, basis} = d.trace, level = d.push?.level, valid = prob != null;
+  const tone = prob >= threshold ? "kg-why-risk" : "kg-why-keep", limit = pct(threshold, 0);
+  const verdictText = level === "none" ? "알림 없이 앱에서 응원해요." :
+    level === "prevent" ? "위험은 낮지만 예방 알림을 보내요." : "오늘 저녁 알림을 보내요.";
+  const score = valid ? `<div class="kg-why-score ${tone}"><strong class="kg-why-number">${pct(prob)}</strong>
+    <span class="kg-why-badge">${verdict(d.trace)}</span></div><div class="kg-why-gauge">${whyTrack(prob, threshold)}
+    <div class="kg-why-scale"><span>0%</span><b style="left:${threshold * 100}%">기준 ${limit}</b><span>100%</span></div></div>
+    <p class="kg-why-verdict">${verdictText}</p>` :
+    `<strong class="kg-why-number kg-why-quiet">보류</strong><p>${esc(d.prompts.map(p => p.text).join(" "))}</p>`;
+  const reasons = valid ? whyReasons(d) : '<p class="kg-why-quiet">예측하지 않아서 이유도 비워 둬요.</p>';
+  const reminder = valid ? whyReminder(d) : '<p class="kg-why-quiet">예측하지 않아서 알림도 정하지 않아요.</p>';
+  const comparison = valid ? whyComparison(d.panel_scenario, threshold) : '<p class="kg-why-quiet">예측하지 않아서 비교하지 않아요.</p>';
+  const cell = (n, title, body) => `<section class="kg-why-cell"><h3><span class="kg-cell-no">${n}</span>${esc(title)}</h3>${body}</section>`;
+  return `<header class="kg-why-bar"><span>판단 들여다보기 · <b>${esc(name)}</b></span>
+    <span class="kg-why-mode">${basis === "record" ? "실제 학습 기록" : "입력한 여섯 답"}</span></header>
+    <div class="kg-why-grid">
+    ${cell("01", "이탈 확률", score)}${cell("02", "모델이 본 이유 세 가지", reasons)}
+    ${cell("03", level === "none" ? "알림 없음" : valid ? d.push_time + " 저녁 알림" : "저녁 알림", reminder)}
+    ${cell("04", basis === "record" ? "오늘 한 번 더 연습하면" : d.panel_scenario?.label || "행동 변화 비교", comparison)}</div>
+    <p class="kg-why-foot">확률이 ${limit} 이상이면 이탈 위험으로 분류해요.</p>`;
+}
 
 function mountPhone(wrapper, data) {
   const root = wrapper.querySelector(".dg-home"), rail = wrapper.querySelector(".phone-rail");
+  const body = wrapper.parentElement, why = body.querySelector(".kg-demo-why");
   root.innerHTML = `<div class="app-router"><div class="app-page"></div>${tabBar("home")}</div>
     <div class="app-layer" hidden></div><div class="phone-toast" role="status" aria-live="polite" aria-atomic="true"></div>`;
   rail.innerHTML = RAIL;
@@ -300,9 +374,9 @@ function mountPhone(wrapper, data) {
   const nav = router.querySelector(".tabbar"), toast = root.querySelector(".phone-toast");
   const clock = wrapper.querySelector(".dg-phone-time");
   const learners = new Map();
-  let d, app, draft, latestId, pending, selection, sentId, debounce, timeout, overlayOpener;
-  let emit, ready = false, failed = false, customLanguage = false;
-  let clockTimer, toastTimer, onArrival = "";
+  let d, app, draft, latestId, pending, selection, sentId, timeout, overlayOpener;
+  let emit, failed = false, customLanguage = false;
+  let clockTimer, toastTimer, pageAfterSave, onArrival = "";
 
   function tickClock() {
     const now = new Date();
@@ -319,9 +393,11 @@ function mountPhone(wrapper, data) {
 
   function activate(next) {
     if (d?.user !== next.user) customLanguage = false;
+    if (typeof next.answers.n_languages === "string") customLanguage = true;
     d = next;
     if (!learners.has(d.user)) {
-      learners.set(d.user, {stack: ["home"], sheet: null, lock: false, lesson: null, completions: [], seed: d.answers,
+      learners.set(d.user, {stack: d.trace.basis === "answers" ? ["home", "check"] : ["home"],
+        sheet: null, lock: false, lesson: null, completions: [], seed: d.answers,
         xp: d.initial.xp, doneNodes: [...d.initial.done_nodes], extended: false, reminder: false});
     }
     app = learners.get(d.user);
@@ -331,7 +407,7 @@ function mountPhone(wrapper, data) {
     draft = structuredClone(d.answers);
   }
 
-  function controls() {
+  function controls(invalidSteps) {
     for (const button of router.querySelectorAll("[data-slot]")) {
       button.setAttribute("aria-pressed", (draft.slots || []).includes(Number(button.dataset.slot)));
     }
@@ -339,51 +415,61 @@ function mountPhone(wrapper, data) {
       button.setAttribute("aria-pressed", Number(button.dataset.band) === draft.accuracy_band);
     }
     for (const button of router.querySelectorAll("[data-language]")) {
-      button.setAttribute("aria-pressed", Number(button.dataset.language) === Math.min(draft.n_languages, d.language_max));
+      button.setAttribute("aria-pressed", Number.isSafeInteger(draft.n_languages)
+        && Number(button.dataset.language) === Math.min(draft.n_languages, d.language_max));
     }
     for (const input of router.querySelectorAll("[data-count]")) {
       const step = Number(input.dataset.count);
       const value = step === 4 ? draft.n_languages : draft.counts[step - 1];
       const text = value == null ? "" : String(value);
-      if (input.value !== text) input.value = text;
-      input.previousElementSibling.setAttribute("aria-disabled", value == null || value <= Number(input.min));
-      if (step === 4) input.closest(".count-row").hidden = !customLanguage && value < d.language_max;
+      if (numberAnswer(input.value, step) !== value) input.value = text;
+      input.setAttribute("aria-invalid", invalidSteps.has(step));
+      input.previousElementSibling.setAttribute("aria-disabled", typeof value === "number" && value <= (step === 4 ? 1 : 0));
+      input.nextElementSibling.setAttribute("aria-disabled", value === Number.MAX_SAFE_INTEGER);
+      if (step === 4) input.closest(".count-row").hidden = !customLanguage && Number.isSafeInteger(value) && value < d.language_max;
     }
   }
 
   function patch() {
-    const t = d.trace, valid = t.prob != null, level = d.push?.level;
+    const changed = pending?.answers && JSON.stringify(pending.answers) !== JSON.stringify(d.answers);
+    const invalidNumbers = [...draft.counts, draft.n_languages].flatMap((value, i) => {
+      if (typeof value !== "string") return [];
+      const text = i === 3 ? "언어 수는 1 이상의 정수로 적어 주세요." : COUNT_LABELS[i] + " 연습 횟수는 0 이상의 정수로 적어 주세요.";
+      return [{step: i + 1, text}];
+    });
+    const waiting = failed ? "결과를 불러오지 못했어요. 휴대폰에서 다시 시도해 주세요." : "입력한 답으로 다시 계산하고 있어요.";
+    const masked = changed || (invalidNumbers.length && d.trace.prob != null);
+    const shown = masked ? {...d, trace: {...d.trace, basis: "answers", prob: null}, reasons: [], scenario: null, panel_scenario: null,
+      push: null, activity: null, prompts: invalidNumbers.length ? invalidNumbers : [{step: null, text: waiting}]} : d;
+    const t = shown.trace, valid = t.prob != null, level = shown.push?.level;
     const profile = d.profiles.find(p => p.user === d.user);
-    const tier = level ? NUDGE[level].label : "입력 확인";
-    const threshold = "경고 기준 " + pct(t.threshold, 0);
-    const sc = d.scenario, basis = inputBasis(t), state = verdict(t);
+    const threshold = "이탈 위험 기준 " + pct(t.threshold, 0);
+    const sc = shown.scenario, basis = inputBasis(t), state = verdict(t);
     let comparisonNote = "직접 입력 기준의 모델 예측 비교예요.";
     if (t.basis === "record") {
       comparisonNote = sc?.id === "accuracy_up"
         ? "같은 기록의 정답률을 한 구간 높여 다시 예측했어요."
         : "같은 기록에 오늘 연습을 더해 다시 예측했어요.";
     }
-    const needsDays = !valid && d.prompts.some(p => p.step === 0);
+    const needsDays = !valid && shown.prompts.some(p => p.step === 0);
     const values = {
-      profile: profile ? NUDGE[profile.level].name : "", basis, score: valid ? (t.prob * 100).toFixed(1) : "보류",
-      verdict: level === "prevent" ? "유지 예상 · 공백 주의" : state, tier: level ? NUDGE[level].tier : "아래 입력을 확인해 주세요.",
+      profile: profile?.name || "", basis, score: valid ? (t.prob * 100).toFixed(1) : "보류",
+      verdict: level === "prevent" ? "위험 낮음 · 공백 주의" : state, tier: level ? NUDGE[level].tier : changed ? waiting : "아래 입력을 확인해 주세요.",
       headline: level ? NUDGE[level].headline : "",
       threshold, streak: `연속 ${app.streak}일`, scenario: sc?.label || "이 기록에서 비교할 추가 연습이 없어요.",
-      delta: sc ? `${sc.delta > 0 ? "+" : ""}${(sc.delta * 100).toFixed(1)}%p` : "",
+      delta: sc ? `${displayedChange(sc) > 0 ? "+" : ""}${displayedChange(sc).toFixed(1)}%p` : "",
       "scenario-before": sc ? pct(sc.base_prob) : "", "scenario-after": sc ? pct(sc.prob) : "",
       comparison: sc ? comparisonNote : "",
-      reminder: d.push?.message, "record-result": valid ? `${basis} · 이탈 확률 ${pct(t.prob)}` : state,
+      reminder: shown.push?.message, "reminder-title": level === "none" ? "알림 없이 앱에서 응원해요" : d.push_time + " 저녁 알림",
+      "record-result": valid ? `${basis} · 이탈 확률 ${pct(t.prob)}` : state,
       "record-streak": `${app.streak}일`, "slot-note": d.slots_estimated ? "날짜는 학습 기록에 맞춘 예시예요." : "",
-      "rail-prob": valid ? `이탈 확률 ${pct(t.prob, 2)}` : "예측 보류",
-      "rail-threshold": `· 기준 ${pct(t.threshold, 0)} ·`, "rail-tier": valid ? `${t.prob >= t.threshold ? "위험" : "유지"} (${tier})` : tier,
-      "rail-basis": [d.model_label, `${basis} 기준`].filter(Boolean).join(" · "),
     };
     for (const el of wrapper.querySelectorAll("[data-text]")) {
       const text = values[el.dataset.text] ?? "";
       if (el.textContent !== text) el.textContent = text;
       if (el.dataset.text === "slot-note") el.hidden = !text;
     }
-    updateReasons(router.querySelector(".reason-card"), d.reasons);
+    updateReasons(router.querySelector(".reason-card"), shown.reasons);
     const card = router.querySelector(".risk-card");
     if (card) {
       const focused = root.getRootNode().activeElement;
@@ -396,6 +482,8 @@ function mountPhone(wrapper, data) {
       card.querySelector(".empty-recovery").hidden = !needsDays;
       card.querySelector(".result-retry").hidden = !failed;
       card.querySelector(".risk-score small").hidden = !valid;
+      card.querySelector(".risk-scale").hidden = !valid;
+      card.querySelector(".threshold-label").hidden = !valid;
       card.querySelector(".risk-fill").style.transform = `scaleX(${valid ? t.prob : 0})`;
       card.querySelector(".threshold-mark").style.left = pct(t.threshold, 4);
       const img = card.querySelector(".risk-mascot");
@@ -423,7 +511,7 @@ function mountPhone(wrapper, data) {
     }
     for (const field of router.querySelectorAll(".field-hint")) {
       const step = Number(field.id.split("-").at(-1));
-      const text = d.prompts.filter(p => p.step === step).map(p => p.text).join(" ");
+      const text = shown.prompts.filter(p => p.step === step).map(p => p.text).join(" ");
       if (field.textContent !== text) field.textContent = text;
       field.hidden = !text;
     }
@@ -433,27 +521,38 @@ function mountPhone(wrapper, data) {
       comparison.querySelector(".scenario-values").hidden = !sc;
       const badge = comparison.querySelector(".scenario-change");
       badge.hidden = !sc;
-      if (sc) badge.dataset.direction = sc.delta < 0 ? "down" : sc.delta > 0 ? "up" : "flat";
+      if (sc) badge.dataset.direction = displayedChange(sc) < 0 ? "down" : displayedChange(sc) > 0 ? "up" : "flat";
     }
-    if (reminder) reminder.hidden = !d.push;
-    const railTier = rail.querySelector('[data-text="rail-tier"]');
-    railTier.className = valid ? (t.prob >= t.threshold ? "risk" : "keep") : "";
-    const evening = rail.querySelector('[data-act="evening"]');
-    const eveningLabel = app.lock ? "지금 화면으로" : d.push_time + " 알림 보기";
-    if (evening.textContent !== eveningLabel) evening.textContent = eveningLabel;
-    evening.setAttribute("aria-pressed", app.lock);
-    evening.disabled = !valid && !app.lock;
+    if (reminder) reminder.hidden = !shown.push;
+    const hasPanel = !!d.panel_labels;
+    body.classList.toggle("has-why", hasPanel);
+    why.hidden = !hasPanel;
+    if (hasPanel) {
+      const html = whyPanel(shown, profile.name);
+      if (why.shown !== html) {
+        why.innerHTML = html;
+        why.shown = html;
+      }
+    }
+    const timeLabel = d.push_time + (level === "none" ? " 화면 보기" : " 알림 보기");
+    for (const button of [rail.querySelector('[data-act="evening"]'), why.querySelector('[data-act="evening"]')]) {
+      if (!button) continue;
+      const label = app.lock ? "지금 화면으로" : timeLabel;
+      button.textContent = (button.closest(".kg-demo-why") ? (app.lock ? "휴대폰 " : "휴대폰에서 ") : "") + label;
+      button.setAttribute("aria-pressed", app.lock);
+      button.disabled = !valid && !app.lock;
+    }
     const notification = layer.querySelector(".lock .banner");
     if (notification) {
       const show = !!level && level !== "none";
       notification.hidden = !show;
       notification.dataset.level = level || "";
-      notification.querySelector(".banner-body").textContent = d.push?.message || "";
+      notification.querySelector(".banner-body").textContent = shown.push?.message || "";
       const quiet = layer.querySelector(".lock-quiet");
       quiet.hidden = show;
       quiet.textContent = level ? "오늘은 알림을 보내지 않아요" : "입력을 확인하면 알림을 볼 수 있어요.";
     }
-    controls();
+    controls(new Set(valid ? [] : shown.prompts.map(prompt => prompt.step)));
   }
 
   function overlay() {
@@ -518,7 +617,7 @@ function mountPhone(wrapper, data) {
   }
 
   function send() {
-    const event = selection || (ready ? pending : null);
+    const event = selection || pending;
     if (!event || sentId === event.id) return;
     sentId = event.id;
     if (failed) { failed = false; patch(); }
@@ -526,21 +625,27 @@ function mountPhone(wrapper, data) {
     timeout = setTimeout(() => { sentId = null; failed = true; patch(); }, 4000);
     emit("diagnosis", event);
   }
-  function request(user, answers, delay = 0, confirmation = "") {
-    clearTimeout(debounce);
+  function request(user, answers, confirmation = "") {
     latestId = newId();
     onArrival = confirmation;
     pending = {id: latestId, user};
     if (answers) Object.assign(pending, {step: 6, answers: structuredClone(answers)});
     else selection = pending;
-    ready = !delay;
     failed = false;
     patch();
-    if (delay) debounce = setTimeout(() => { ready = true; send(); }, delay);
     send();
   }
   function edit() {
-    request(d.user, draft, 150);
+    request(d.user, draft);
+  }
+  function saveBeforePageLink(event) {
+    if (!pending || failed || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[data-testid="stPageLink-NavLink"]');
+    if (!link || link.target === "_blank") return;
+    event.preventDefault();
+    event.stopPropagation();
+    pageAfterSave = link;
   }
   function selectProfile(user) {
     const profile = d.profiles.find(p => p.user === user);
@@ -623,8 +728,9 @@ function mountPhone(wrapper, data) {
       }
       case "adjust": {
         const step = Number(b.dataset.step);
-        const input = router.querySelector(`[data-count="${step}"]`);
-        const value = Math.max(Number(input.min), Number(input.value) + Number(b.dataset.by));
+        const previous = step === 4 ? draft.n_languages : draft.counts[step - 1];
+        const floor = step === 4 ? 1 : 0;
+        const value = Math.max(floor, (Number.isSafeInteger(previous) ? previous : 0) + Number(b.dataset.by));
         if (step === 4) draft.n_languages = value;
         else draft.counts[step - 1] = value;
         return edit();
@@ -638,7 +744,7 @@ function mountPhone(wrapper, data) {
         const sample = d.profiles.find(p => p.user === d.user);
         customLanguage = false;
         draft = structuredClone(sample?.record?.answers || app.seed);
-        return request(d.user, draft, 0, "샘플 값으로 되돌렸어요.");
+        return request(d.user, draft, "샘플 값으로 되돌렸어요.");
       }
       case "retry": return send();
       case "reminder": return openSheet("reminder", b);
@@ -690,18 +796,16 @@ function mountPhone(wrapper, data) {
     }
   }
   wrapper.onclick = click;
+  why.onclick = click;
   wrapper.oninput = event => {
     const input = event.target.closest("[data-count]");
     if (!input) return;
     const step = Number(input.dataset.count);
-    const value = input.value === "" ? null : input.valueAsNumber;
-    if (!input.validity.valid || (value !== null && !Number.isSafeInteger(value))) {
-      input.reportValidity();
-      controls();
-      return;
-    }
-    if (step === 4) draft.n_languages = value;
-    else draft.counts[step - 1] = value;
+    const value = numberAnswer(input.value, step);
+    if (step === 4) {
+      customLanguage = true;
+      draft.n_languages = value;
+    } else draft.counts[step - 1] = value;
     edit();
   };
   wrapper.onkeydown = event => {
@@ -720,6 +824,7 @@ function mountPhone(wrapper, data) {
   };
 
   document.addEventListener("visibilitychange", tickClock);
+  document.addEventListener("click", saveBeforePageLink, true);
   activate(data);
   paint();
   return {
@@ -738,15 +843,21 @@ function mountPhone(wrapper, data) {
       activate(next);
       patch();
       if (onArrival) { notify(onArrival); onArrival = ""; }
+      if (pageAfterSave) {
+        const link = pageAfterSave;
+        pageAfterSave = null;
+        if (link.isConnected) link.click();
+      }
     },
     destroy() {
-      clearTimeout(debounce);
       clearTimeout(timeout);
       clearTimeout(clockTimer);
       clearTimeout(toastTimer);
       document.removeEventListener("visibilitychange", tickClock);
+      document.removeEventListener("click", saveBeforePageLink, true);
       page.phoneSlide?.cancel();
       wrapper.onclick = wrapper.oninput = wrapper.onkeydown = null;
+      why.onclick = null;
       if ("speechSynthesis" in window) speechSynthesis.cancel();
     }
   };

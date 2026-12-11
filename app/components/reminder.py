@@ -26,7 +26,7 @@ PREVENT_MIN_HOURS = 24  # 마지막 연습 후 이 시간 이상 지나면 예�
 
 def _since_last(hours):
     """24시간 이상일 때만 불러요."""
-    return f"마지막 연습 후 {round(hours)}시간이 지났어요."
+    return f"마지막 연습 후 {hours:.1f}시간이 지났어요."
 
 
 def push_reminder(row, prob, threshold):

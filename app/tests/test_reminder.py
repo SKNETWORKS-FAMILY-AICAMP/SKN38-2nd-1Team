@@ -57,12 +57,13 @@ def test_validation_tiers_and_prevent_evidence():
 
 def test_messages():
     assert push_reminder(row(1, 36.4), 0.83, T)[0] == "오늘은 가볍게 5분만 복습해 볼까요? 조금씩 학습 습관을 만들어 보세요."
-    assert push_reminder(row(5, 36.4), 0.20, T)[0] == "마지막 연습 후 36시간이 지났어요. 꾸준히 이어 온 학습을 다시 시작해 볼까요?"
+    assert push_reminder(row(5, 36.4), 0.20, T)[0] == "마지막 연습 후 36.4시간이 지났어요. 꾸준히 이어 온 학습을 다시 시작해 볼까요?"
     assert push_reminder(row(3, 2.0), 0.20, T)[0] == "요즘 학습 흐름이 좋아요. 오늘도 한 걸음 이어 가요!"
 
 
 @pytest.mark.parametrize(("hours", "last48", "prev48", "reason"), [
-    (30.2, 1, 5, "마지막 연습 후 30시간이 지났어요. "),   
+    (30.2, 1, 5, "마지막 연습 후 30.2시간이 지났어요. "),
+    (28.049722, 1, 5, "마지막 연습 후 28.0시간이 지났어요. "),
     (5.0, 1, 5, "최근 연습 횟수가 줄어들었어요. "),
     (5.0, 5, 1, ""),
 ])

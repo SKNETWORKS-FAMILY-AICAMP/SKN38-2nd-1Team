@@ -1,4 +1,4 @@
-/* 휴대폰 아래 두 줄에 모델 결과와 예측 기준을 보여 줘요. */
+/* 판단 패널 없이 휴대폰만 띄울 때도 저녁 화면을 바로 열 수 있어요. */
 .dg-home-device { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
   width: min(100%, calc(var(--dg-phone-h, 700px) * .94 * 360 / 700)); margin-inline: auto; container-type: inline-size; }
 .dg-home-device > .dg-phone {
@@ -12,9 +12,6 @@
 }
 .phone-rail { box-sizing: border-box; width: 100%; display: grid; gap: 2px; padding-inline: 6px; color: var(--phone-muted, #4A514D);
   font: 500 max(12px, calc(var(--dg-phone-h, 700px) * .94 / 800 * 13))/16px var(--font-body, system-ui, sans-serif); font-variant-numeric: tabular-nums; }
-.phone-rail p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; margin: 0; }
-.phone-rail b { color: #0A0A0A; font-weight: 800; }
-.phone-rail .risk { color: var(--accent-risk-ink, #8C1122); } .phone-rail .keep { color: var(--accent-keep, #0A7534); }
 .phone-rail button { min-width: 44px; min-height: 44px; margin-left: auto; padding: 0 2px; border: 0; background: none; color: var(--accent-keep, #0A7534); font: inherit; font-weight: 800;
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .phone-rail button:focus-visible { outline: 2px solid var(--accent-keep, #0A7534); outline-offset: 2px; border-radius: 4px; }
@@ -138,12 +135,11 @@
 .reason-track { display: block; overflow: hidden; height: max(3px, var(--s1)); border-radius: 999px; background: var(--off); }
 .reason-track > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--reason-tone); transform-origin: left center; transition: transform 160ms ease-out; }
 .comparison { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--s1) var(--s2); }
-.comparison .detail-title, .comparison .scenario-name, .comparison .scenario-basis { grid-column: 1 / -1; }
+.comparison .detail-title, .comparison .scenario-basis { grid-column: 1 / -1; }
 .detail-title { font: 800 var(--t-body)/1.3 var(--ui-font); }
-.scenario-name { font-size: var(--t-sub); }
-.scenario-values { grid-area: 3 / 1; display: inline-flex; align-items: center; gap: var(--s2); font: 800 var(--t-title3)/1.25 var(--ui-font); white-space: nowrap; }
+.scenario-values { grid-area: 2 / 1; display: inline-flex; align-items: center; gap: var(--s2); font: 800 var(--t-title3)/1.25 var(--ui-font); white-space: nowrap; }
 .scenario-values svg { flex: none; width: .85em; height: .85em; color: var(--muted); }
-.scenario-change { grid-area: 3 / 2; align-self: center; padding: var(--s1) var(--s2); border-radius: 999px; background: var(--off); color: var(--muted);
+.scenario-change { grid-area: 2 / 2; align-self: center; padding: var(--s1) var(--s2); border-radius: 999px; background: var(--off); color: var(--muted);
   font: 800 var(--t-foot)/1.25 var(--ui-font); white-space: nowrap; }
 .scenario-change[data-direction="down"] { color: var(--brand-deep); background: var(--mint); }
 .scenario-change[data-direction="up"] { color: var(--risk); background: var(--risk-tint); }

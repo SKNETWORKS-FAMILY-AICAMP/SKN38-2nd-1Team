@@ -1,0 +1,82 @@
+# 킵고 r7 테마. 색 · 모서리 = _work/design2/dongo.css 토큰, 작은 글자 대비는 흰 바탕 4.5:1 이상(round5 검토)
+# 글꼴: 제목 · 말풍선 · 버튼 = 학교안심 둥근미소, 본문 · 숫자 = SUIT (static/fonts/, SIL OFL 1.1)
+
+[server]
+enableStaticServing = true
+
+[browser]
+# 사용 통계 외부 요청 끔(오프라인 발표 대비)
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#12883A"            # 흰 글자 / 흰 바탕 4.56
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF7E8"
+textColor = "#1B2B1F"
+linkColor = "#0B6A2C"               # 흰 바탕 6.75
+borderColor = "#E3EADF"
+showWidgetBorder = true
+paddingTop = "1rem"                 # 제목 · 휴대폰 윗선 16px (style.css 의 sticky top 과 같음)
+paddingBottom = "1.5rem"             # 휴대폰 칸 아래 빈 스크롤이 생기지 않게(기본 10rem)
+baseRadius = "16px"
+buttonRadius = "16px"
+font = "SUIT"
+headingFont = "Dunggeunmiso"
+# r9: page title smaller so key numbers lead. h2~h6 (card titles) are SUIT 800 in style.css
+headingFontSizes = ["1.75rem", "1.375rem", "1.125rem", "1rem", "0.875rem", "0.8125rem"]
+headingFontWeights = [700, 800, 800, 800, 800, 800]
+metricValueFontSize = "2.75rem"
+metricValueFontWeight = 800
+linkUnderline = false
+greenColor = "#1E9E48"              # 그래픽 전용(흰 바탕 3.48), 글자는 greenTextColor
+greenTextColor = "#0B6A2C"          # 민트 바탕 6.14
+greenBackgroundColor = "#EEF7E8"
+redColor = "#C8303F"
+redTextColor = "#C8303F"            # 흰 5.32 · 분홍 바탕 4.66
+redBackgroundColor = "#FDECEE"
+orangeColor = "#E0700F"             # 불꽃 · 그래픽 전용(흰 바탕 3.23)
+orangeTextColor = "#A84F06"         # 흰 5.55 · 주황 바탕 5.01
+orangeBackgroundColor = "#FFF1E5"
+blueColor = "#1F7FD6"
+blueTextColor = "#1B6FBD"           # 흰 5.18
+grayTextColor = "#5B6B5F"           # 흰 5.66 · 민트 5.15
+chartCategoricalColors = ["#1E9E48", "#1F7FD6", "#D2660C", "#8B4FD8", "#C8303F"]  # R17: 초록 · 파랑 · 주황 · 보라 · 빨강
+dataframeBorderColor = "#E3EADF"
+dataframeHeaderBackgroundColor = "#EEF7E8"
+# 표(canvas) 머리글 글자. 기본은 60% 투명이라 4.0:1, 이 색이면 민트 바탕에서 5.15:1
+dataframeHeaderTextColor = "#5B6B5F"
+showSidebarBorder = true
+
+# 왼쪽 메뉴는 시안 1처럼 흰 바탕 + 선(r8). 고른 메뉴 바탕은 민트
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF7E8"
+
+[[theme.fontFaces]]
+family = "Dunggeunmiso"
+url = "app/static/fonts/HakgyoansimDunggeunmiso-R.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Dunggeunmiso"
+url = "app/static/fonts/HakgyoansimDunggeunmiso-B.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "SUIT"
+url = "app/static/fonts/SUIT-Medium.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "SUIT"
+url = "app/static/fonts/SUIT-Bold.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "SUIT"
+url = "app/static/fonts/SUIT-ExtraBold.woff2"
+weight = 800

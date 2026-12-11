@@ -4,15 +4,16 @@
 
 ## 실행
 
-저장소 루트의 `data/user_table.csv`에 팀 전처리 결과를 두고 아래 명령을 실행해요.
+저장소 루트의 `data/user_table.csv`에 팀 전처리 결과를 두고 아래 명령을 실행해요. 발표할 컴퓨터에도 이 파일이 필요해요.
 
 ```bash
 python -m pip install -r requirements.txt
-python app/team_model.py
 streamlit run app/app.py
 ```
 
-`team_model.py`는 `models/churn_model.joblib`, `models/meta.json`, `models/val_predictions.csv`를 만들어요. 세 파일이 준비되어 있으면 마지막 명령으로 앱을 열 수 있어요. 첫 화면은 쇼케이스예요.
+저장소에 포함된 모델로 앱을 바로 열 수 있어요. 모델을 다시 학습할 때는 저장소 루트에서 `python app/team_model.py`를 실행해요.
+
+서비스 화면에서 학습자를 고르거나 최근 기록을 입력하면 휴대폰 옆에 위험도, 판단 근거와 오늘 저녁 메시지가 함께 보여요. 상단의 판단 근거·모델·데이터·검증 메뉴에서 기준을 고른 이유와 시험 결과를 볼 수 있어요.
 
 ## 예측과 코칭
 

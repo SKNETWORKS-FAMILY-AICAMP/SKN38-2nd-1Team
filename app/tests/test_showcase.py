@@ -22,6 +22,13 @@ FIGURES = {3: "vega_lite_chart", 4: "image", 5: "vega_lite_chart", 7: "vega_lite
 
 @pytest.fixture(scope="module")
 def app():
+    at = AppTest.from_file("../views/showcase.py", default_timeout=60).run()
+    assert not at.exception
+    return at
+
+
+@pytest.fixture
+def site_app():
     at = AppTest.from_file("../app.py", default_timeout=60).run()
     assert not at.exception
     return at
@@ -49,10 +56,10 @@ def tiles(at, n):
     return [(k, re.sub(r"<[^>]+>", "", v)) for k, v in re.findall(r"<li><span>(.*?)</span><b>(.*?)</b></li>", body)]
 
 
-def test_showcase_is_default_page_and_stage_is_not_in_navigation():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert 'st.Page("views/showcase.py", title="킵고", default=True)' in source
-    assert "views/stage.py" not in source and (ROOT / "views" / "stage.py").is_file()  # 파일은 남김
+def test_service_is_default_and_has_a_demo_target(site_app):
+    markup = " ".join(node.proto.body for node in site_app.get("html"))
+    assert "포기하기 전에,<br>" in markup and "킵고가 한 번 더" in markup
+    assert 'href="#demo"' in markup and 'id="demo"' in markup
 
 
 def test_twelve_sections_in_order_with_monotonic_crisp_dm_phases(app):
@@ -249,22 +256,20 @@ def test_figures_are_the_three_team_pngs(app):
         assert (ROOT / "assets" / "showcase" / name).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))
 
 
-def test_header_links_reach_every_page_and_pages_render(app):
-    assert [p.proto.label for p in app.get("page_link")][:4] == ["킵고", "학습 습관 진단", "학습 코칭", "운영자 대시보드"]
-    for page in ("views/diagnose.py", "views/coach.py", "views/dashboard.py", "views/showcase.py"):
-        app.switch_page(page).run()
-        assert not app.exception
-        assert [p.proto.label for p in app.get("page_link")][:4] == ["킵고", "학습 습관 진단", "학습 코칭", "운영자 대시보드"]
+def test_header_links_reach_every_page_and_pages_render(site_app):
+    menu = ["서비스", "판단 근거", "모델", "데이터", "검증"]
+    for view in ("service", "why", "model", "data", "results"):
+        site_app.switch_page(f"views/{view}.py").run()
+        assert not site_app.exception
+        assert [link.proto.label for link in site_app.get("page_link")][1:6] == menu
+        footer = next(node.proto.body for node in site_app.get("html") if '<footer class="site-footer">' in node.proto.body)
+        assert "최종 모델 노트북" in footer and "CC BY-NC 4.0" in footer
 
 
-def test_phone_column_is_mounted_once_and_sticky_in_css(app):  # 휴대폰 내용 검사는 tests/test_home.py
-    assert len([n for n in app.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
-    assert "phone_column()" in (ROOT / "views" / "showcase.py").read_text(encoding="utf-8")
-    css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
-    rule = css[css.index(".st-key-sc-main > :has(> .st-key-sc-phone) {"):]
-    assert "position: sticky;" in rule[:rule.index("}")]
-    narrow = css[css.index("@media (max-width: 1099px)"):]
-    assert "position: static; order: -1;" in narrow[:narrow.index("\n}")]
+def test_service_has_one_phone_and_three_evidence_links(site_app):
+    assert len([n for n in site_app.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
+    links = [link.proto.label for link in site_app.get("page_link")]
+    assert all(label in links for label in ("검증 자세히 보기 →", "모델 자세히 보기 →", "데이터 자세히 보기 →"))
 
 
 def test_every_page_is_bright_by_default():

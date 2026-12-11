@@ -107,6 +107,13 @@ def _assert_scenario(data, answers, record=None):
     assert scenario["prob"] == pytest.approx(best["prob"])
     assert scenario["delta"] == pytest.approx(best["delta"])
     assert scenario["prob"] - scenario["base_prob"] == pytest.approx(scenario["delta"])
+    panel = data["panel_scenario"]
+    if record is None:
+        assert panel == scenario
+    else:
+        one_more = next(row for row in variants if row["id"] == "today_plus_one")
+        assert panel["id"] == one_more["id"] and panel["base_prob"] == scenario["base_prob"]
+        assert panel["prob"] == pytest.approx(one_more["prob"])
 
 
 def test_stage_still_opens_on_its_record_and_accepts_existing_diagnosis(learner):
@@ -202,7 +209,7 @@ def _assert_inline_prompts(data, answers, expected_steps):
         assert hint["step"] == step and hint["text"]
     if features is None:
         assert data["trace"]["basis"] == "answers" and data["trace"]["prob"] is None
-        assert data["scenario"] is None and data["push"] is None
+        assert data["scenario"] is None and data["panel_scenario"] is None and data["push"] is None
         assert data["reasons"] == []
     else:
         _assert_prediction(data, features, core.load_meta()["threshold"], "answers")
@@ -281,9 +288,36 @@ def test_registered_module_has_one_export_and_parses(name, combined):
     subprocess.run(["node", "--check", "--input-type=module"], input=combined, text=True, check=True)
 
 
+def test_phone_number_controls_preserve_unfinished_and_unsafe_integer_text():
+    cases = [
+        (1, "-1", "-1"), (1, "1.5", "1.5"), (1, "1.", "1."), (1, "1e2", "1e2"), (1, "-", "-"),
+        (1, "", None), (1, "0", 0), (1, "2", 2), (1, "999", 999),
+        (1, "9007199254740991", 9007199254740991), (1, "9007199254740993", "9007199254740993"),
+        (4, "", None), (4, "0", "0"), (4, "2", 2), (4, "1.", "1."),
+    ]
+    script = HOME_JS + """
+import {readFileSync} from 'node:fs';
+const cases = JSON.parse(readFileSync(0, 'utf8'));
+const values = cases.map(([step, text]) => numberAnswer(text, step));
+const controls = [1, 2, 3, 4].map(step => stepper(step, '입력', '개'));
+process.stdout.write(JSON.stringify({values, controls}));
+"""
+    run = subprocess.run(["node", "--input-type=module", "-e", script],
+                         input=json.dumps([(step, raw) for step, raw, _ in cases]),
+                         text=True, capture_output=True, check=True)
+    result = json.loads(run.stdout)
+    assert result["values"] == [expected for _, _, expected in cases]
+    for step, control in enumerate(result["controls"], start=1):
+        tag = re.search(r"<input\b[^>]*>", control).group()
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+        assert (attrs["data-count"], attrs["type"], attrs["inputmode"]) == (str(step), "text", "numeric")
+
+
 def test_app_keeps_reduced_motion_and_shared_feature_formatting():
     assert "prefers-reduced-motion" in (HERE / "home.css").read_text()
-    assert ui.feature_value("hours_since_last", 37.333056) == "37시간"
+    assert ui.feature_value("hours_since_last", 37.333056) == "37.3시간"
+    assert ui.feature_value("hours_since_last", 28.049722) == "28.0시간"
+    assert ui.feature_value("session_gap_hours", 24.813889) == "24.8시간"
 
 
 def test_rehearsal_answers_reproduce_the_gauge_and_both_practice_scenarios(learner):
@@ -335,6 +369,67 @@ def test_phone_column_mounts_the_high_risk_learner_once(learner):
     assert data["trace"]["basis"] == "record" and data["push"]["level"] == "light"
     assert data["event_id"] is None and data["answers"] == json.loads(json.dumps(example["answers"]))
     assert len([n for n in at.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
+
+
+def test_learner_demo_panel_follows_the_phone_and_returns_from_the_model_page():
+    app = AppTest.from_file(str(HERE.parent / "app.py"), default_timeout=30).run()
+    assert not app.exception
+    first = _phone(app)
+    assert any(link.proto.label == f"{first['trace']['threshold']:.0%} 기준을 정한 이유 →"
+               for link in app.get("page_link"))
+    profiles = {p["name"]: p for p in first["profiles"]}
+    states = {}
+    for name in ("보리", "다온", "하늘", "소라"):
+        uid = profiles[name]["user"]
+        states[name] = _submit(app, {"user": uid, "id": name})
+
+    sora = states["소라"]
+    states["소라 입력"] = _submit(app, {"user": sora["user"], "id": "sora-input", "step": 6, "answers": sora["answers"]})
+    assert states["소라 입력"]["scenario"]["id"] == "accuracy_up"
+    uid = first["user"]
+    _submit(app, {"user": uid, "id": "return"})
+    for index, recent in enumerate((1, "1.", 2, 0, None)):
+        answers = {**first["answers"], "counts": [recent, 0, 0]}
+        result = _submit(app, {"user": uid, "id": str(index), "step": 6, "answers": answers})
+        assert result["event_id"] == str(index) and result["answers"] == answers
+        states[str(recent)] = result
+        if recent in ("1.", 2, None):
+            app.switch_page("views/model.py").run()
+            assert not app.exception
+            app.switch_page("views/service.py").run()
+            assert not app.exception and _phone(app) == result
+
+    script = HOME_JS + """
+import {readFileSync} from 'node:fs';
+const records = JSON.parse(readFileSync(0, 'utf8'));
+const panels = Object.fromEntries(Object.entries(records).map(([key, data]) => {
+  const name = data.profiles.find(profile => profile.user === data.user).name;
+  return [key, whyPanel(data, name)];
+}));
+process.stdout.write(JSON.stringify(panels));
+"""
+    run = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(states),
+                         text=True, capture_output=True, check=True)
+    panels = json.loads(run.stdout)
+    expected = {"보리": ("82.9%", "59.7%"), "다온": ("41.0%", "23.7%"),
+                "하늘": ("37.9%", "24.0%"), "소라": ("23.0%", "22.2%"), "소라 입력": ("21.7%", "20.5%")}
+    for key, (before, after) in expected.items():
+        html = panels[key]
+        assert f"{before} → {after}" in html and html.count('class="kg-why-reason"') == 3
+        assert states[key]["push"]["message"] in html
+        assert all(reason["value"] in html and reason["direction"] in html for reason in states[key]["reasons"])
+    assert states["보리"]["scenario"]["id"] == "today_plus_two"
+    assert f"{states['보리']['scenario']['prob']:.1%}" == "57.9%"
+    assert "23.2%p 내려가요" in panels["보리"]
+    assert "24.8시간" in panels["하늘"] and "위험은 낮지만 예방 알림" in panels["하늘"]
+    assert "28.0시간" in panels["다온"] and "알림 없음" in panels["소라"]
+    assert "정답률 조정 후" in panels["소라 입력"] and "한 번 더 연습 후" in panels["소라"]
+    assert "72.0%" in panels["1"] and "55.6%" in panels["2"]
+    assert panels["2"].count('class="kg-why-reason"') == 3
+    for key in ("0", "None", "1."):
+        assert "보류" in panels[key] and states[key]["prompts"][0]["text"] in panels[key]
+        assert all(css not in panels[key] for css in ('class="kg-why-reason"', "kg-why-track", "kg-why-evening", "kg-why-endpoints"))
+    assert states["0"]["prompts"] != states["None"]["prompts"]
 
 
 def test_keyed_phones_keep_separate_records_in_ordinary_containers():
@@ -435,6 +530,40 @@ def test_live_score_clears_and_recovers_as_two_controls_change():
     reset = _submit(at, {"id": "reset", "user": uid})
     assert reset["event_id"] == "reset" and reset["answers"] == initial["answers"]
     _assert_prediction(reset, core.user_features(uid), threshold, "record")
+
+
+@pytest.mark.parametrize(("step", "raw"), [
+    (1, "-1"), (1, "1.5"), (1, "1."), (1, "1e2"), (1, "-"),
+    (2, "1."), (3, "-1"),
+    (4, "0"), (4, "-1"), (4, "1.5"), (4, "1."), (4, "1e2"), (4, "-"),
+])
+def test_malformed_numeric_edit_keeps_its_text_and_clears_the_previous_prediction(step, raw):
+    at = _phone_app()
+    record = _phone(at)
+    saved = record["answers"]
+    assert saved["slots"] == [1] and saved["counts"] == [1, 0, 0]
+    event = {"user": record["user"], "step": 6}
+    before = _submit(at, {**event, "id": "saved", "answers": saved})
+    assert f"{before['trace']['prob']:.1%}" == "72.0%"
+
+    draft = {**saved, "counts": list(saved["counts"])}
+    if step == 4:
+        draft["n_languages"] = raw
+    else:
+        draft["counts"][step - 1] = raw
+    held = _submit(at, {**event, "id": "invalid", "answers": draft})
+    assert held["event_id"] == "invalid" and held["answers"] == draft
+    assert held["trace"]["basis"] == "answers" and held["trace"]["prob"] is None
+    assert held["push"] is None and held["activity"] is None and held["reasons"] == []
+    assert held["scenario"] is None and held["panel_scenario"] is None
+    assert any(prompt["step"] == step and prompt["text"].strip() for prompt in held["prompts"])
+
+    corrected = {**saved, "counts": [2, 0, 0]}
+    ready = _submit(at, {**event, "id": "corrected", "answers": corrected})
+    assert ready["event_id"] == "corrected" and ready["answers"] == corrected
+    assert ready["prompts"] == [] and f"{ready['trace']['prob']:.1%}" == "55.6%"
+    assert ready["push"]["level"] == "light" and len(ready["reasons"]) == 3
+    _assert_scenario(ready, corrected)
 
 
 @pytest.mark.parametrize("counts", [[1, 0, 0], [0, 0, 0]], ids=["scored", "held"])
