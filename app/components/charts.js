@@ -187,7 +187,7 @@ const KGC = (() => {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const mid = w / 2, half = w / 2 - 4, r = 2.1, lim = h / 2 - r, step = r * 1.15;
     c.strokeStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.moveTo(mid, 0); c.lineTo(mid, h); c.stroke();
-    // ponytail: greedy dodge in x order, O(n * window); fine for 600 points per row.
+    // 왼쪽 점부터 겹치지 않는 자리를 찾아요. 한 줄에 점이 600개여도 충분히 빨라요.
     const win = [], dots = [];
     for (const p of pts.map((p) => ({ x: mid + (p[1] / ext) * half, t: p[2] })).sort((a, b) => a.x - b.x)) {
       let dy = 0;

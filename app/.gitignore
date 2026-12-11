@@ -8,8 +8,7 @@ models/*
 .venv/
 __pycache__/
 .streamlit/secrets.toml
-# 작업 기록 · 에이전트 스킬 (팀 레포에 안 올림)
+# 작업 기록 (팀 레포에 안 올림)
 _work/
 .DS_Store
 data/
-.playwright-mcp/
