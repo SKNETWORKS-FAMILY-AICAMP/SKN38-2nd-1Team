@@ -1,4 +1,4 @@
-# ML 검증 결과 그림
+# `notebooks/ml/` 검증 결과 그림
 
 ## 09. Gradient Boosting
 
@@ -29,7 +29,7 @@
 | [lr_round_comparison.png](lr_round_comparison.png) | 라운드별 최고 조합 |
 | [lr_train_val_f1.png](lr_train_val_f1.png) | 학습과 검증 F1 차이 |
 
-## 12. ML 대표 모델 선정
+## 12. 대표 모델 선정
 
 | 파일 | 내용 |
 |---|---|

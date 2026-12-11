@@ -1,6 +1,6 @@
 # DL Figures
 
-DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다. 
+`notebooks/dl/` 노트북이 저장한 그림 목록입니다. 
 모든 그림은 **Val 데이터** 기준입니다.
 
 ## 01. Data Preprocessing
@@ -37,7 +37,7 @@ DL 파트(`notebooks/dl/`) 노트북이 저장한 그림 목록입니다.
 | 파일 | 내용 |
 |---|---|
 | `threshold_curves.png` | 후보 3개 모델의 임계값별 F1·Recall·Precision |
-| `threshold_confusion_matrix.png` | DL 대표 모델(LightGBM Optuna)의 임계값 0.5 vs 0.42 혼동행렬 |
+| `threshold_confusion_matrix.png` | LightGBM Optuna 모델의 임계값 0.5 vs 0.42 혼동행렬 |
 
 ## 07. Val Error Analysis
 | 파일 | 내용 |
