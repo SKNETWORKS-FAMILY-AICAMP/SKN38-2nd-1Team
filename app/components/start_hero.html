@@ -1,0 +1,62 @@
+<section class="hero" data-screen="hero" aria-labelledby="hero-title">
+  <header class="hero-copy">
+    <h1 id="hero-title" data-copy="title"></h1>
+    <p class="description" data-copy="description"></p>
+  </header>
+  <div class="stage">
+    <div class="device">
+      <div class="rig">
+        <div class="screens">
+          <div class="glass">
+            <div class="half left">
+              <div class="wall" aria-hidden="true"></div>
+              <div class="poster" aria-hidden="true">
+                <img src="app/static/img/start/pose-cheer.webp" alt="">
+                <span class="poster-copy" data-copy="poster"></span>
+                <time class="poster-date"></time>
+                <span class="play" aria-hidden="true"></span>
+              </div>
+              <div class="app" aria-hidden="true"><img class="welcome-pose" alt=""></div>
+            </div>
+          </div>
+          <div class="glass">
+            <div class="half right">
+              <div class="wall" aria-hidden="true"></div>
+              <time class="clock" aria-hidden="true"></time>
+              <div class="widgets" aria-hidden="true">
+                <div class="widget forecast">
+                  <span data-copy="forecast"></span><b data-copy="outlook"></b>
+                  <small data-copy="forecastNote"></small>
+                </div>
+                <div class="widget route">
+                  <svg viewBox="0 0 145 144" fill="none" aria-hidden="true">
+                    <path fill="#bdd6bb" d="M0 0h145v144H0z"/>
+                    <path fill="#a3cbaa" d="m0 18 37-4 23 27-22 31L0 62zm83-18h62v42l-32 6-24-17z"/>
+                    <path stroke="#eaf4df" stroke-width="7" d="M-6 35 49 60 95 2M49 60l28 36 83-48"/>
+                    <path stroke="#f9f3dc" stroke-width="11" d="M-8 91c22-28 50-8 82-36 24-21 49-10 77-36"/>
+                    <path stroke="#d5b974" stroke-width="2" d="M-8 91c22-28 50-8 82-36 24-21 49-10 77-36"/>
+                  </svg>
+                  <span class="map-pin"><img alt="" src="app/static/img/start/pose-cheer.webp"></span>
+                  <small data-copy="mapNote"></small>
+                </div>
+              </div>
+              <div class="grid">
+                <button type="button" data-open class="keep">
+                  <span class="face"><img src="app/static/img/start/app-keepgo.webp" alt=""></span>
+                  <span data-copy="icon"></span>
+                </button>
+              </div>
+              <div class="dock" aria-hidden="true"></div>
+              <div class="app" aria-hidden="true"><span class="speech" data-copy="greeting"></span></div>
+            </div>
+          </div>
+        </div>
+        <img class="picture" src="app/static/img/start/duo-hands.webp" alt="" width="2400" height="1400" fetchpriority="high" draggable="false">
+      </div>
+    </div>
+  </div>
+  <div class="pill">
+    <span class="pill-copy" data-copy="pill"></span>
+    <button type="button" data-start class="cta" data-copy="start"></button>
+  </div>
+</section>
