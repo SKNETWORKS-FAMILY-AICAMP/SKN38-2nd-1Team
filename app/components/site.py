@@ -9,7 +9,7 @@ STATIC = Path(__file__).resolve().parents[1] / "static"
 REPOSITORY = "https://github.com/SKNETWORKS-FAMILY-AICAMP/SKN38-2nd-1Team"
 MEMBERS = ("andrewitsme", "jivvoow", "baegeungyu", "wjdgmdrl1997", "jjygo")
 SITE_PAGES = (
-    ("서비스", "views/service.py"),
+    ("서비스", "views/start.py"),
     ("판단 근거", "views/why.py"),
     ("모델", "views/model.py"),
     ("데이터", "views/data.py"),
@@ -41,11 +41,6 @@ def navbar(pages, current):
                 key = "site-selected" if page.url_path == current.url_path else f"site-link-{page.url_path or 'home'}"
                 with st.container(key=key, width="content"):
                     st.page_link(page, label=page.title)
-        with st.container(key="site-cta", width="content"):
-            if current.url_path == home.url_path:
-                st.html('<a href="#demo" target="_self">체험하기</a>')
-            else:
-                st.page_link(home, label="체험하기", query_params={"view": "demo"})
 
 
 def footer():

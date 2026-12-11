@@ -57,6 +57,9 @@ def tiles(at, n):
 
 
 def test_service_is_default_and_has_a_demo_target(site_app):
+    components = site_app.get("bidi_component")
+    assert len(components) == 1 and components[0].proto.id.endswith("-_start")
+    site_app.switch_page("views/service.py").run()
     markup = " ".join(node.proto.body for node in site_app.get("html"))
     assert "포기하기 전에,<br>" in markup and "킵고가 한 번 더" in markup
     assert 'href="#demo"' in markup and 'id="demo"' in markup
@@ -267,6 +270,7 @@ def test_header_links_reach_every_page_and_pages_render(site_app):
 
 
 def test_service_has_one_phone_and_three_evidence_links(site_app):
+    site_app.switch_page("views/service.py").run()
     assert len([n for n in site_app.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
     links = [link.proto.label for link in site_app.get("page_link")]
     assert all(label in links for label in ("검증 자세히 보기 →", "모델 자세히 보기 →", "데이터 자세히 보기 →"))
@@ -284,7 +288,10 @@ def test_every_page_is_bright_by_default():
 
 # 문구 규칙: em dash 없음 · AI 도구나 회사 이름 없음 · 임시 표시 없음. 낱말을 []로 쪼개 이 파일은 걸리지 않게 한다
 CHANGED = ["app.py", "views/showcase.py", "components/showcase_charts.py", "tests/test_showcase.py", "static/style.css",
-           ".streamlit/config.toml", "assets/showcase/facts.json", ".gitignore"]
+           ".streamlit/config.toml", "assets/showcase/facts.json", ".gitignore",
+           "views/start.py", "components/start.py", "components/start.js", "components/start_hero.html",
+           "components/start_hero.css", "components/start_hero.js", "components/start_flow.css",
+           "components/start_flow.js", "components/site.py", "static/site.css", "tests/test_start.py"]
 EM_DASH = chr(0x2014)
 VENDORS = re.compile(r"cl[a]ude|anthr[o]pic|open[a]i|chat[g]pt|\bg[p]t\b|gem[i]ni|cod[e]x|cop[i]lot", re.I)
 MARKERS = re.compile(r"\bTO[D]O\b|FIX[M]E|HA[C]K|generated b[y]|AI generat[e]d|pytest\.mark\.sk[i]p|\.on[l]y\(")

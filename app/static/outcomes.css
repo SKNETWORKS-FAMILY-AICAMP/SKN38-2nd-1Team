@@ -9,12 +9,18 @@
     width: 100%;
 }
 .out-shares {
+    container-type: inline-size;
     --out-label: minmax(11rem, 26%);
     --out-value: 4.2rem;
     --out-detail: minmax(10rem, 23%);
     --out-gap: 1rem;
 }
 .out-shares ul { list-style: none; padding: 0; margin: 0; }
+/* 알림 단계별 검증 인원과 백분율은 각각 한 줄로 읽을 수 있어요. */
+.st-key-site-content:has(.out-shares) [data-testid="stTable"] td:nth-child(3) p {
+    min-inline-size: 7ch;
+    text-wrap: balance;
+}
 .out-shares li {
     display: grid;
     grid-template-columns: var(--out-label) 1fr var(--out-value) var(--out-detail);
@@ -45,8 +51,7 @@
 .out-kpis {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    border-top: 2px solid #161816;
-    border-bottom: 2px solid #161816;
+    border-block: 1px solid var(--site-line);
 }
 .out-kpis > div { padding: 1.35rem 1rem; border-left: 1px solid #dedfde; }
 .out-kpis > div:first-child { border-left: 0; }
@@ -64,7 +69,7 @@
 .out-matrix th, .out-matrix td { padding: .95rem; border: 1px solid #ddd; }
 .out-matrix thead th { background: #f3f4f3; border-top: 2px solid #151715; }
 .out-matrix th { font-weight: 700; }
-.out-matrix td b { display: block; font-size: clamp(28px, 2.5vw, 38px); line-height: 1.18; }
+.out-matrix td b { display: block; font-size: clamp(28px, 2.5vw, 38px); line-height: 1.18; white-space: nowrap; }
 .out-right { background: #eef6ee; color: #125f32; }
 .out-wrong { background: #fcf0f0; color: #942735; }
 .out-clock {
@@ -102,10 +107,12 @@
     font-size: 1rem;
 }
 .out-group > strong { display: block; margin-top: .5rem; text-align: center; font-size: 1rem; }
+@container (max-width: 50rem) {
+    .out-axis { display: none; }
+}
 @media (max-width: 800px) {
     .out-shares li { grid-template-columns: minmax(8rem, 1.25fr) 1fr 4.1rem; gap: .4rem; }
     .out-shares .out-side { grid-column: 1 / -1; }
-    .out-axis { display: none; }
     .out-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .out-kpis > div { padding: .8rem .45rem; }
     .out-kpis dd:first-of-type { font-size: clamp(32px, 8vw, 44px); }
@@ -113,4 +120,14 @@
     .out-groups { gap: .35rem; }
     .out-col { width: 34%; }
     .out-col b { font-size: .75rem; }
+}
+@media (max-width: 600px) {
+    .out-matrix :is(th, td) { padding-inline: .4rem; }
+    .out-shares li { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; }
+    .out-shares li > strong { grid-area: 1 / 2; }
+    .out-shares .out-track { grid-column: 1 / -1; height: .7rem; }
+    .out-shares .out-side { font-size: .875rem; }
+    .out-pair { justify-content: space-between; }
+    .out-col b { font-size: .875rem; line-height: 1; }
+    .out-group > strong { font-size: .875rem; line-height: 1.3; }
 }

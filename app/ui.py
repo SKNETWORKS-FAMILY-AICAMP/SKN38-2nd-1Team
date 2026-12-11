@@ -147,9 +147,12 @@ def stage(text):
     return left, right
 
 
+# 표정 이름마다 홈 흐름과 같은 킵고 그림을 써요.
+MASCOT_POSE = {"basic": "cheer", "happy": "hello", "worried": "worried", "cheer": "leap", "sleepy": "note-down"}
+
+
 def _mascot_file(mood):
-    img = STATIC / "img" / "mascot" / f"A-{mood}.png"  # dg-art 표정 세트: basic happy worried cheer sleepy
-    return img if img.exists() else STATIC / "img" / "candidates" / "dongo-A.png"
+    return STATIC / "img" / "start" / f"pose-{MASCOT_POSE[mood]}.webp"
 
 
 def mascot_url(mood="basic"):

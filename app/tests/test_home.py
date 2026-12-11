@@ -271,7 +271,7 @@ def test_app_uses_original_local_mascots_and_font_tokens(learner):
     d = stage_phone_payload(0, *learner())
     for url in d["mascots"].values():
         path = HERE.parent / url.removeprefix("app/")
-        assert path.name.startswith("A-") and path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))
+        assert path.name.startswith("pose-") and path.read_bytes()[8:12] == b"WEBP"
     css = FRAME_CSS + (HERE / "home.css").read_text() + (HERE / "lesson.css").read_text()
     assert not re.search(r"<[/\w!]", css)
     assert all("var(--font-" + role + ")" in css for role in ("body", "display"))
@@ -352,10 +352,10 @@ def _phone(at, key="_showcase_phone"):
     return json.loads(at.get_by_key(key).proto.json)
 
 
-def _submit(at, event, key="_showcase_phone"):
+def _submit(at, event, key="_showcase_phone", trigger="diagnosis"):
     state = WidgetStates()
     state.widgets.add(id=_make_trigger_id(at.get_by_key(key).proto.id, "events"),
-                      json_trigger_value=json.dumps([{"event": "diagnosis", "value": event}]))
+                      json_trigger_value=json.dumps([{"event": trigger, "value": event}]))
     at._run(widget_state=state)
     assert not at.exception
     return _phone(at, key)
@@ -373,6 +373,7 @@ def test_phone_column_mounts_the_high_risk_learner_once(learner):
 
 def test_learner_demo_panel_follows_the_phone_and_returns_from_the_model_page():
     app = AppTest.from_file(str(HERE.parent / "app.py"), default_timeout=30).run()
+    app.switch_page("views/service.py").run()
     assert not app.exception
     first = _phone(app)
     assert any(link.proto.label == f"{first['trace']['threshold']:.0%} 기준을 정한 이유 →"

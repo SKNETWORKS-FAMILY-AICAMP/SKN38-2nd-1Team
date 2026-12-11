@@ -5,8 +5,8 @@
 }
 .ev-thresholds, .ev-funnel, .ev-features {
   gap: 1px;
-  border: 2px solid #161616;
-  background: #161616;
+  border: 1px solid var(--site-line);
+  background: var(--site-line);
 }
 .ev-thresholds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ev-thresholds > div, .ev-funnel > li, .ev-features > div { background: white; padding: 20px 24px; }
@@ -18,7 +18,8 @@
 .ev-thresholds dl > div + div { border-top: 1px solid #d0dbcf; }
 .ev-thresholds dt { font-weight: 500; }
 .ev-thresholds dd { font-size: 21px; font-weight: 800; white-space: nowrap; }
-.ev-funnel { padding: 0; margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; }
+.ev-funnel { grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; }
+.st-key-site-content .ev-funnel { padding: 0; margin: 0; }
 .ev-funnel > li, .ev-timeline > div, .ev-split-labels > div { display: flex; flex-direction: column; gap: 6px; }
 .ev-funnel b { font-size: clamp(25px, 2.6vw, 40px); line-height: 1.2; letter-spacing: -.035em; }
 .ev-funnel small, .ev-features li, .ev-timeline span { font-size: 16px; line-height: 1.55; }
@@ -42,6 +43,7 @@
 .ev-comparison { overflow-x: auto; font-variant-numeric: tabular-nums; }
 .ev-comparison table { width: 100%; border-collapse: collapse; border: 0; line-height: 1.35; font-size: 16px; }
 .ev-comparison th, .ev-comparison td { padding: 9px 12px; text-align: right; border: 0; border-bottom: 1px solid #dedede; }
+.ev-comparison td { white-space: nowrap; }
 .ev-comparison th:first-child, .ev-comparison .ev-visual { text-align: left; }
 .ev-comparison th[scope=row] { font-weight: 650; }
 .ev-comparison .ev-visual { width: 40%; }
@@ -61,5 +63,15 @@
   .ev-timeline > div:last-child { border-left-style: dashed; border-top: 4px solid #12883a; }
   .ev-comparison .ev-visual { display: none; }
   .ev-comparison th, .ev-comparison td { padding: 7px 4px; }
+  .ev-comparison th { overflow-wrap: anywhere; }
   .ev-split span { font-size: 16px; }
+}
+@media (max-width: 520px) {
+  /* 좁은 화면에서도 여덟 값이 각각 자기 막대 바로 위에 놓여요. */
+  .st-key-site-content:has(.ev-funnel) .mark-text.role-mark text {
+    font-size: 14px; writing-mode: vertical-rl; text-orientation: sideways; text-anchor: end;
+  }
+  .st-key-site-content:has(.ev-funnel) .mark-rect.role-mark path {
+    transform-box: fill-box; transform-origin: center; scale: .54 1;
+  }
 }
