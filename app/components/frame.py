@@ -55,9 +55,8 @@ const ICONS = {
   camera: '<rect x="3.5" y="7" width="17" height="12.5" rx="3"/><circle cx="12" cy="13.2" r="3.4"/><path d="M9 7l1.4-2.4h3.2L15 7"/>',
 };
 const ic = (name, fill = false) => `<svg class="ic${fill ? " fill" : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
-// 앱 아이콘: 초록 둥근 사각형 안에 흰 불꽃. 실행 화면, 알림 배너, 알림 시트가 같이 써요
-const APP_ICON = '<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="#12883A"/>'
-  + '<path fill="#FFFFFF" transform="translate(4.1 4.2) scale(.66)" d="FLAME"/></svg>';
+// 앱 아이콘: 초록 둥근 사각형 안의 마스코트. 실행 화면, 알림 배너, 알림 시트가 같이 써요
+const APP_ICON = '<img class="app-icon" src="app/static/img/start/app-keepgo.webp" alt="">';
 """.replace("FLAME", FLAME_PATH)
 _ICONS = '<i class="signal"></i><i class="wifi"></i><i class="battery"></i>'
 
