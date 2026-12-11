@@ -1,0 +1,116 @@
+.out-shares,
+.out-errors,
+.out-kpis,
+.out-matrix,
+.out-clock {
+    color: #171917;
+    font-variant-numeric: tabular-nums;
+    margin: 1rem 0;
+    width: 100%;
+}
+.out-shares {
+    --out-label: minmax(11rem, 26%);
+    --out-value: 4.2rem;
+    --out-detail: minmax(10rem, 23%);
+    --out-gap: 1rem;
+}
+.out-shares ul { list-style: none; padding: 0; margin: 0; }
+.out-shares li {
+    display: grid;
+    grid-template-columns: var(--out-label) 1fr var(--out-value) var(--out-detail);
+    align-items: center;
+    gap: var(--out-gap);
+    padding: .5rem 0;
+    margin: 0;
+    border-bottom: 1px solid #e2e2e2;
+    font-size: 1rem;
+}
+.out-name { font-weight: 700; }
+.out-side { color: #484c48; }
+.out-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-left: calc(26% + var(--out-gap));
+    margin-right: calc(23% + var(--out-value) + 2 * var(--out-gap));
+    color: #535853;
+    font-size: 1rem;
+    white-space: nowrap;
+}
+.out-track { height: 1rem; background: #edeFED; border-left: 2px solid #101410; }
+.out-track i { display: block; height: 100%; }
+.out-keep { background: #0a7534; }
+.out-risk { background: #b42332; }
+.out-warn { background: #9a4300; }
+.out-neutral { background: #515851; }
+.out-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 2px solid #161816;
+    border-bottom: 2px solid #161816;
+}
+.out-kpis > div { padding: 1.35rem 1rem; border-left: 1px solid #dedfde; }
+.out-kpis > div:first-child { border-left: 0; }
+.out-kpis dt { font-size: 1.05rem; font-weight: 700; }
+.out-kpis dd { margin: 0; color: #424642; font-size: 1rem; }
+.out-kpis dd:first-of-type {
+    color: #101410;
+    font-size: clamp(44px, 3.1vw, 52px);
+    white-space: nowrap;
+    font-weight: 800;
+    letter-spacing: -.045em;
+    line-height: 1.28;
+}
+.out-matrix { border-collapse: collapse; table-layout: fixed; text-align: center; }
+.out-matrix th, .out-matrix td { padding: .95rem; border: 1px solid #ddd; }
+.out-matrix thead th { background: #f3f4f3; border-top: 2px solid #151715; }
+.out-matrix th { font-weight: 700; }
+.out-matrix td b { display: block; font-size: clamp(28px, 2.5vw, 38px); line-height: 1.18; }
+.out-right { background: #eef6ee; color: #125f32; }
+.out-wrong { background: #fcf0f0; color: #942735; }
+.out-clock {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    padding: 1rem 0;
+    border-top: 2px solid #151715;
+    border-bottom: 1px solid #dedfde;
+}
+.out-clock strong {
+    font: 750 clamp(60px, 7.5vw, 108px)/1.1 ui-monospace, monospace;
+    letter-spacing: -.07em;
+}
+.out-errors figcaption { display: flex; gap: 1.5rem; margin-bottom: 2rem; }
+.out-key { width: 1rem; height: 1rem; margin-right: .5rem; display: inline-block; vertical-align: middle; }
+.out-errplot { display: grid; grid-template-columns: 4rem 1fr; gap: .6rem; }
+.out-ticks { display: flex; height: 12rem; flex-direction: column; justify-content: space-between; text-align: right; }
+.out-ticks span { line-height: 1; }
+.out-groups {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1rem;
+    background: repeating-linear-gradient(to top, #dadcda 0 1px, transparent 1px 25%) top / 100% 12rem no-repeat;
+}
+.out-pair { height: 12rem; display: flex; gap: 8%; align-items: flex-end; justify-content: center; border-bottom: 2px solid #181a18; }
+.out-col { width: 24%; position: relative; }
+.out-col b {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + .2em);
+    transform: translateX(-50%);
+    color: #222;
+    font-size: 1rem;
+}
+.out-group > strong { display: block; margin-top: .5rem; text-align: center; font-size: 1rem; }
+@media (max-width: 800px) {
+    .out-shares li { grid-template-columns: minmax(8rem, 1.25fr) 1fr 4.1rem; gap: .4rem; }
+    .out-shares .out-side { grid-column: 1 / -1; }
+    .out-axis { display: none; }
+    .out-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .out-kpis > div { padding: .8rem .45rem; }
+    .out-kpis dd:first-of-type { font-size: clamp(32px, 8vw, 44px); }
+    .out-errplot { grid-template-columns: 2.5rem 1fr; }
+    .out-groups { gap: .35rem; }
+    .out-col { width: 34%; }
+    .out-col b { font-size: .75rem; }
+}
