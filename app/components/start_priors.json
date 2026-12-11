@@ -1,0 +1,39 @@
+{
+  "model_sha256": "2e45e88c161b8f4dcdeb1caf51ffd85295bb6dc2880c96f8fcc0c520f927940b",
+  "edges_seconds": [
+    0,
+    86400,
+    172800,
+    259200,
+    345600,
+    432000,
+    518400,
+    604800,
+    683216
+  ],
+  "accuracy_medians": [
+    0.606203,
+    0.816594,
+    0.905882,
+    0.981043
+  ],
+  "medians": {
+    "n_sessions": 4.0,
+    "n_rows": 46.0,
+    "n_attempts": 102.0,
+    "n_lexemes": 32.0,
+    "n_active_days": 2.0,
+    "hours_since_last": 37.2904165,
+    "obs_days": 3.6004285,
+    "span_days": 1.0616145000000001,
+    "sessions_per_active_day": 2.0,
+    "session_gap_hours": 0.190556,
+    "sessions_last48h": 1.0,
+    "sessions_prev48h": 1.0,
+    "accuracy": 0.909091,
+    "hist_seen_max": 18.0,
+    "hist_accuracy": 0.897436,
+    "delta_median_days": 1.96827,
+    "n_languages": 1.0
+  }
+}
