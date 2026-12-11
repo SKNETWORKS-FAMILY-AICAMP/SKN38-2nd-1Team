@@ -4,6 +4,8 @@
 
 학습을 그만둘 것 같은 사용자를 미리 찾아 학습 습관을 코칭하는 서비스입니다.
 
+**서비스 바로 보기:** [keepgo.streamlit.app](https://keepgo.streamlit.app/)
+
 ## 팀 소개
 
 | 이름 | GitHub | 맡은 일 |
@@ -100,11 +102,10 @@ Val 기준 성능이며, Decision Tree·KNN은 과적합으로 선정 대상에�
 SKN38-2nd-1Team/
 ├── data/              # 데이터 (원본 로그는 저장소에 없음, 아래 데이터 출처 참고)
 ├── notebooks/
-│   ├── preprocessing/ # 전처리
+│   ├── preprocessing/ # 전처리 (이탈 기준 비교)
 │   ├── ml/            # 머신러닝 모델
 │   ├── dl/            # 부스팅 · 딥러닝 모델
 │   └── final/         # 최종 모델 선정 · Test 평가 · 해석
-├── src/               # 공통 함수 (분할, 전처리, 평가)
 ├── models/            # 학습된 모델 (최종 모델만 업로드)
 ├── outputs/
 │   ├── figures/       # 그래프
