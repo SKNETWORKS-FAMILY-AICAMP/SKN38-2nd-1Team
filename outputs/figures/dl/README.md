@@ -1,6 +1,6 @@
 # DL Figures
 
-`notebooks/dl/` 노트북이 저장한 그림 목록입니다. 
+`notebooks/modeling_a/` 노트북이 저장한 그림 목록입니다. 
 모든 그림은 **Val 데이터** 기준입니다.
 
 ## 01. Data Preprocessing

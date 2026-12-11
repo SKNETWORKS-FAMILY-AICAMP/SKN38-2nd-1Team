@@ -1,4 +1,4 @@
-# `notebooks/ml/` 검증 결과 그림
+# `notebooks/modeling_b/` 검증 결과 그림
 
 ## 09. Gradient Boosting
 

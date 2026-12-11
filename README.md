@@ -100,8 +100,8 @@ SKN38-2nd-1Team/
 ├── data/              # 데이터 (원본 로그는 저장소에 없음, 아래 데이터 출처 참고)
 ├── notebooks/
 │   ├── preprocessing/ # 전처리 (이탈 기준 비교)
-│   ├── ml/            # 머신러닝 모델
-│   ├── dl/            # 부스팅 · 딥러닝 모델
+│   ├── modeling_a/    # 모델 실험 A (MLP · XGBoost · LightGBM)
+│   ├── modeling_b/    # 모델 실험 B (Logistic Regression · Decision Tree · Random Forest · Gradient Boosting · KNN)
 │   └── final/         # 최종 모델 선정 · Test 평가 · 해석
 ├── models/            # 학습된 모델 (최종 모델만 업로드)
 ├── outputs/
