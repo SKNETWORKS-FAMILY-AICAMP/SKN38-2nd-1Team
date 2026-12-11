@@ -1,4 +1,0 @@
-﻿model,key,trial_id,params,threshold,val_f1,val_recall,val_precision,val_roc_auc,fn,fp,selected
-Gradient Boosting,gb,GB-R2-02,"{""learning_rate"": 0.05, ""max_depth"": 2, ""max_features"": null, ""min_samples_leaf"": 200, ""n_estimators"": 300, ""subsample"": 0.7}",0.38,0.7774,0.92,0.673,0.7608,413,2308,Y
-Random Forest,rf,RF-R1-03,"{""max_depth"": 10, ""max_features"": 0.5, ""min_samples_leaf"": 10, ""n_estimators"": 300}",0.41,0.7778,0.9018,0.6837,0.7605,507,2154,N
-Logistic Regression,lr,LR-R2-01,"{""C"": 0.0011472, ""scaler"": ""standard""}",0.41,0.7734,0.9129,0.6708,0.7523,450,2313,N

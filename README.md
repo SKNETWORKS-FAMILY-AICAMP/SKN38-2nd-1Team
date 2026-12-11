@@ -104,9 +104,11 @@ SKN38-2nd-1Team/
 │   ├── modeling_b/    # 모델 실험 B (Logistic Regression · Decision Tree · Random Forest · Gradient Boosting · KNN)
 │   └── final/         # 최종 모델 선정 · Test 평가 · 해석
 ├── models/            # 학습된 모델 (최종 모델만 업로드)
-├── outputs/
-│   ├── figures/       # 그래프
-│   └── tables/        # 결과 표
+├── outputs/           # 노트북별 그래프 (notebooks/ 폴더 구성과 같음)
+│   ├── preprocessing/
+│   ├── modeling_a/
+│   ├── modeling_b/
+│   └── final/
 ├── app/               # Streamlit 앱
 └── docs/              # 전처리 결과서, 학습 결과서
 ```
