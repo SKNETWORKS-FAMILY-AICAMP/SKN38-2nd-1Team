@@ -16,7 +16,7 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL_KEEPGO }}
         run: |
-          [ -n "$WEBHOOK" ] || { echo "DISCORD_WEBHOOK_URL_KEEPGO 시크릿이 없어요"; exit 1; }
+          [ -n "$WEBHOOK" ] || { echo "알림 주소가 없어 전송을 건너뛰어요."; exit 0; }
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             jq '{
               content: (
