@@ -54,7 +54,7 @@ def footer():
         for name in MEMBERS
     )
     links = (
-        ("전처리 결과서", "notebooks/dl/01_data_preprocessing.ipynb"),
+        ("전처리 결과서", "notebooks/modeling_a/01_data_preprocessing.ipynb"),
         ("최종 모델 노트북", "notebooks/final/01_final_model_selection.ipynb"),
         ("모델 파일", "models/churn_model.joblib"),
     )

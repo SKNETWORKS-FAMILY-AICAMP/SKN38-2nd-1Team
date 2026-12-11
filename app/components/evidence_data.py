@@ -13,7 +13,7 @@ from components.site import pct
 
 
 PROJECT = "https://github.com/SKNETWORKS-FAMILY-AICAMP/SKN38-2nd-1Team/blob/main"
-PREPROCESSING = f"{PROJECT}/notebooks/dl/01_data_preprocessing.ipynb"
+PREPROCESSING = f"{PROJECT}/notebooks/modeling_a/01_data_preprocessing.ipynb"
 FINAL_NOTEBOOK = f"{PROJECT}/notebooks/final/01_final_model_selection.ipynb"
 FEATURE_GROUPS = {
     "활동량": ("n_sessions", "n_rows", "n_attempts", "n_active_days", "sessions_per_active_day"),

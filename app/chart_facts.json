@@ -16,7 +16,7 @@
           "model": "전원 이탈",
           "val_f1": 0.7308,
           "val_roc_auc": 0.5,
-          "cell": "origin/main:notebooks/dl/lgbm_hyperparameter_tuning.ipynb#cell=11"
+          "cell": "origin/main:notebooks/modeling_a/lgbm_hyperparameter_tuning.ipynb#cell=11"
         },
         {
           "id": "DL-00",
@@ -43,19 +43,19 @@
         "branch": "origin/main",
         "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
         "cells": [
-          "origin/main:notebooks/dl/lgbm_hyperparameter_tuning.ipynb#cell=11",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=2",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=4",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=6",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=9",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=12",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=18",
-          "origin/main:notebooks/dl/02_baseline_logistic_vs_mlp.ipynb#cell=21",
-          "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=7",
-          "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=10",
-          "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=16",
-          "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=19",
-          "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=22"
+          "origin/main:notebooks/modeling_a/lgbm_hyperparameter_tuning.ipynb#cell=11",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=2",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=4",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=6",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=9",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=12",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=18",
+          "origin/main:notebooks/modeling_a/02_baseline_logistic_vs_mlp.ipynb#cell=21",
+          "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=7",
+          "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=10",
+          "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=16",
+          "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=19",
+          "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=22"
         ],
         "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
         "split": "team 70/15/15; validation",
@@ -149,11 +149,11 @@
         "branch": "origin/main",
         "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
         "cells": [
-          "origin/main:notebooks/dl/03_mlp_regularization.ipynb#cell=2",
-          "origin/main:notebooks/dl/03_mlp_regularization.ipynb#cell=4",
-          "origin/main:notebooks/dl/03_mlp_regularization.ipynb#cell=6",
-          "origin/main:notebooks/dl/03_mlp_regularization.ipynb#cell=11",
-          "origin/main:notebooks/dl/03_mlp_regularization.ipynb#cell=14"
+          "origin/main:notebooks/modeling_a/03_mlp_regularization.ipynb#cell=2",
+          "origin/main:notebooks/modeling_a/03_mlp_regularization.ipynb#cell=4",
+          "origin/main:notebooks/modeling_a/03_mlp_regularization.ipynb#cell=6",
+          "origin/main:notebooks/modeling_a/03_mlp_regularization.ipynb#cell=11",
+          "origin/main:notebooks/modeling_a/03_mlp_regularization.ipynb#cell=14"
         ],
         "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
         "split": "team 70/15/15; validation",
@@ -277,11 +277,11 @@
         "branch": "origin/main",
         "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
         "cells": [
-          "origin/main:notebooks/dl/04_xgboost_lightgbm.ipynb#cell=4",
-          "origin/main:notebooks/dl/04_xgboost_lightgbm.ipynb#cell=6",
-          "origin/main:notebooks/dl/04_xgboost_lightgbm.ipynb#cell=8",
-          "origin/main:notebooks/dl/04_xgboost_lightgbm.ipynb#cell=13",
-          "origin/main:notebooks/dl/05_lightgbm_tuning.ipynb#cell=10"
+          "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=4",
+          "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=6",
+          "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=8",
+          "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=13",
+          "origin/main:notebooks/modeling_a/05_lightgbm_tuning.ipynb#cell=10"
         ],
         "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
         "split": "team 70/15/15; validation",
@@ -293,7 +293,7 @@
     "gap_cutoff": 0.05,
     "overfit": {
       "title": "학습 F1에서 검증 F1을 뺀 차이",
-      "cell": "origin/main:notebooks/dl/04_xgboost_lightgbm.ipynb#cell=13"
+      "cell": "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=13"
     },
     "winner_minus_lr": 0.0047,
     "ml_cv": {
@@ -338,19 +338,19 @@
         "branch": "origin/main",
         "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
         "cells": [
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=4",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=6",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=9",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=12",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=14",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=18",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=21",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=24",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=27",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=30",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=33",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=36",
-          "origin/main:notebooks/ml/CHURN_ml.ipynb#cell=38"
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=4",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=6",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=9",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=12",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=14",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=18",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=21",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=24",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=27",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=30",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=33",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=36",
+          "origin/main:notebooks/modeling_b/00_model_overview.ipynb#cell=38"
         ],
         "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
         "split": "team training set; 5-fold stratified CV",
@@ -414,13 +414,13 @@
       "branch": "origin/main",
       "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
       "cells": [
-        "origin/main:notebooks/dl/05_lightgbm_tuning.ipynb#cell=6",
-        "origin/main:notebooks/dl/05_lightgbm_tuning.ipynb#cell=10",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=4",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=6",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=8",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=13",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=15"
+        "origin/main:notebooks/modeling_a/05_lightgbm_tuning.ipynb#cell=6",
+        "origin/main:notebooks/modeling_a/05_lightgbm_tuning.ipynb#cell=10",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=4",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=6",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=8",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=13",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=15"
       ],
       "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
       "split": "team 70/15/15; validation",
@@ -568,9 +568,9 @@
       "branch": "origin/main",
       "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
       "cells": [
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=4",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=6",
-        "origin/main:notebooks/dl/04_xgboost_lightgbm.ipynb#cell=18"
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=4",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=6",
+        "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=18"
       ],
       "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
       "split": "team train; validation early stopping",
@@ -581,7 +581,7 @@
       "labels": {
         "app": "core.py#FEATURE_LABELS",
         "gap_missing": {
-          "cell": "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=10",
+          "cell": "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=10",
           "definition": "결측을 채우기 전 session_gap_hours가 비어 있으면 1, 기록이 있으면 0"
         }
       }
@@ -67916,9 +67916,9 @@
       "branch": "origin/main",
       "commit": "e37de8f9cacf3de4932f879b5f99c1256a4eb641",
       "cells": [
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=4",
-        "origin/main:notebooks/dl/06_threshold_selection.ipynb#cell=6",
-        "origin/main:notebooks/dl/lgbm_hyperparameter_tuning.ipynb#cell=14"
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=4",
+        "origin/main:notebooks/modeling_a/06_threshold_selection.ipynb#cell=6",
+        "origin/main:notebooks/modeling_a/lgbm_hyperparameter_tuning.ipynb#cell=14"
       ],
       "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
       "split": "team 70/15/15; validation",
@@ -67930,7 +67930,7 @@
       "labels": {
         "app": "core.py#FEATURE_LABELS",
         "gap_missing": {
-          "cell": "origin/main:notebooks/dl/01_data_preprocessing.ipynb#cell=10",
+          "cell": "origin/main:notebooks/modeling_a/01_data_preprocessing.ipynb#cell=10",
           "definition": "결측을 채우기 전 session_gap_hours가 비어 있으면 1, 기록이 있으면 0"
         }
       }

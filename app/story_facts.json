@@ -196,7 +196,7 @@
     "team_validation": {
       "value": 8969,
       "display": "8,969명",
-      "source": "facts-r15.json#/model_preparation/split/parts/1/learners · team/notebooks/dl/01_data_preprocessing.ipynb#cell=7"
+      "source": "facts-r15.json#/model_preparation/split/parts/1/learners · team/notebooks/modeling_a/01_data_preprocessing.ipynb#cell=7"
     }
   }
 }

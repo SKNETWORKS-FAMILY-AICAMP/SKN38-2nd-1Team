@@ -1,5 +1,6 @@
 """팀 최종 모델과 검증 자료를 다시 만들어요. 저장소 루트에서 python app/team_model.py로 실행해요."""
 import json
+import re
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,9 +23,8 @@ import core
 
 ROOT = config.BASE.parent
 FINAL = "notebooks/final/01_final_model_selection.ipynb"
-ML = "notebooks/ml/12_final_model_ml.ipynb"
-DL = "notebooks/dl/06_threshold_selection.ipynb"
-ML_TABLE = "outputs/tables/ml/final_candidates.csv"
+ML = "notebooks/modeling_b/12_final_model.ipynb"
+DL = "notebooks/modeling_a/06_threshold_selection.ipynb"
 GRID = np.round(np.arange(0.05, 0.96, 0.01), 2)
 GAP = "session_gap_hours"
 SEED = 42
@@ -97,10 +97,22 @@ def baseline(y):
             "precision": round(precision_score(y, pred), 4), "recall": round(recall_score(y, pred), 4)}
 
 
+def cell_outputs(path, cell):
+    return json.loads((ROOT / path).read_text(encoding="utf-8"))["cells"][cell]["outputs"]
+
+
+def ml_candidates():
+    # modeling_b/12 셀 11이 출력한 후보 표(두 단으로 나뉘어 있어요)에 셀 7의 하이퍼파라미터를 붙여요.
+    text = "".join(cell_outputs(ML, 11)[0]["data"]["text/plain"]).replace("\\", " ")
+    table = pd.concat([pd.read_fwf(StringIO(part), index_col=0) for part in text.split("\n\n")], axis=1)
+    log = "".join("".join(output["text"]) for output in cell_outputs(ML, 7))
+    params = dict(re.findall(r"^(\S+) (\{.*\}) ", log, flags=re.MULTILINE))
+    return table.assign(params=table["trial_id"].map(params)).set_index("model")
+
+
 def dl_candidates():
-    # dl/06 셀 12가 출력한 고정폭 표를 읽어 MLP도 팀 수치 그대로 실어요.
-    cell = json.loads((ROOT / DL).read_text(encoding="utf-8"))["cells"][12]
-    table = "".join(cell["outputs"][0]["text"]).split("\n\n", 1)[0]
+    # modeling_a/06 셀 12가 출력한 고정폭 표를 읽어 MLP도 팀 수치 그대로 실어요.
+    table = "".join(cell_outputs(DL, 12)[0]["text"]).split("\n\n", 1)[0]
     return pd.read_fwf(StringIO(table)).set_index("model")
 
 
@@ -184,7 +196,7 @@ def main():
     features = [c for c in table if c not in ("user_id", "churn")]
     assert len(features) == 17 and val["churn"].sum() == 5164
     y_train, y_val = train.churn.to_numpy(), val.churn.to_numpy()
-    ml = pd.read_csv(ROOT / ML_TABLE).set_index("model")
+    ml = ml_candidates()
     dl = dl_candidates()
     gb_name, dl_name = "Gradient Boosting", "LightGBM Optuna"
     trial = ml.loc[gb_name]
@@ -230,7 +242,7 @@ def main():
                            "test": published_scores(rep_test[name]), "chosen": name == chosen_name}
                           for family, name, t, s in reps],
                  "source": ["docs/modeling_rules.md#4", f"{FINAL}#cell=5", f"{FINAL}#cell=7", f"{FINAL}#cell=10",
-                            ML_TABLE, f"{ML}#cell=11", f"{DL}#cell=12"]}
+                            f"{ML}#cell=11", f"{DL}#cell=12"]}
 
     prep, gb = pipe.named_steps["prep"], pipe.named_steps["model"]
     train_x, val_x = prep.transform(train[features]), prep.transform(val[features])

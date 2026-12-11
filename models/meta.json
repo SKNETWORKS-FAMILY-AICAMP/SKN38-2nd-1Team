@@ -35,8 +35,8 @@
     },
     "n_trees": 300,
     "source": [
-      "notebooks/ml/12_final_model_ml.ipynb#cell=7",
-      "notebooks/ml/12_final_model_ml.ipynb#cell=9",
+      "notebooks/modeling_b/12_final_model.ipynb#cell=7",
+      "notebooks/modeling_b/12_final_model.ipynb#cell=9",
       "notebooks/final/01_final_model_selection.ipynb#cell=3",
       "notebooks/final/01_final_model_selection.ipynb#cell=5"
     ]
@@ -147,9 +147,8 @@
       "notebooks/final/01_final_model_selection.ipynb#cell=5",
       "notebooks/final/01_final_model_selection.ipynb#cell=7",
       "notebooks/final/01_final_model_selection.ipynb#cell=10",
-      "outputs/tables/ml/final_candidates.csv",
-      "notebooks/ml/12_final_model_ml.ipynb#cell=11",
-      "notebooks/dl/06_threshold_selection.ipynb#cell=12"
+      "notebooks/modeling_b/12_final_model.ipynb#cell=11",
+      "notebooks/modeling_a/06_threshold_selection.ipynb#cell=12"
     ]
   },
   "experiments": [
