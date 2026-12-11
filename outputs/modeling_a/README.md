@@ -1,4 +1,4 @@
-# DL Figures
+# `notebooks/modeling_a/` 검증 결과 그림
 
 `notebooks/modeling_a/` 노트북이 저장한 그림 목록입니다. 
 모든 그림은 **Val 데이터** 기준입니다.
