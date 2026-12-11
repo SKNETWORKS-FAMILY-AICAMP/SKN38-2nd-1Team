@@ -1,4 +1,30 @@
+import sys
+from pathlib import Path
+
 import streamlit as st
+
+
+@st.cache_resource(show_spinner=False)
+def _loaded():
+    return {}
+
+
+def _reload_changed():
+    """파일이 바뀌었으면 우리 모듈을 모두 새로 불러와요.
+
+    배포 서버는 보는 사람이 없을 때 바뀐 모듈을 다시 읽지 않아서, 새 app.py 와 옛 모듈이 섞일 수 있어요.
+    """
+    app = Path(__file__).parent
+    newest = max(path.stat().st_mtime_ns for folder in (app, app / "components", app / "views")
+                 for path in folder.iterdir() if path.suffix in {".py", ".js", ".css", ".html", ".json"})
+    if _loaded().setdefault("newest", newest) != newest:
+        _loaded()["newest"] = newest
+        ours = {path.stem for path in app.iterdir() if path.suffix in {"", ".py"}}
+        for name in [name for name in sys.modules if name.partition(".")[0] in ours]:
+            del sys.modules[name]
+
+
+_reload_changed()
 
 import config
 import core

@@ -1,6 +1,9 @@
 """한 장 페이지: 기본 쪽, 12 섹션(같은 모양), 숫자 출처, 오른쪽 휴대폰, 밝은 테마, 문구 규칙."""
 import json
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -308,3 +311,25 @@ def test_models_are_called_by_name_not_by_part():
     names = ["team_model.py", "chart_facts.json", "../models/meta.json", "components/charts.js", "components/stage.py",
              "components/evidence_model.py", "views/model.py", "views/dashboard.py", "views/showcase.py"]
     assert not [name for name in names if old.search((ROOT / name).read_text(encoding="utf-8"))]
+
+
+def test_update_replaces_old_modules(tmp_path):
+    """배포 서버에서 파일만 바뀌고 옛 모듈이 남아 있어도 새 화면이 열려요."""
+    shutil.copytree(ROOT, tmp_path / "app", ignore=shutil.ignore_patterns("static", "tests", "__pycache__", ".*"))
+    for path in (ROOT / "static", ROOT.parent / "models", ROOT.parent / "data"):
+        (tmp_path / path.relative_to(ROOT.parent)).symlink_to(path)
+    code = """
+import os
+from streamlit.testing.v1 import AppTest
+
+def failed():
+    return bool(AppTest.from_file("app.py", default_timeout=60).run().exception)
+
+assert not failed()
+from components import site
+site.SITE_PAGES = (("서비스", "views/service.py"), *site.SITE_PAGES[1:])
+assert failed()
+os.utime("components/site.py")
+assert not failed()
+"""
+    subprocess.run([sys.executable, "-c", code], cwd=tmp_path / "app", check=True)
