@@ -8,11 +8,11 @@
 
 | 이름 | GitHub | 맡은 일 |
 |---|---|---|
-|  최재헌  | [@andrewitsme](https://github.com/andrewitsme) | 팀장, 일정 조율, 데이터 전처리, 보고서 작성 |
-|  이지우  | [@jivvoow](https://github.com/jivvoow) | PM, 레포 설계, 산출물 검수·통합, MLP·XGBoost·LightGBM 전처리·모델링, 모델 비교·성능 분석 |
-|  백은규  | [@baegeungyu](https://github.com/baegeungyu) | Logistic Regression·Decision Tree·Random Forest·Gradient Boosting·KNN 모델링, 모델 비교·성능 분석 |
-|  정흥기  | [@wjdgmdrl1997](https://github.com/wjdgmdrl1997) | 데이터 품질 점검 및 분류 모델 실험 지원 |
-|  고재윤  | [@jjygo](https://github.com/jjygo) | Streamlit 서비스 구현, 학습 모델 적재·추론 연동 |
+| <nobr>최재헌</nobr> | [@andrewitsme](https://github.com/andrewitsme) | 팀장, 일정 조율, 데이터 전처리, 보고서 작성 |
+| <nobr>이지우</nobr> | [@jivvoow](https://github.com/jivvoow) | PM, 레포 설계, 산출물 검수·통합, MLP·XGBoost·LightGBM 전처리·모델링, 모델 비교·성능 분석 |
+| <nobr>백은규</nobr> | [@baegeungyu](https://github.com/baegeungyu) | Logistic Regression·Decision Tree·Random Forest·Gradient Boosting·KNN 모델링, 모델 비교·성능 분석 |
+| <nobr>정흥기</nobr> | [@wjdgmdrl1997](https://github.com/wjdgmdrl1997) | 데이터 품질 점검 및 분류 모델 실험 지원 |
+| <nobr>고재윤</nobr> | [@jjygo](https://github.com/jjygo) | Streamlit 서비스 구현, 학습 모델 적재·추론 연동 |
 
 ## 프로젝트 소개
 
