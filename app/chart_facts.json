@@ -19,7 +19,7 @@
           "cell": "origin/main:notebooks/modeling_a/lgbm_hyperparameter_tuning.ipynb#cell=11"
         },
         {
-          "id": "DL-00",
+          "id": "A-00",
           "model": "LogisticRegression",
           "train_f1": 0.7613,
           "val_f1": 0.7651,
@@ -29,7 +29,7 @@
           "gap": -0.0038
         },
         {
-          "id": "DL-01",
+          "id": "A-01",
           "model": "MLP 64-32",
           "train_f1": 0.7714,
           "val_f1": 0.7681,
@@ -67,8 +67,8 @@
     "mlp": {
       "rows": [
         {
-          "id": "DL-02",
-          "model": "64-32 (DL-02)",
+          "id": "A-02",
+          "model": "64-32",
           "train_f1": 0.7634,
           "val_f1": 0.7657,
           "val_recall": 0.8195,
@@ -80,8 +80,8 @@
           "epochs_run": 24
         },
         {
-          "id": "DL-03",
-          "model": "32 (DL-03)",
+          "id": "A-03",
+          "model": "32",
           "train_f1": 0.7658,
           "val_f1": 0.7662,
           "val_recall": 0.8313,
@@ -93,8 +93,8 @@
           "epochs_run": 47
         },
         {
-          "id": "DL-04",
-          "model": "128-64 (DL-04)",
+          "id": "A-04",
+          "model": "128-64",
           "train_f1": 0.7609,
           "val_f1": 0.7643,
           "val_recall": 0.8127,
@@ -106,8 +106,8 @@
           "epochs_run": 17
         },
         {
-          "id": "DL-05",
-          "model": "128-64-32 (DL-05)",
+          "id": "A-05",
+          "model": "128-64-32",
           "train_f1": 0.7671,
           "val_f1": 0.7677,
           "val_recall": 0.8247,
@@ -119,8 +119,8 @@
           "epochs_run": 26
         },
         {
-          "id": "DL-06",
-          "model": "Dropout 0.2 (DL-06)",
+          "id": "A-06",
+          "model": "Dropout 0.2",
           "train_f1": 0.7654,
           "val_f1": 0.7679,
           "val_recall": 0.8273,
@@ -132,8 +132,8 @@
           "epochs_run": 30
         },
         {
-          "id": "DL-07",
-          "model": "L2 (weight_decay 1e-4) (DL-07)",
+          "id": "A-07",
+          "model": "L2 (weight_decay 1e-4)",
           "train_f1": 0.7668,
           "val_f1": 0.7683,
           "val_recall": 0.8338,
@@ -165,8 +165,8 @@
     "boosting": {
       "rows": [
         {
-          "id": "DL-09",
-          "model": "XGBoost 기본값 (DL-09)",
+          "id": "A-09",
+          "model": "XGBoost 기본값",
           "train_f1": 0.8348,
           "val_f1": 0.7579,
           "val_recall": 0.812,
@@ -177,8 +177,8 @@
           "n_trees": 100
         },
         {
-          "id": "DL-10",
-          "model": "LightGBM 기본값 (DL-10)",
+          "id": "A-10",
+          "model": "LightGBM 기본값",
           "train_f1": 0.7863,
           "val_f1": 0.7668,
           "val_recall": 0.8255,
@@ -189,8 +189,8 @@
           "n_trees": 100
         },
         {
-          "id": "DL-11",
-          "model": "XGBoost depth 3 (DL-11)",
+          "id": "A-11",
+          "model": "XGBoost depth 3",
           "train_f1": 0.7709,
           "val_f1": 0.7689,
           "val_recall": 0.8308,
@@ -201,8 +201,8 @@
           "n_trees": 385
         },
         {
-          "id": "DL-12",
-          "model": "XGBoost depth 4 (DL-12)",
+          "id": "A-12",
+          "model": "XGBoost depth 4",
           "train_f1": 0.7728,
           "val_f1": 0.7677,
           "val_recall": 0.8261,
@@ -213,8 +213,8 @@
           "n_trees": 239
         },
         {
-          "id": "DL-13",
-          "model": "XGBoost depth 6 (DL-13)",
+          "id": "A-13",
+          "model": "XGBoost depth 6",
           "train_f1": 0.7835,
           "val_f1": 0.7669,
           "val_recall": 0.8244,
@@ -225,8 +225,8 @@
           "n_trees": 156
         },
         {
-          "id": "DL-14",
-          "model": "LightGBM leaves 7 (DL-14)",
+          "id": "A-14",
+          "model": "LightGBM leaves 7",
           "train_f1": 0.7729,
           "val_f1": 0.7698,
           "val_recall": 0.8321,
@@ -237,8 +237,8 @@
           "n_trees": 438
         },
         {
-          "id": "DL-15",
-          "model": "LightGBM leaves 15 (DL-15)",
+          "id": "A-15",
+          "model": "LightGBM leaves 15",
           "train_f1": 0.7765,
           "val_f1": 0.7689,
           "val_recall": 0.8278,
@@ -249,8 +249,8 @@
           "n_trees": 250
         },
         {
-          "id": "DL-16",
-          "model": "LightGBM leaves 31 (DL-16)",
+          "id": "A-16",
+          "model": "LightGBM leaves 31",
           "train_f1": 0.7808,
           "val_f1": 0.7684,
           "val_recall": 0.8267,
@@ -261,8 +261,8 @@
           "n_trees": 150
         },
         {
-          "id": "DL-17",
-          "model": "LightGBM Optuna (DL-17)",
+          "id": "A-17",
+          "model": "LightGBM Optuna",
           "train_f1": 0.7734,
           "val_f1": 0.7683,
           "val_recall": 0.8292,
@@ -296,7 +296,7 @@
       "cell": "origin/main:notebooks/modeling_a/04_xgboost_lightgbm.ipynb#cell=13"
     },
     "winner_minus_lr": 0.0047,
-    "ml_cv": {
+    "cv": {
       "rows": [
         {
           "model": "Gradient Boosting",
@@ -430,7 +430,7 @@
     }
   },
   "gain": {
-    "model_id": "DL-17",
+    "model_id": "A-17",
     "model": "LightGBM Optuna",
     "num_leaves": 21,
     "n_trees": 124,
@@ -574,7 +574,7 @@
       ],
       "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
       "split": "team train; validation early stopping",
-      "model": "LightGBM Optuna DL-17",
+      "model": "LightGBM Optuna A-17",
       "unit": "gain %",
       "method": "recompute",
       "recompute": "uv run --offline --script charts-r16/export_chart_facts.py --check",
@@ -67922,7 +67922,7 @@
       ],
       "input_sha256": "0d7dc915a6563187da0ac9cacf8f282da3f23053b51bfdc644bba807b69db4c1",
       "split": "team 70/15/15; validation",
-      "model": "LightGBM Optuna DL-17",
+      "model": "LightGBM Optuna A-17",
       "unit": "signed SHAP (log-odds)",
       "method": "recompute",
       "recompute": "uv run --offline --script charts-r16/export_chart_facts.py --check",

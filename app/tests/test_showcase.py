@@ -160,7 +160,7 @@ def test_c7_sweep_matches_the_team_threshold_notebook(app, facts):
     assert (curve.loc[0.5, "FN"], curve.loc[0.5, "FP"]) == (850, 1706)
     chosen, lo, hi = sc.best_band(sc.threshold_frame())
     nb = facts["notebook"]
-    assert (nb["best_threshold"]["value"], nb["band_0005"]["value"]) == (0.42, [0.34, 0.46])  # DL 후보 기록
+    assert (nb["best_threshold"]["value"], nb["band_0005"]["value"]) == (0.42, [0.34, 0.46])  # LightGBM Optuna 기록
     assert (chosen, lo, hi) == (0.38, 0.34, 0.48) and chosen == core.load_meta()["threshold"]
     assert "F1 0.7308 · ROC-AUC 0.5000. 앱 모델은 0.7774 · 0.7608" in text(app, 7) and "F1 최대 0.38" in text(app, 7)
 
@@ -190,7 +190,7 @@ def test_c9_table_equals_the_team_selection_rows(app):
     assert top["model"] != "LightGBM Optuna" and top["val_precision"] == 0.691
     facts = dict(tiles(app, 9))
     assert facts["성능"] == "F1 0.7774 · 재현율 0.9200 · 정밀도 0.6730"
-    assert facts["DL 대표"] == "LightGBM Optuna의 검증 F1은 0.7792, 재현율은 0.8985예요."
+    assert facts["비교 후보"] == "LightGBM Optuna의 검증 F1은 0.7792, 재현율은 0.8985예요."
     assert facts["선정 기준"] == core.load_meta()["selection"]["rule"]
     best, = [r for r in core.load_meta()["experiments"] if r["chosen"]]
     assert (best["model"], best["threshold"], best["f1"], best["recall"]) == ("Gradient Boosting", 0.38, 0.7774, 0.9200)
@@ -294,3 +294,10 @@ MARKERS = re.compile(r"\bTO[D]O\b|FIX[M]E|HA[C]K|generated b[y]|AI generat[e]d|p
 def test_no_em_dash_vendor_names_or_markers(name):
     text = (ROOT / name).read_text(encoding="utf-8")
     assert EM_DASH not in text and not VENDORS.search(text) and not MARKERS.search(text)
+
+
+def test_models_are_called_by_name_not_by_part():
+    old = re.compile(r"(?<![A-Za-z])([MD]L(?![A-Za-z])|[md]l_)|파[트]")
+    names = ["team_model.py", "chart_facts.json", "../models/meta.json", "components/charts.js", "components/stage.py",
+             "components/evidence_model.py", "views/model.py", "views/dashboard.py", "views/showcase.py"]
+    assert not [name for name in names if old.search((ROOT / name).read_text(encoding="utf-8"))]

@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -24,17 +25,19 @@ def page_text(page):
 def test_model_page_shows_threshold_costs_and_the_published_comparison():
     text, app = page_text("model")
     for value in ("0.7774", "92.0%", "413명", "2,308건", "0.7715", "83.5%", "850명", "1,706건",
-                  "437명", "602건", "ML 파트", "DL 파트(부스팅·신경망)", "0.7308", "0.7792",
+                  "437명", "602건", "<h2>모델 9개를 같은 규칙으로 비교했어요</h2>", "0.7308", "0.7792",
                   "신경망(MLP) 0.7765 vs 최종 GB 0.7774 · 재현율 89.4% vs 92.0%", model.model_digest()):
         assert value in text
     candidates = model.comparison_models()
-    assert len(candidates) == 9 and candidates["파트"].value_counts().to_dict() == {"ML": 6, "DL": 3}
-    assert set(candidates["모델"]) == {
+    assert candidates["모델"].tolist() == [
         "Dummy (기준선)", "Logistic Regression", "Decision Tree", "KNN", "Random Forest",
         "Gradient Boosting (최종 모델)", "XGBoost", "LightGBM (Optuna)", "MLP (64-32 + EarlyStopping)",
-    }
+    ]
     assert len(app.get("vega_lite_chart")) == 2
-    assert all(model_name in text for model_name in candidates["모델"])
+    # 한 목록을 README 표 순서대로 보여 주고 최종 모델 한 줄만 강조해요.
+    shown = re.findall(r'<tr class="([^"]*)"><th scope="row">([^<]+)</th>', text)
+    assert [name for _, name in shown] == candidates["모델"].tolist()
+    assert [name for style, name in shown if style] == ["Gradient Boosting (최종 모델)"]
     assert "이탈 위험 판정 기준 0.38" in text and "이탈 위험 판정 기준 0.50" in text
     assert "저녁 알림은 이 판정에 연습한 날 수와 마지막 연습 후 경과 시간을 함께 반영해 정해요." in text
 

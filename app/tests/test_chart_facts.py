@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 APP = Path(__file__).resolve().parents[1]
-# Independent four-decimal anchors for the full validation set in the DL representative (LightGBM Optuna, DL-17).
+# Independent four-decimal anchors for the full validation set in LightGBM Optuna (A-17).
 ALL_MEANS = {
     "n_active_days": 0.349, "hours_since_last": 0.2382, "span_days": 0.1694, "sessions_last48h": 0.1595,
     "n_sessions": 0.1374, "delta_median_days": 0.1026, "hist_seen_max": 0.096, "n_lexemes": 0.0885,
@@ -31,7 +31,7 @@ def test_sources_and_ownership(facts):
     story = json.loads((APP / "story_facts.json").read_text(encoding="utf-8"))
     assert facts.keys().isdisjoint(story)
     comparison = facts["model_comparison"]
-    for group in [comparison[k] for k in ("baseline", "mlp", "boosting", "ml_cv")] + [
+    for group in [comparison[k] for k in ("baseline", "mlp", "boosting", "cv")] + [
         facts["selection"], facts["gain"], facts["shap"],
     ]:
         source = group["source"]
@@ -53,22 +53,22 @@ def test_sources_and_ownership(facts):
 def test_model_comparisons(facts):
     c = facts["model_comparison"]
     assert [(r["id"], r["val_f1"], r["val_roc_auc"]) for r in c["baseline"]["rows"]] == [
-        ("dummy", 0.7308, 0.5), ("DL-00", 0.7651, 0.7530), ("DL-01", 0.7681, 0.7561),
+        ("dummy", 0.7308, 0.5), ("A-00", 0.7651, 0.7530), ("A-01", 0.7681, 0.7561),
     ]
     assert [(r["id"], r["val_f1"]) for r in c["mlp"]["rows"]] == [
-        ("DL-02", 0.7657), ("DL-03", 0.7662), ("DL-04", 0.7643),
-        ("DL-05", 0.7677), ("DL-06", 0.7679), ("DL-07", 0.7683),
+        ("A-02", 0.7657), ("A-03", 0.7662), ("A-04", 0.7643),
+        ("A-05", 0.7677), ("A-06", 0.7679), ("A-07", 0.7683),
     ]
     assert [(r["id"], r["val_f1"], r["val_roc_auc"], r["gap"]) for r in c["boosting"]["rows"]] == [
-        ("DL-09", 0.7579, 0.7495, 0.0769), ("DL-10", 0.7668, 0.7601, 0.0196),
-        ("DL-11", 0.7689, 0.7623, 0.0020), ("DL-12", 0.7677, 0.7614, 0.0051),
-        ("DL-13", 0.7669, 0.7616, 0.0166), ("DL-14", 0.7698, 0.7623, 0.0031),
-        ("DL-15", 0.7689, 0.7626, 0.0076), ("DL-16", 0.7684, 0.7616, 0.0124),
-        ("DL-17", 0.7683, 0.7633, 0.0051),
+        ("A-09", 0.7579, 0.7495, 0.0769), ("A-10", 0.7668, 0.7601, 0.0196),
+        ("A-11", 0.7689, 0.7623, 0.0020), ("A-12", 0.7677, 0.7614, 0.0051),
+        ("A-13", 0.7669, 0.7616, 0.0166), ("A-14", 0.7698, 0.7623, 0.0031),
+        ("A-15", 0.7689, 0.7626, 0.0076), ("A-16", 0.7684, 0.7616, 0.0124),
+        ("A-17", 0.7683, 0.7633, 0.0051),
     ]
     assert c["gap_cutoff"] == 0.05 and c["winner_minus_lr"] == 0.0047
     assert c["overfit"]["title"] == "학습 F1에서 검증 F1을 뺀 차이" and c["overfit"]["cell"].endswith("#cell=13")
-    assert [r["abbreviation"] for r in c["ml_cv"]["rows"]] == ["GB", "LR", "RF", "KNN", "DT"]
+    assert [r["abbreviation"] for r in c["cv"]["rows"]] == ["GB", "LR", "RF", "KNN", "DT"]
 
 
 def test_selection_follows_team_rule(facts):
@@ -85,7 +85,7 @@ def test_selection_follows_team_rule(facts):
 def test_gain_uses_the_representative_for_all_features(facts):
     gain = facts["gain"]
     assert (gain["model_id"], gain["model"], gain["num_leaves"], gain["n_trees"], gain["val_f1"]) == (
-        "DL-17", "LightGBM Optuna", 21, 124, 0.7683)
+        "A-17", "LightGBM Optuna", 21, 124, 0.7683)
     rows = gain["rows"]
     assert len(rows) == 18 and {r["feature"] for r in rows} == set(ALL_MEANS)
     assert rows[-1]["feature"] == "gap_missing" and rows[-1]["label"] == "연습 간격 기록 없음"

@@ -46,7 +46,6 @@
 .ev-comparison th[scope=row] { font-weight: 650; }
 .ev-comparison .ev-visual { width: 40%; }
 .ev-comparison thead { color: #535353; }
-.ev-group { background: #f4f4f3; }
 .ev-picked { background: #eef7e8; }
 .ev-track { position: relative; height: 13px; background: #ebebeb; }
 .ev-track i { display: block; height: 100%; background: #656565; }

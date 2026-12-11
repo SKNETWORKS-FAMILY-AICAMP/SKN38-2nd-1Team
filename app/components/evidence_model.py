@@ -26,8 +26,7 @@ def comparison_models():
         name = row["모델"]
         # 실제 이탈자가 1만 명 미만이라 소수 넷째 자리 재현율에서 맞힌 인원을 복원할 수 있어요.
         caught = round(float(row["Recall"]) * n_churn)
-        rows.append({"모델": name, "파트": "DL" if name.startswith(("XGBoost", "LightGBM", "MLP")) else "ML",
-                     "기준": float(row["임계값"]), "F1": float(row["F1"]), "재현율": caught / n_churn})
+        rows.append({"모델": name, "기준": float(row["임계값"]), "F1": float(row["F1"]), "재현율": caught / n_churn})
     return pd.DataFrame(rows)
 
 
@@ -78,16 +77,14 @@ def threshold_chart(frame, chosen):
 
 def model_bars(rows, baseline, chosen):
     parts = []
-    for key, group_label in (("ML", "ML 파트"), ("DL", "DL 파트(부스팅·신경망)")):
-        parts.append(f'<tr class="ev-group"><th colspan="5">{group_label}</th></tr>')
-        for row in rows.loc[rows["파트"] == key].sort_values("F1", ascending=False).to_dict("records"):
-            name, f1 = row["모델"], row["F1"]
-            selected = name.split(" (")[0] == chosen
-            parts.append(
-                f'<tr class="{"ev-picked" if selected else ""}"><th scope="row">{escape(name)}</th>'
-                f'<td class="ev-visual"><div class="ev-track" aria-hidden="true"><i style="width:{f1 * 100}%"></i></div></td>'
-                f'<td>{f1:.4f}</td><td>{row["기준"]:.2f}</td><td>{pct(row["재현율"])}</td></tr>'
-            )
+    for row in rows.to_dict("records"):
+        name, f1 = row["모델"], row["F1"]
+        selected = name.split(" (")[0] == chosen
+        parts.append(
+            f'<tr class="{"ev-picked" if selected else ""}"><th scope="row">{escape(name)}</th>'
+            f'<td class="ev-visual"><div class="ev-track" aria-hidden="true"><i style="width:{f1 * 100}%"></i></div></td>'
+            f'<td>{f1:.4f}</td><td>{row["기준"]:.2f}</td><td>{pct(row["재현율"])}</td></tr>'
+        )
     st.html(f"""
         <div class="ev-comparison" style="--baseline:{baseline * 100}%">
         <table aria-label="검증 F1, 이탈 위험 판정 기준과 재현율로 비교한 아홉 모델"><thead><tr>

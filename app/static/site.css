@@ -111,7 +111,7 @@
 .site-heading h1 { margin: 0 0 12px; padding: 0; font: 800 clamp(38px, 4.5vw, 65px)/1.12 var(--font-body); letter-spacing: -.045em; }
 .site-heading > p:last-child, .site-section p { margin: 0; color: var(--site-muted); font: 500 clamp(17px,1.6vw,21px)/1.5 var(--font-body); word-break: keep-all; }
 .site-section { margin: clamp(28px,4vw,65px) 0 0; padding-top: 22px; border-top: 2px solid var(--site-ink); }
-.site-section h2 { margin: 0 0 6px; padding: 0; color: var(--site-ink); font: 800 clamp(24px,2.4vw,36px)/1.25 var(--font-body); }
+.site-section h2 { margin: 0 0 6px; padding: 0; color: var(--site-ink); font: 800 clamp(24px,2.4vw,36px)/1.25 var(--font-body); word-break: keep-all; }
 .st-key-site-content [data-testid="stMetricValue"] { font: 800 clamp(44px,4vw,52px)/1.2 var(--font-body); }
 .st-key-site-content [data-testid="stTable"] td, .st-key-site-content [data-testid="stTable"] th { font-size: 16px; }
 .site-footer { border-top: 2px solid var(--site-ink); background: #f8f9f8; color: var(--site-text); padding: 32px 0; }

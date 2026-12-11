@@ -23,8 +23,8 @@ import core
 
 ROOT = config.BASE.parent
 FINAL = "notebooks/final/01_final_model_selection.ipynb"
-ML = "notebooks/modeling_b/12_final_model.ipynb"
-DL = "notebooks/modeling_a/06_threshold_selection.ipynb"
+MODELING_A = "notebooks/modeling_a/06_threshold_selection.ipynb"
+MODELING_B = "notebooks/modeling_b/12_final_model.ipynb"
 GRID = np.round(np.arange(0.05, 0.96, 0.01), 2)
 GAP = "session_gap_hours"
 SEED = 42
@@ -101,32 +101,32 @@ def cell_outputs(path, cell):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))["cells"][cell]["outputs"]
 
 
-def ml_candidates():
+def final_candidates():
     # modeling_b/12 셀 11이 출력한 후보 표(두 단으로 나뉘어 있어요)에 셀 7의 하이퍼파라미터를 붙여요.
-    text = "".join(cell_outputs(ML, 11)[0]["data"]["text/plain"]).replace("\\", " ")
+    text = "".join(cell_outputs(MODELING_B, 11)[0]["data"]["text/plain"]).replace("\\", " ")
     table = pd.concat([pd.read_fwf(StringIO(part), index_col=0) for part in text.split("\n\n")], axis=1)
-    log = "".join("".join(output["text"]) for output in cell_outputs(ML, 7))
+    log = "".join("".join(output["text"]) for output in cell_outputs(MODELING_B, 7))
     params = dict(re.findall(r"^(\S+) (\{.*\}) ", log, flags=re.MULTILINE))
     return table.assign(params=table["trial_id"].map(params)).set_index("model")
 
 
-def dl_candidates():
+def threshold_candidates():
     # modeling_a/06 셀 12가 출력한 고정폭 표를 읽어 MLP도 팀 수치 그대로 실어요.
-    table = "".join(cell_outputs(DL, 12)[0]["text"]).split("\n\n", 1)[0]
+    table = "".join(cell_outputs(MODELING_A, 12)[0]["text"]).split("\n\n", 1)[0]
     return pd.read_fwf(StringIO(table)).set_index("model")
 
 
-def candidate_rows(ml, dl, live_scores, chosen):
+def candidate_rows(modeling_a, modeling_b, live_scores, chosen):
     rows = []
-    for family, table, source in (("ML", ml, "ML 최종 후보 표"), ("DL", dl, "DL/06 셀 12")):
+    for table, source in ((modeling_b, "modeling_b/12 셀 11"), (modeling_a, "modeling_a/06 셀 12")):
         for name, row in table.iterrows():
             metrics = {k: float(row[f"val_{k}"]) for k in METRICS}
-            note = f"{source} · {row['trial_id']}" if family == "ML" else source
+            note = f"{source} · {row['trial_id']}" if "trial_id" in row else source
             if name in live_scores:
                 measured = live_scores[name]
                 assert published_scores(measured) == {**metrics, "fn": row["fn"], "fp": row["fp"]}, name
                 metrics["ap"] = round(measured["ap"], 4)
-            rows.append({"model": name, "family": family, "threshold": float(row["threshold"]), **metrics,
+            rows.append({"model": name, "threshold": float(row["threshold"]), **metrics,
                          "chosen": name == chosen, "note": note})
     return sorted(rows, key=lambda r: (not r["chosen"], -r["f1"]))
 
@@ -196,10 +196,10 @@ def main():
     features = [c for c in table if c not in ("user_id", "churn")]
     assert len(features) == 17 and val["churn"].sum() == 5164
     y_train, y_val = train.churn.to_numpy(), val.churn.to_numpy()
-    ml = ml_candidates()
-    dl = dl_candidates()
-    gb_name, dl_name = "Gradient Boosting", "LightGBM Optuna"
-    trial = ml.loc[gb_name]
+    modeling_a = threshold_candidates()
+    modeling_b = final_candidates()
+    gb_name, lgbm_name = "Gradient Boosting", "LightGBM Optuna"
+    trial = modeling_b.loc[gb_name]
     assert trial["trial_id"] == "GB-R2-02" and trial["selected"] == "Y"
     params = {"random_state": SEED, **json.loads(trial["params"])}
     pipe, prob, x_train, x_val, parity_error = fit_final(train[features], val[features], y_train, params)
@@ -209,40 +209,38 @@ def main():
     assert tuple(published_scores(val_scores).values()) == (0.7774, 0.9200, 0.6730, 0.7608, 413, 2308)
 
     optuna = fit_lightgbm(x_train, y_train, x_val, y_val, OPTUNA_PARAMS)
-    dl_prob = optuna.predict_proba(x_val)[:, 1]
-    dl_threshold = best_threshold(y_val, dl_prob)
-    assert dl_threshold == dl.loc[dl_name, "threshold"] == 0.42 and optuna.best_iteration_ == 124
-    dl_scores = scores(y_val, dl_prob, dl_threshold)
-    assert tuple(published_scores(dl_scores).values()) == (0.7792, 0.8985, 0.6879, 0.7633, 524, 2105)
+    lgbm_prob = optuna.predict_proba(x_val)[:, 1]
+    lgbm_threshold = best_threshold(y_val, lgbm_prob)
+    assert lgbm_threshold == modeling_a.loc[lgbm_name, "threshold"] == 0.42 and optuna.best_iteration_ == 124
+    lgbm_scores = scores(y_val, lgbm_prob, lgbm_threshold)
+    assert tuple(published_scores(lgbm_scores).values()) == (0.7792, 0.8985, 0.6879, 0.7633, 524, 2105)
     leaves = fit_lightgbm(x_train, y_train, x_val, y_val, {"num_leaves": 7})
     leaves_prob = leaves.predict_proba(x_val)[:, 1]
     leaves_threshold = best_threshold(y_val, leaves_prob)
-    assert leaves_threshold == dl.loc["LightGBM leaves 7", "threshold"] and leaves.best_iteration_ == 438
-    live_scores = {gb_name: val_scores, dl_name: dl_scores,
+    assert leaves_threshold == modeling_a.loc["LightGBM leaves 7", "threshold"] and leaves.best_iteration_ == 438
+    live_scores = {gb_name: val_scores, lgbm_name: lgbm_scores,
                    "LightGBM leaves 7": scores(y_val, leaves_prob, leaves_threshold)}
 
     # final/01 셀 7의 선택은 반올림 전 검증 점수만 사용해요.
-    reps = [("ML", gb_name, threshold, val_scores), ("DL", dl_name, dl_threshold, dl_scores)]
-    best_f1 = max(s["f1"] for _, _, _, s in reps)
-    chosen_family, chosen_name, _, _ = max((rep for rep in reps if rep[3]["f1"] >= best_f1 - 0.01),
-                                           key=lambda rep: rep[3]["recall"])
-    chosen = f"{chosen_family} · {chosen_name}"
-    assert chosen == "ML · Gradient Boosting"
+    reps = [(gb_name, threshold, val_scores), (lgbm_name, lgbm_threshold, lgbm_scores)]
+    best_f1 = max(s["f1"] for _, _, s in reps)
+    chosen, _, _ = max((rep for rep in reps if rep[2]["f1"] >= best_f1 - 0.01), key=lambda rep: rep[2]["recall"])
+    assert chosen == gb_name
 
     # 여기부터 Test는 final/01 셀 10의 발표용 수치 재현에만 사용해요.
     y_test = test.churn.to_numpy()
     test_scores = scores(y_test, pipe.predict_proba(test[features])[:, 1], threshold)
     x_test = notebook_matrix(test[features], train[GAP].median())
-    dl_test = scores(y_test, optuna.predict_proba(x_test)[:, 1], dl_threshold)
+    lgbm_test = scores(y_test, optuna.predict_proba(x_test)[:, 1], lgbm_threshold)
     assert tuple(published_scores(test_scores).values()) == (0.7780, 0.9171, 0.6755, 0.7578, 428, 2275)
-    assert tuple(published_scores(dl_test).values()) == (0.7781, 0.8919, 0.6900, 0.7589, 558, 2069)
-    rep_test = {gb_name: test_scores, dl_name: dl_test}
+    assert tuple(published_scores(lgbm_test).values()) == (0.7781, 0.8919, 0.6900, 0.7589, 558, 2069)
+    rep_test = {gb_name: test_scores, lgbm_name: lgbm_test}
     selection = {"rule": "Val F1 최고, 0.01 이내면 재현율 높은 모델", "chosen": chosen,
-                 "rows": [{"model": name, "family": family, "threshold": t, "val": published_scores(s),
-                           "test": published_scores(rep_test[name]), "chosen": name == chosen_name}
-                          for family, name, t, s in reps],
+                 "rows": [{"model": name, "threshold": t, "val": published_scores(s),
+                           "test": published_scores(rep_test[name]), "chosen": name == chosen}
+                          for name, t, s in reps],
                  "source": ["docs/modeling_rules.md#4", f"{FINAL}#cell=5", f"{FINAL}#cell=7", f"{FINAL}#cell=10",
-                            f"{ML}#cell=11", f"{DL}#cell=12"]}
+                            f"{MODELING_B}#cell=11", f"{MODELING_A}#cell=12"]}
 
     prep, gb = pipe.named_steps["prep"], pipe.named_steps["model"]
     train_x, val_x = prep.transform(train[features]), prep.transform(val[features])
@@ -250,14 +248,15 @@ def main():
     window = json.loads(config.ANSWER_WINDOW_FILE.read_text(encoding="utf-8"))
     meta = {
         "features": features, "threshold": threshold, "temporary": False,
-        "model": {"name": gb_name, "trial_id": trial["trial_id"], "family": chosen_family, "params": params,
-                  "n_trees": gb.n_estimators_, "source": [f"{ML}#cell=7", f"{ML}#cell=9", f"{FINAL}#cell=3", f"{FINAL}#cell=5"]},
+        "model": {"name": gb_name, "trial_id": trial["trial_id"], "params": params,
+                  "n_trees": gb.n_estimators_, "source": [f"{MODELING_B}#cell=7", f"{MODELING_B}#cell=9",
+                                                          f"{FINAL}#cell=3", f"{FINAL}#cell=5"]},
         "metrics": {k: round(val_scores[k], 4) for k in ("roc_auc", "ap", "recall", "precision", "f1", "accuracy")},
         "confusion": {name: {k: s[k] for k in COUNTS} for name, s in (("val", val_scores), ("test", test_scores))},
         "test": {**published_scores(test_scores), "accuracy": round(test_scores["accuracy"], 4),
                  **{k: test_scores[k] for k in COUNTS}, "note": TEST_NOTE},
         "baseline": {"rule": "모두 이탈로 예측", "val": baseline(y_val), "test": baseline(y_test)},
-        "selection": selection, "experiments": candidate_rows(ml, dl, live_scores, chosen_name),
+        "selection": selection, "experiments": candidate_rows(modeling_a, modeling_b, live_scores, chosen),
         "learning_curve": learning_curve(gb, train_x, y_train, val_x, y_val, threshold),
         "shap": shap_summary(gb, val_x, x_val.columns, prob),
         "error_by_active_days": error_by_active_days(val, prob >= threshold),
@@ -283,7 +282,7 @@ def main():
             (directory / path.name).replace(path)
     print(json.dumps({"chosen": chosen, "threshold": threshold, "metrics": meta["metrics"],
                       "test": meta["test"], "val_probability_max_diff": parity_error,
-                      "gap_train_median": train[GAP].median(), "dl_best_iteration": optuna.best_iteration_,
+                      "gap_train_median": train[GAP].median(), "lgbm_best_iteration": optuna.best_iteration_,
                       "shap_additivity_max_err": meta["shap"]["additivity_max_err"]}, ensure_ascii=False))
 
 

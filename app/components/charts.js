@@ -70,7 +70,7 @@ const KGC = (() => {
   };
 
   // Evidence lane's chart_facts.json (model_comparison / gain / shap) -> renderer shape; adapted input passes through.
-  const clean = (s) => String(s ?? "").replace(/\s*\(DL-\d+\)\s*$/, "").replace(/leaves (\d+)/, "잎 $1개").replace(/^LogisticRegression$/, "로지스틱 회귀");
+  const clean = (s) => String(s ?? "").replace(/leaves (\d+)/, "잎 $1개").replace(/^LogisticRegression$/, "로지스틱 회귀");
   const adapt = (cf) => {
     if (!cf || cf.__kgc || cf.models) return cf;
     const mc = cf.model_comparison || {}, rows = (k) => mc[k]?.rows || [];

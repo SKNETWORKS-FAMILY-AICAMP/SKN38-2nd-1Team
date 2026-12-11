@@ -180,7 +180,7 @@ def story(d, facts=None, chart_facts=None):
         {"id": "label", "nav": NAV[2], "q": "나흘간 연습 기록이 없으면 이탈이에요",
          "hero": fact_text(label.get("churn_share")), "tone": "risk", "visual": label,
          "caption": f"기준 시점 뒤 {fact_text(label.get('window_days'))} 동안\n연습 기록이 없었던 학습자의 비율이에요."},
-        {"id": "models", "nav": NAV[3], "q": f"DL·부스팅 파트 대표는 {chosen['model']}예요" if chosen else "검증 F1로 모델을 비교했어요",
+        {"id": "models", "nav": NAV[3], "q": f"MLP·LightGBM 중 1위는 {chosen['model']}예요" if chosen else "검증 F1로 모델을 비교했어요",
          "hero": f"{chosen['val_f1']:.4f}" if chosen else "",
          "tone": "keep", "caption": team_label,
          "policy": f"앱 탑재 모델 · {d['model']} · 기준 {t:g}"},

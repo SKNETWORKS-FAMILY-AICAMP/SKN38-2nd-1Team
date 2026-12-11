@@ -114,22 +114,19 @@ def comparison(meta):
     metrics = meta.get("metrics") or {}
     candidates = meta.get("experiments") or []
     # 현재 모델과 팀 후보는 같은 검증셋에서 얻은 점수를 표시해요.
-    rows = [{"모델": model_name(meta), "계열": "ML" if meta.get("temporary") else "미기재",
-             "AUC": score(metrics.get("roc_auc")), "AP": score(metrics.get("ap"))}]
+    rows = [{"모델": model_name(meta), "AUC": score(metrics.get("roc_auc")), "AP": score(metrics.get("ap"))},
+            {"모델": "팀 후보 모델", "AUC": PENDING, "AP": PENDING}]
     if candidates:
         rows = [
             {"모델": (r.get("model") or "이름 대기") + (" · 채택" if r.get("chosen") is True else ""),
-             "계열": r.get("family") or "미기재",
              "AUC": score(r.get("roc_auc"), "미집계"), "AP": score(r.get("ap"), "미집계")}
             for r in sorted(candidates, key=lambda r: r.get("chosen") is not True)
         ]
-    pending = [{"모델": f"팀 {family} 후보", "계열": family, "AUC": PENDING, "AP": PENDING}
-               for family in ("ML", "DL") if not any(r.get("family") == family for r in candidates)]
-    ui.report_table(rows[:3 - len(pending)] + pending, label="후보 모델별 검증 점수")
+    ui.report_table(rows[:3], label="후보 모델별 검증 점수")
     if candidates:
         with st.popover("후보별 지표와 실험 메모"):
             scores = pd.DataFrame(candidates).rename(columns={
-                "model": "모델", "family": "계열", "roc_auc": "AUC", "ap": "AP", "recall": "재현율",
+                "model": "모델", "roc_auc": "AUC", "ap": "AP", "recall": "재현율",
                 "precision": "정밀도", "note": "실험 메모", "chosen": "채택",
             })
             for metric in ("AUC", "AP", "재현율", "정밀도"):
@@ -241,7 +238,7 @@ if inference.open:
                                        file_name=f"추론기록-{run_at:%Y%m%d-%H%M%S}.csv", mime="text/csv", on_click="ignore")
                     st.dataframe(frame, hide_index=True, alt="전체 입력과 결과를 선택해 복사할 수 있는 표예요.")
                 with st.popover("개선 방향"):
-                    steps = meta.get("next_steps") or ["팀 ML·DL 후보의 성능을 같은 검증셋에서 비교할 예정이에요."]
+                    steps = meta.get("next_steps") or ["팀 후보 모델의 성능을 같은 검증셋에서 비교할 예정이에요."]
                     for step in ([steps] if isinstance(steps, str) else steps):
                         st.write(step)
         with st.container(key="kg-inference-table"):

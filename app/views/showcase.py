@@ -106,7 +106,7 @@ def sections():
         {"phase": "데이터 준비", "title": "피처 엔지니어링",
          "take": f"기록 행을 학습자 한 명의 변수 {len(meta['features'])}개로 묶었고, {gain[0]['label']}가 가장 크게 쓰였어요.",
          "figure": {"chart": sc.gain_chart(sc.gain_frame()), "alt": "변수 중요도(gain 비율) 위 8개 막대그래프",
-                    "caption": f"재계산: DL 대표 {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · chart_facts.json"},
+                    "caption": f"재계산: {charts['gain']['model']} 나무 {charts['gain']['n_trees']}그루 · 분할 이득(gain) 비율 위 8개 · chart_facts.json"},
          "facts": [("만든 예 · 연습한 날 수", "예측 시점에서 거꾸로 센 24시간 칸 중 기록이 있는 칸 수 (달력 날짜 아님)"),
                    ("1위", f"{gain[0]['label']} {gain[0]['display_percent']}%"),
                    ("변환", f"LR · MLP만 log1p {nb['log1p_columns']}개 + 표준화, 학습셋 기준")],
@@ -127,7 +127,7 @@ def sections():
                    ("기준선 · 모두 이탈", f"F1 {dummy['val_f1']:.4f} · ROC-AUC {dummy['val_roc_auc']:.4f}. "
                                         f"앱 모델은 {val_f1:.4f} · {live['roc_auc']:.4f}"),
                    ("기준 고르기", f"0.05~0.95를 0.01씩, F1 최대 {chosen:g}")],
-         "basis": "docs/modeling_rules.md §2, §4 · 12_final_model_ml 셀 9 · models/val_predictions.csv"},
+         "basis": "docs/modeling_rules.md §2, §4 · 12_final_model 셀 9 · models/val_predictions.csv"},
         {"phase": "모델링", "title": "하이퍼파라미터 튜닝",
          "take": f"검증 손실이 {nb['mlp_es_epochs_run'] - nb['mlp_es_best_epoch']}번 연속 나아지지 않으면 멈추고, "
                  f"마지막으로 나아진 epoch {nb['mlp_es_best_epoch']}로 되돌렸어요.",
@@ -145,16 +145,16 @@ def sections():
                                             "정밀도": r["val_precision"], "ROC-AUC": r["val_roc_auc"], "놓친 이탈 FN": r["fn"]}
                                            for r in rows.values()]),
                     "config": {**four, "기준": st.column_config.NumberColumn(format="%.2f")},
-                    "caption": "출처: 06_threshold_selection 셀 13 · DL·부스팅 파트 후보 (검증셋)"},
+                    "caption": "출처: 06_threshold_selection 셀 13 · MLP·LightGBM 후보 (검증셋)"},
          "facts": [("성능", f"F1 {val_f1:.4f} · 재현율 {live['recall']:.4f} · 정밀도 {live['precision']:.4f}"),
-                   ("DL 대표", f"{best['model']}의 검증 F1은 {best['val_f1']:.4f}, 재현율은 {best['val_recall']:.4f}예요."),
+                   ("비교 후보", f"{best['model']}의 검증 F1은 {best['val_f1']:.4f}, 재현율은 {best['val_recall']:.4f}예요."),
                    ("선정 기준", meta.get("selection", {}).get("rule", "검증 F1과 재현율을 함께 봐요."))],
          "basis": "06_threshold_selection 셀 13 · 01_final_model_selection 셀 5, 7 · models/meta.json"},
         {"phase": "배포", "title": "비즈니스 활용",
          "take": f"기준을 0.5에서 {t:g}로 낮춰 놓친 이탈자 {n(half['missed'] - now['missed'])}명을 줄이고, "
                  f"잘못 잡은 유지자 {n(now['false_alarm'] - half['false_alarm'])}명은 감수했어요.",
          "figure": {"image": "06_threshold_selection__c15__1.png",
-                    "caption": f"출처: 06_threshold_selection 셀 15 · DL 대표 {best['model']}의 기준 0.5와 {best['threshold']:g} 혼동행렬 (검증셋)"},
+                    "caption": f"출처: 06_threshold_selection 셀 15 · {best['model']}의 기준 0.5와 {best['threshold']:g} 혼동행렬 (검증셋)"},
          "facts": [(f"기준 {t:g} · 검증셋 {n(now['n'])}명",
                     f"TP {n(now['caught'])} · FN {n(now['missed'])} · FP {n(now['false_alarm'])} · TN {n(tn)}"),
                    ("알림 4단계", f"기준 {t:g} 이상 {n(flagged)}명({pct(flagged / now['n'], 1)}) 중 학습 {LIGHT_MAX_DAYS}일 이하 "

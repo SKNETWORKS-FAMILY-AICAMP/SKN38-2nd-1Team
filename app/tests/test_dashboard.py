@@ -88,6 +88,8 @@ def test_candidate_ap_labels_follow_the_published_results(dashboard):
         assert evidence.at[name, "AP"] == "미집계"
     assert evidence.at["Gradient Boosting", "AP"] == "0.7867"
     assert evidence.at["LightGBM Optuna", "AP"] == "0.7896"
+    assert evidence.at["Gradient Boosting", "실험 메모"] == "modeling_b/12 셀 11 · GB-R2-02"
+    assert evidence.at["LightGBM Optuna", "실험 메모"] == "modeling_a/06 셀 12"
 
 
 def test_optional_evidence_and_current_threshold(dashboard, monkeypatch):
@@ -101,7 +103,7 @@ def test_optional_evidence_and_current_threshold(dashboard, monkeypatch):
     assert not dashboard.exception
     assert any("학습·검증 지표" in i.value for i in dashboard.info)
     table = next(e.value for e in dashboard.get("html") if 'aria-label="후보 모델별 검증 점수"' in e.value)
-    assert "팀 ML 후보" in table and "팀 DL 후보" in table and table.count(">아직 정해지지 않음<") == 4 and "TODO" not in table
+    assert "팀 후보 모델" in table and table.count(">아직 정해지지 않음<") == 2 and "TODO" not in table
     assert any("현재 운영 기준은 100.0%" in item.value for item in dashboard.markdown)
     expected = core.metrics_at(1.0)
     assert any(f"정밀도는 {ui.pct(expected['precision'])}" in cap.value for cap in dashboard.caption)
@@ -109,7 +111,7 @@ def test_optional_evidence_and_current_threshold(dashboard, monkeypatch):
     metrics = meta["metrics"]
     meta.update({
         "threshold_reason": "테스트용 기준 선정 이유",
-        "experiments": [{"model": "후보", "family": "ML", "note": "실험 기록", "chosen": True, **metrics}],
+        "experiments": [{"model": "후보", "note": "실험 기록", "chosen": True, **metrics}],
         "train_val": {"train": metrics, "val": metrics},
         "temporary": False,
     })

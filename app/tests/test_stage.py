@@ -202,7 +202,7 @@ def test_one_learner_timeline_preserves_sessions_and_privacy():
         assert all(event["source"].startswith("facts-r15-timeline.json#/") for event in person["events"])
 
 
-def test_dl_history_and_final_model_use_the_same_holdout(d):
+def test_modeling_a_history_and_final_model_use_the_same_holdout(d):
     payload = chart_payload(3)
     scenes = story(d, chart_facts=payload)
     comp = payload["model_comparison"]
@@ -213,18 +213,18 @@ def test_dl_history_and_final_model_use_the_same_holdout(d):
     top = max(r["val_f1"] for r in rows)
     chosen = max((r for r in rows if r["val_f1"] >= top - 0.01), key=lambda r: r["val_recall"])
     assert chosen["model"] == payload["selection"]["chosen"] == "LightGBM Optuna" and chosen["threshold"] == 0.42
-    assert scenes[3]["q"] == "DL·부스팅 파트 대표는 LightGBM Optuna예요"
+    assert scenes[3]["q"] == "MLP·LightGBM 중 1위는 LightGBM Optuna예요"
     assert scenes[3]["hero"] == f"{chosen['val_f1']:.4f}" == "0.7792"
     assert scenes[3]["caption"] == "팀 검증 8,969명 · 모델별 F1 최대\nF1 0.01 안에서 재현율이 가장 높아요"
-    assert scenes[3]["policy"] == "앱 탑재 모델 · ML · Gradient Boosting · 기준 0.38"
+    assert scenes[3]["policy"] == "앱 탑재 모델 · Gradient Boosting · 기준 0.38"
     meta = core.load_meta()
-    assert [(r["model"], r["threshold"], r["f1"]) for r in meta["experiments"] if r["family"] == "DL"] == [
+    assert [(r["model"], r["threshold"], r["f1"]) for r in meta["experiments"] if r["note"].startswith("modeling_a/")] == [
         (r["model"], r["threshold"], r["val_f1"]) for r in sorted(rows, key=lambda r: -r["val_f1"])]
-    assert meta["selection"]["chosen"] == d["model"] == "ML · Gradient Boosting"
-    assert next(r for r in comp["boosting"]["rows"] if r["id"] == "DL-17")["val_f1"] == 0.7683
-    assert scenes[5]["split_note"] == "팀 분할 70/15/15 · 검증 8,969명 · ML · Gradient Boosting · 기준 0.38 (검증 F1 최대)"
+    assert meta["selection"]["chosen"] == d["model"] == "Gradient Boosting"
+    assert next(r for r in comp["boosting"]["rows"] if r["id"] == "A-17")["val_f1"] == 0.7683
+    assert scenes[5]["split_note"] == "팀 분할 70/15/15 · 검증 8,969명 · Gradient Boosting · 기준 0.38 (검증 F1 최대)"
     for i in (6, 7):
-        assert scenes[i]["source"].startswith("ML · Gradient Boosting · ")
+        assert scenes[i]["source"].startswith("Gradient Boosting · ")
 
 
 def test_stage_sources_have_no_example_numbers():

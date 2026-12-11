@@ -233,8 +233,7 @@ def test_errors_follow_active_day_segments(meta, splits, pipeline):
 def test_baseline_and_selection_contract(meta, splits):
     assert meta["temporary"] is False
     model = meta["model"]
-    assert (model["family"], model["name"], model["trial_id"], model["n_trees"]) == (
-        "ML", "Gradient Boosting", "GB-R2-02", 300)
+    assert (model["name"], model["trial_id"], model["n_trees"]) == ("Gradient Boosting", "GB-R2-02", 300)
     assert model["source"] and meta["selection"]["source"]
     assert meta["baseline"]["rule"] == "모두 이탈로 예측"
     for name, frame in zip(("val", "test"), splits[1:], strict=True):
@@ -246,30 +245,30 @@ def test_baseline_and_selection_contract(meta, splits):
     # notebooks/modeling_b/12_final_model.ipynb 셀 11과 notebooks/modeling_a/06_threshold_selection.ipynb 셀 12에
     # 출력한 후보별 최적 기준과 검증 점수
     expected = {
-        ("ML", "Gradient Boosting"): (0.38, 0.7774, 0.9200, 0.6730, 0.7608),
-        ("ML", "Random Forest"): (0.41, 0.7778, 0.9018, 0.6837, 0.7605),
-        ("ML", "Logistic Regression"): (0.41, 0.7734, 0.9129, 0.6708, 0.7523),
-        ("DL", "LightGBM Optuna"): (0.42, 0.7792, 0.8985, 0.6879, 0.7633),
-        ("DL", "LightGBM leaves 7"): (0.43, 0.7772, 0.8881, 0.6910, 0.7623),
-        ("DL", "MLP 64-32+ES"): (0.41, 0.7765, 0.8943, 0.6861, 0.7611),
+        "Gradient Boosting": (0.38, 0.7774, 0.9200, 0.6730, 0.7608),
+        "Random Forest": (0.41, 0.7778, 0.9018, 0.6837, 0.7605),
+        "Logistic Regression": (0.41, 0.7734, 0.9129, 0.6708, 0.7523),
+        "LightGBM Optuna": (0.42, 0.7792, 0.8985, 0.6879, 0.7633),
+        "LightGBM leaves 7": (0.43, 0.7772, 0.8881, 0.6910, 0.7623),
+        "MLP 64-32+ES": (0.41, 0.7765, 0.8943, 0.6861, 0.7611),
     }
     experiments = meta["experiments"]
     assert len(experiments) == len(expected) == 6
-    assert {(r["family"], r["model"]): tuple(round(r[k], 4) for k in ("threshold", "f1", "recall", "precision", "roc_auc"))
+    assert {r["model"]: tuple(round(r[k], 4) for k in ("threshold", "f1", "recall", "precision", "roc_auc"))
             for r in experiments} == expected
     assert [r["model"] for r in experiments if r["chosen"]] == ["Gradient Boosting"]
     representatives = meta["selection"]["rows"]
-    assert {(r["family"], r["model"]) for r in representatives} == {("ML", "Gradient Boosting"), ("DL", "LightGBM Optuna")}
+    assert {r["model"] for r in representatives} == {"Gradient Boosting", "LightGBM Optuna"}
     assert meta["selection"]["rule"] == "Val F1 최고, 0.01 이내면 재현율 높은 모델"
     for row in representatives:
         scores = tuple(round(row["val"][k], 4) for k in ("f1", "recall", "precision", "roc_auc"))
-        assert (row["threshold"], *scores) == expected[row["family"], row["model"]]
-    dl = next(r for r in representatives if r["family"] == "DL")
-    assert (dl["val"]["fn"], dl["val"]["fp"]) == (524, 2105)
-    assert tuple(round(dl["test"][k], 4) for k in ("f1", "recall", "precision", "roc_auc", "fn", "fp")) == (
+        assert (row["threshold"], *scores) == expected[row["model"]]
+    lgbm = next(r for r in representatives if r["model"] == "LightGBM Optuna")
+    assert (lgbm["val"]["fn"], lgbm["val"]["fp"]) == (524, 2105)
+    assert tuple(round(lgbm["test"][k], 4) for k in ("f1", "recall", "precision", "roc_auc", "fn", "fp")) == (
         0.7781, 0.8919, 0.6900, 0.7589, 558, 2069)
     best_f1 = max(r["val"]["f1"] for r in representatives)
     pool = [r for r in representatives if best_f1 - r["val"]["f1"] <= 0.01]
     chosen = max(pool, key=lambda r: r["val"]["recall"])
     assert [r for r in representatives if r["chosen"]] == [chosen]
-    assert meta["selection"]["chosen"] == f'{chosen["family"]} · {chosen["model"]}' == "ML · Gradient Boosting"
+    assert meta["selection"]["chosen"] == chosen["model"] == "Gradient Boosting"

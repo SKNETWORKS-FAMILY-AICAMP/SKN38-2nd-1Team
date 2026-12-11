@@ -23,7 +23,6 @@
   "model": {
     "name": "Gradient Boosting",
     "trial_id": "GB-R2-02",
-    "family": "ML",
     "params": {
       "random_state": 42,
       "learning_rate": 0.05,
@@ -95,11 +94,10 @@
   },
   "selection": {
     "rule": "Val F1 최고, 0.01 이내면 재현율 높은 모델",
-    "chosen": "ML · Gradient Boosting",
+    "chosen": "Gradient Boosting",
     "rows": [
       {
         "model": "Gradient Boosting",
-        "family": "ML",
         "threshold": 0.38,
         "val": {
           "f1": 0.7774,
@@ -121,7 +119,6 @@
       },
       {
         "model": "LightGBM Optuna",
-        "family": "DL",
         "threshold": 0.42,
         "val": {
           "f1": 0.7792,
@@ -154,7 +151,6 @@
   "experiments": [
     {
       "model": "Gradient Boosting",
-      "family": "ML",
       "threshold": 0.38,
       "f1": 0.7774,
       "recall": 0.92,
@@ -162,11 +158,10 @@
       "roc_auc": 0.7608,
       "ap": 0.7867,
       "chosen": true,
-      "note": "ML 최종 후보 표 · GB-R2-02"
+      "note": "modeling_b/12 셀 11 · GB-R2-02"
     },
     {
       "model": "LightGBM Optuna",
-      "family": "DL",
       "threshold": 0.42,
       "f1": 0.7792,
       "recall": 0.8985,
@@ -174,22 +169,20 @@
       "roc_auc": 0.7633,
       "ap": 0.7896,
       "chosen": false,
-      "note": "DL/06 셀 12"
+      "note": "modeling_a/06 셀 12"
     },
     {
       "model": "Random Forest",
-      "family": "ML",
       "threshold": 0.41,
       "f1": 0.7778,
       "recall": 0.9018,
       "precision": 0.6837,
       "roc_auc": 0.7605,
       "chosen": false,
-      "note": "ML 최종 후보 표 · RF-R1-03"
+      "note": "modeling_b/12 셀 11 · RF-R1-03"
     },
     {
       "model": "LightGBM leaves 7",
-      "family": "DL",
       "threshold": 0.43,
       "f1": 0.7772,
       "recall": 0.8881,
@@ -197,29 +190,27 @@
       "roc_auc": 0.7623,
       "ap": 0.789,
       "chosen": false,
-      "note": "DL/06 셀 12"
+      "note": "modeling_a/06 셀 12"
     },
     {
       "model": "MLP 64-32+ES",
-      "family": "DL",
       "threshold": 0.41,
       "f1": 0.7765,
       "recall": 0.8943,
       "precision": 0.6861,
       "roc_auc": 0.7611,
       "chosen": false,
-      "note": "DL/06 셀 12"
+      "note": "modeling_a/06 셀 12"
     },
     {
       "model": "Logistic Regression",
-      "family": "ML",
       "threshold": 0.41,
       "f1": 0.7734,
       "recall": 0.9129,
       "precision": 0.6708,
       "roc_auc": 0.7523,
       "chosen": false,
-      "note": "ML 최종 후보 표 · LR-R2-01"
+      "note": "modeling_b/12 셀 11 · LR-R2-01"
     }
   ],
   "learning_curve": {

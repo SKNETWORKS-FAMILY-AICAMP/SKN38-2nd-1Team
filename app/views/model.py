@@ -36,14 +36,13 @@ selected = rows.loc[rows["모델"].str.startswith(model["name"])].iloc[0]
 neural = rows.loc[rows["모델"].str.startswith("MLP")].iloc[0]
 highest = rows.loc[rows["F1"].idxmax()]
 baseline = meta["baseline"]["val"]["f1"]
-section("ML 파트와 DL 파트를 같은 규칙으로 비교했어요",
+section(f"모델 {len(rows)}개를 같은 규칙으로 비교했어요",
         f"{highest['모델']}의 검증 F1이 {highest['F1']:.4f}로 가장 높았어요. "
         f"최고점과 0.01 이내인 후보 중 재현율이 높은 {model['name']}을 골랐어요.")
 st.markdown(f"**신경망(MLP) {neural['F1']:.4f} vs 최종 GB {selected['F1']:.4f} · "
             f"재현율 {pct(neural['재현율'])} vs {pct(selected['재현율'])}**")
 evidence.model_bars(rows, baseline, model["name"])
-st.caption(f"막대는 0에서 시작해요. 점선은 모두 이탈로 예측한 기준선 {baseline:.4f}예요. "
-           "DL 파트는 부스팅과 신경망을 맡았고, 신경망 후보는 MLP예요.")
+st.caption(f"막대는 0에서 시작해요. 점선은 모두 이탈로 예측한 기준선 {baseline:.4f}예요.")
 st.markdown("Decision Tree와 KNN은 과적합으로 선정 대상에서 제외했어요. "
             "판정 기준 0.50인 모델은 이탈 위험 판정 기준을 따로 탐색하지 않았어요. "
             f"[팀의 모델 비교표]({PROJECT}/README.md#모델-비교) · [모델 선정 규칙]({PROJECT}/docs/modeling_rules.md)")
