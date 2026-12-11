@@ -1,10 +1,8 @@
-# <img src="docs/images/keepgo-mascot.png" height="40" align="top" alt="킵고 마스코트"> 킵고 (Keep GO)
+# <img src="docs/images/keepgo-mascot.png" height="40" align="top" alt="킵고 마스코트" > 킵고 (Keep GO)
 
-**포기하기 전에, 킵고가 한 번 더**
+**포기하기 전에,  [![Keep GO](https://img.shields.io/badge/Keep_GO-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://keepgo.streamlit.app) 가 한 번 더**
 
 학습을 그만둘 것 같은 사용자를 미리 찾아 학습 습관을 코칭하는 서비스입니다.
-
-**서비스 바로 보기:** [keepgo.streamlit.app](https://keepgo.streamlit.app/)
 
 ## 팀 소개
 
