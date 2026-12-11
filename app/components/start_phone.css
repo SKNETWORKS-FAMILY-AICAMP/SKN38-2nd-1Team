@@ -1,0 +1,207 @@
+@media (max-width: 740px) {
+  .flow[data-restart] .result .label {
+    min-block-size: 2lh;
+  }
+}
+
+@media (max-width: 359px) {
+  .flow .result,
+  .flow .result-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow .result .label {
+    min-block-size: 2lh;
+  }
+
+  .flow .week {
+    gap: 2px;
+  }
+
+  .flow .week-day {
+    min-inline-size: 0;
+  }
+
+  .flow .week-day i {
+    max-inline-size: 100%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .flow .solitude {
+    grid-row: 2;
+    display: grid;
+    align-items: safe center;
+  }
+
+  .flow .solitude .alone {
+    position: static;
+    padding: 8px 16px;
+  }
+
+  .flow .solitude .pose {
+    width: min(26svh, 144px);
+  }
+}
+
+@media (min-width: 741px) and (max-height: 680px),
+       (max-width: 740px) and (max-height: 600px) {
+  .flow .s8 .calendar {
+    height: calc(112 * var(--v));
+  }
+
+  .flow .evidence-body {
+    padding-block: 4px;
+  }
+
+  .flow .evidence-chart ul {
+    gap: calc(6 * var(--v));
+  }
+}
+
+@media (forced-colors: active) {
+  .flow .choice input:checked + .face {
+    position: relative;
+  }
+
+  .flow .choice input:checked + .face::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px solid Highlight;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .flow .evidence-measure > i,
+  .flow .track > i,
+  .flow .tr > i,
+  .flow .dv > i {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+
+  .flow .track,
+  .flow .tr {
+    outline: 1px solid GrayText;
+  }
+
+  .flow .tr::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+@media (max-width:740px) {
+  .flow .evidence-chart {--label-width:34%;--bar-height:18px;font-size:16px}
+  .flow .evidence-chart li {gap:8px}
+  .flow .evidence-chart ul {gap:clamp(8px,1.8svh,18px)}
+  .flow .evidence-chart h2 {font-size:18px}
+  .flow .evidence-label {font-size:15px}
+  .flow .evidence-measure {gap:5px;--end-width:3.7em}
+  .flow .evidence-measure b {font-size:18px}
+  .flow .reason-chart .evidence-measure {--end-width:4.25em}
+  .flow .reason-chart .evidence-measure b {font-size:14px}
+  .flow[data-screen="evidence-test"] .evidence-chart {--label-width:39%}
+}
+
+@media (max-height:620px) {
+  .flow .s8 .goal-speech {min-height:0}
+  .flow .s8 .calendar {height:min(11svh,80px);margin-block:3px}
+  .flow .s8 .goal-note {margin-top:4px}
+}
+
+@media (max-width:740px) and (max-height:620px) {
+  .flow {--foot:calc(70px + env(safe-area-inset-bottom,0px));--flame:48px}
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .flow {
+    height: 100dvh;
+  }
+
+  .flow .foot {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @supports (font: -apple-system-body) {
+    .flow {
+      font: -apple-system-body;
+      font-family: SUIT, sans-serif;
+      font-weight: 500;
+      line-height: 1.45;
+      grid-template-rows: max(48px, calc(56 * var(--v))) minmax(0, 1fr) auto;
+      --t-note: max(.85em, calc(16 * var(--u)));
+    }
+
+    .flow .mid,
+    .flow .foot {
+      font-size: max(1em, var(--t-body));
+    }
+
+    .flow .foot {
+      height: auto;
+      min-height: var(--foot);
+    }
+
+    .flow .speaker {
+      height: auto;
+      min-height: calc(96 * var(--v));
+    }
+
+    .flow .foot-inner :is(.primary, .secondary),
+    .flow .foot-inner:has([data-again]) :is(.primary, .secondary),
+    .flow .verdict,
+    .flow .card h3,
+    .flow .goal .face > b {
+      font-size: max(1em, calc(18 * var(--u)));
+    }
+
+    .flow .label {
+      font-size: max(1.2em, calc(26 * var(--u)));
+    }
+
+    @media (max-width: 740px) {
+      .flow { --t-note: .85em; }
+      .flow .evidence-chart { font-size: 1em; }
+      .flow .evidence-chart h2,
+      .flow .evidence-measure b { font-size: 1.12em; }
+      .flow .evidence-label { font-size: .94em; }
+      .flow .reason-chart .evidence-measure b { font-size: .88em; }
+    }
+  }
+}
+
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 480px) {
+  .flow { --foot: calc(62px + env(safe-area-inset-bottom, 0px)); }
+
+  .flow .question,
+  .flow .goal-stack,
+  .flow .evidence {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: safe center;
+    gap: 3vw;
+    width: calc(100% - 2 * var(--side));
+    margin-inline: auto;
+  }
+
+  .flow .question-head,
+  .flow .option-space,
+  .flow .evidence-body,
+  .flow .evidence-chart {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .flow .options,
+  .flow .options.two { width: 100%; gap: 5px; }
+
+  .flow .question .face,
+  .flow .question .two .face { min-height: 44px; }
+
+  .flow .speaker { padding: 0; gap: 10px; }
+  .flow .speaker .notes { width: min(8vw, 52px); }
+  .flow .speaker .bubble { flex: 1; max-width: none; }
+}
