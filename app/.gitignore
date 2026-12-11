@@ -12,5 +12,4 @@ __pycache__/
 _work/
 .DS_Store
 data/
-.omc/
 .playwright-mcp/
