@@ -80,3 +80,13 @@ weight = 700
 family = "SUIT"
 url = "app/static/fonts/SUIT-ExtraBold.woff2"
 weight = 800
+
+[[theme.fontFaces]]
+family = "Gmarket Sans"
+url = "app/static/fonts/GmarketSansMedium.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Gmarket Sans"
+url = "app/static/fonts/GmarketSansBold.woff2"
+weight = 700

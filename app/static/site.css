@@ -3,6 +3,7 @@
   --site-text: #242a26;
   --site-muted: #515b54;
   --site-green: #0a7534;
+  --site-gmarket: "Gmarket Sans", var(--font-body);
   --site-line: #dbe0dd;
   --site-gutter: clamp(20px, 4vw, 76px);
   --site-nav-h: clamp(48px, calc(12px + 2.5vw), 108px);
@@ -15,10 +16,16 @@
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :has(> .st-key-site-navigation) {
   position: sticky; top: 0; z-index: 50; min-height: var(--site-nav-h); background: rgb(255 255 255 / 98%);
 }
-/* 창 크기가 바뀌어도 보던 화면이 제자리에 붙어 있어요. */
-[data-testid="stMain"]:has(.st-key-_start) { scroll-snap-type: y proximity; }
 [data-testid="stMainBlockContainer"]:has(.st-key-_start) > [data-testid="stVerticalBlock"] > :has(> .st-key-site-navigation) {
   position: static;
+}
+html[data-keepgo-open],
+html[data-keepgo-open] :is(body, [data-testid="stMain"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-keepgo-open] :is(:has(> .st-key-site-navigation), [data-testid="stHeader"], [data-testid="stStatusWidget"]) {
+  visibility: hidden;
 }
 [data-testid="stHorizontalBlock"].st-key-site-navigation {
   --nav-type: clamp(14px, calc(8px + .625vw), 32px);
@@ -45,7 +52,7 @@
 }
 .st-key-site-navigation .st-key-site-menu { flex-wrap: nowrap; gap: var(--nav-gap); }
 .st-key-site-menu a:hover, .st-key-site-menu .st-key-site-selected a { color: var(--site-green); background: transparent; }
-.st-key-site-menu .st-key-site-selected a p { font-weight: 800; }
+.st-key-site-navigation .st-key-site-menu a p { font-family: var(--site-gmarket); font-weight: 400; }
 .st-key-site-navigation a > span, .st-key-site-navigation a [data-testid="stMarkdownContainer"],
 .st-key-site-navigation a p { color: inherit; }
 .site-wrap, .st-key-hero-grid, .st-key-site-proof, .st-key-site-content {

@@ -64,4 +64,4 @@ def footer():
             f'<a href="{REPOSITORY}" target="_blank" rel="noopener noreferrer">팀 저장소</a></div>'
             f'<div class="foot-links foot-docs">{documents}</div>'
             f'<p>데이터 · Duolingo Spaced Repetition Data, Settles &amp; Meeder (2016), CC BY-NC 4.0</p>'
-            f'<p>글꼴 · SUIT, 학교안심 둥근미소, SIL Open Font License 1.1</p></div></footer>')
+            f'<p>글꼴 · SUIT, 학교안심 둥근미소, Gmarket Sans, SIL Open Font License 1.1</p></div></footer>')

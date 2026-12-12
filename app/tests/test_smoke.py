@@ -95,5 +95,6 @@ def test_type_tokens_follow_option_1():
     assert t["--text-slogan"] == "clamp(64px, 6.46vw, 124px)" and t["--track-display"] == "-0.02em"
     assert t["--text-head"] == "clamp(24px, 1.98vw, 38px)" and t["--text-menu"] == "clamp(19px, 1.46vw, 28px)"
     fonts = sorted(f.name for f in (ROOT / "static" / "fonts").glob("*.woff2"))
-    assert fonts == ["HakgyoansimDunggeunmiso-B.woff2", "HakgyoansimDunggeunmiso-R.woff2",
+    assert fonts == ["GmarketSansBold.woff2", "GmarketSansMedium.woff2",
+                     "HakgyoansimDunggeunmiso-B.woff2", "HakgyoansimDunggeunmiso-R.woff2",
                      "SUIT-Bold.woff2", "SUIT-ExtraBold.woff2", "SUIT-Medium.woff2"]
