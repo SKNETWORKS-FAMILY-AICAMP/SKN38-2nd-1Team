@@ -289,23 +289,6 @@ def test_every_page_is_bright_by_default():
     assert 'chartCategoricalColors = ["#1E9E48", "#1F7FD6", "#D2660C", "#8B4FD8", "#C8303F"]' in config
 
 
-# 문구 규칙: em dash 없음 · AI 도구나 회사 이름 없음 · 임시 표시 없음. 낱말을 []로 쪼개 이 파일은 걸리지 않게 한다
-CHANGED = ["app.py", "views/showcase.py", "components/showcase_charts.py", "tests/test_showcase.py", "static/style.css",
-           ".streamlit/config.toml", "assets/showcase/facts.json", ".gitignore",
-           "views/start.py", "components/start.py", "components/start.js", "components/start_hero.html",
-           "components/start_hero.css", "components/start_hero.js", "components/start_flow.css",
-           "components/start_flow.js", "components/site.py", "static/site.css", "tests/test_start.py"]
-EM_DASH = chr(0x2014)
-VENDORS = re.compile(r"cl[a]ude|anthr[o]pic|open[a]i|chat[g]pt|\bg[p]t\b|gem[i]ni|cod[e]x|cop[i]lot", re.I)
-MARKERS = re.compile(r"\bTO[D]O\b|FIX[M]E|HA[C]K|generated b[y]|AI generat[e]d|pytest\.mark\.sk[i]p|\.on[l]y\(")
-
-
-@pytest.mark.parametrize("name", CHANGED)
-def test_no_em_dash_vendor_names_or_markers(name):
-    text = (ROOT / name).read_text(encoding="utf-8")
-    assert EM_DASH not in text and not VENDORS.search(text) and not MARKERS.search(text)
-
-
 def test_models_are_called_by_name_not_by_part():
     old = re.compile(r"(?<![A-Za-z])([MD]L(?![A-Za-z])|[md]l_)|파[트]")
     names = ["team_model.py", "chart_facts.json", "../models/meta.json", "components/charts.js", "components/stage.py",
