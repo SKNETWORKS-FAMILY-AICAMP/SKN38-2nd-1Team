@@ -272,10 +272,10 @@ def test_app_uses_original_local_mascots_and_font_tokens(learner):
     for url in d["mascots"].values():
         path = HERE.parent / url.removeprefix("app/")
         assert path.name.startswith("pose-") and path.read_bytes()[8:12] == b"WEBP"
-    css = FRAME_CSS + (HERE / "home.css").read_text() + (HERE / "lesson.css").read_text()
+    css = FRAME_CSS + (HERE / "home.css").read_text(encoding="utf-8") + (HERE / "lesson.css").read_text(encoding="utf-8")
     assert not re.search(r"<[/\w!]", css)
     assert all("var(--font-" + role + ")" in css for role in ("body", "display"))
-    home_style = (HERE / "home.css").read_text()
+    home_style = (HERE / "home.css").read_text(encoding="utf-8")
     for selector in (r"\.word-card", r"\.word-card \.translation"):
         assert re.search(selector + r"\s*\{[^}]*var\(--(?:ui-font\)|font-body,\s*var\(--ui-font\)\))", home_style)
     assert not re.search(r"ui-monospace|Menlo|Dunggeunmiso|SUIT", css)
@@ -285,10 +285,18 @@ def test_app_uses_original_local_mascots_and_font_tokens(learner):
 def test_registered_module_has_one_export_and_parses(name, combined):
     assert combined.count("export default") == 1 and "export default" not in KG_DIAG_JS
     assert combined.count(KG_DIAG_JS) == (1 if name == "lesson" else 0)
-    subprocess.run(["node", "--check", "--input-type=module"], input=combined, text=True, check=True)
+    subprocess.run(["node", "--check", "--input-type=module"], input=combined, encoding="utf-8", check=True)
 
 
-def test_phone_number_controls_preserve_unfinished_and_unsafe_integer_text():
+def _node(tmp_path, script, data):
+    (tmp_path / "check.mjs").write_text(script, encoding="utf-8")
+    (tmp_path / "input.json").write_text(json.dumps(data), encoding="utf-8")
+    run = subprocess.run(["node", str(tmp_path / "check.mjs"), str(tmp_path / "input.json")],
+                         encoding="utf-8", capture_output=True, check=True)
+    return json.loads(run.stdout)
+
+
+def test_phone_number_controls_preserve_unfinished_and_unsafe_integer_text(tmp_path):
     cases = [
         (1, "-1", "-1"), (1, "1.5", "1.5"), (1, "1.", "1."), (1, "1e2", "1e2"), (1, "-", "-"),
         (1, "", None), (1, "0", 0), (1, "2", 2), (1, "999", 999),
@@ -297,15 +305,12 @@ def test_phone_number_controls_preserve_unfinished_and_unsafe_integer_text():
     ]
     script = HOME_JS + """
 import {readFileSync} from 'node:fs';
-const cases = JSON.parse(readFileSync(0, 'utf8'));
+const cases = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const values = cases.map(([step, text]) => numberAnswer(text, step));
 const controls = [1, 2, 3, 4].map(step => stepper(step, '입력', '개'));
 process.stdout.write(JSON.stringify({values, controls}));
 """
-    run = subprocess.run(["node", "--input-type=module", "-e", script],
-                         input=json.dumps([(step, raw) for step, raw, _ in cases]),
-                         text=True, capture_output=True, check=True)
-    result = json.loads(run.stdout)
+    result = _node(tmp_path, script, [(step, raw) for step, raw, _ in cases])
     assert result["values"] == [expected for _, _, expected in cases]
     for step, control in enumerate(result["controls"], start=1):
         tag = re.search(r"<input\b[^>]*>", control).group()
@@ -314,7 +319,7 @@ process.stdout.write(JSON.stringify({values, controls}));
 
 
 def test_app_keeps_reduced_motion_and_shared_feature_formatting():
-    assert "prefers-reduced-motion" in (HERE / "home.css").read_text()
+    assert "prefers-reduced-motion" in (HERE / "home.css").read_text(encoding="utf-8")
     assert ui.feature_value("hours_since_last", 37.333056) == "37.3시간"
     assert ui.feature_value("hours_since_last", 28.049722) == "28.0시간"
     assert ui.feature_value("session_gap_hours", 24.813889) == "24.8시간"
@@ -371,7 +376,7 @@ def test_phone_column_mounts_the_high_risk_learner_once(learner):
     assert len([n for n in at.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
 
 
-def test_learner_demo_panel_follows_the_phone_and_returns_from_the_model_page():
+def test_learner_demo_panel_follows_the_phone_and_returns_from_the_model_page(tmp_path):
     app = AppTest.from_file(str(HERE.parent / "app.py"), default_timeout=30).run()
     app.switch_page("views/service.py").run()
     assert not app.exception
@@ -402,16 +407,14 @@ def test_learner_demo_panel_follows_the_phone_and_returns_from_the_model_page():
 
     script = HOME_JS + """
 import {readFileSync} from 'node:fs';
-const records = JSON.parse(readFileSync(0, 'utf8'));
+const records = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const panels = Object.fromEntries(Object.entries(records).map(([key, data]) => {
   const name = data.profiles.find(profile => profile.user === data.user).name;
   return [key, whyPanel(data, name)];
 }));
 process.stdout.write(JSON.stringify(panels));
 """
-    run = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(states),
-                         text=True, capture_output=True, check=True)
-    panels = json.loads(run.stdout)
+    panels = _node(tmp_path, script, states)
     expected = {"보리": ("82.9%", "59.7%"), "다온": ("41.0%", "23.7%"),
                 "하늘": ("37.9%", "24.0%"), "소라": ("23.0%", "22.2%"), "소라 입력": ("21.7%", "20.5%")}
     for key, (before, after) in expected.items():

@@ -117,7 +117,7 @@ def test_all_analysis_numbers_have_sources():
 
 
 def test_beeswarm_rounds_each_point_only_for_the_feature_scene(d):
-    facts = json.loads((HERE.parent / "chart_facts.json").read_text())
+    facts = json.loads((HERE.parent / "chart_facts.json").read_text(encoding="utf-8"))
     assert set(facts).isdisjoint(load_story_facts())
     payload = chart_payload(4)
     assert payload["gain"] == facts["gain"]

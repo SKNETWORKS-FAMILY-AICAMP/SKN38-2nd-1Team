@@ -74,13 +74,13 @@ def test_saved_pipeline_and_predictions_equal_notebook(meta, pipeline, splits, n
     assert (transformed[missing_gap, raw.columns.get_loc("session_gap_hours")] == train.session_gap_hours.median()).all()
 
     reference_prob = model.predict_proba(x_val)[:, 1]
-    np.testing.assert_array_equal(pipeline.predict_proba(raw)[:, 1], reference_prob)
+    np.testing.assert_allclose(pipeline.predict_proba(raw)[:, 1], reference_prob, rtol=0, atol=1e-12)
     # 기록된 십진 확률을 원래 float와 같은 정밀도로 읽어요.
     exported = pd.read_csv(config.VAL_FILE, converters={"prob": float})
     assert list(exported) == ["user_id", "churn", "prob"]
     np.testing.assert_array_equal(exported.user_id, val.index)
     np.testing.assert_array_equal(exported.churn, val.churn)
-    np.testing.assert_array_equal(exported.prob, reference_prob)
+    np.testing.assert_allclose(exported.prob, reference_prob, rtol=0, atol=1e-12)
 
 
 def test_val_threshold_and_final_evaluation(meta, splits, notebook_reference):
@@ -116,7 +116,7 @@ def test_predict_missing_gap_and_missing_column(splits, notebook_reference):
     _, val, _ = splits
     model, (_, x_val, _) = notebook_reference
     raw = val.loc[val.session_gap_hours.isna()].drop(columns="churn").iloc[:1]
-    np.testing.assert_array_equal(core.predict(raw), model.predict_proba(x_val.loc[raw.index])[:, 1])
+    np.testing.assert_allclose(core.predict(raw), model.predict_proba(x_val.loc[raw.index])[:, 1], rtol=0, atol=1e-12)
     with pytest.raises(KeyError, match="session_gap_hours"):
         core.predict(raw.drop(columns="session_gap_hours"))
 

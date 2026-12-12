@@ -315,9 +315,9 @@ def test_models_are_called_by_name_not_by_part():
 
 def test_update_replaces_old_modules(tmp_path):
     """배포 서버에서 파일만 바뀌고 옛 모듈이 남아 있어도 새 화면이 열려요."""
-    shutil.copytree(ROOT, tmp_path / "app", ignore=shutil.ignore_patterns("static", "tests", "__pycache__", ".*"))
-    for path in (ROOT / "static", ROOT.parent / "models", ROOT.parent / "data"):
-        (tmp_path / path.relative_to(ROOT.parent)).symlink_to(path)
+    shutil.copytree(ROOT, tmp_path / "app", ignore=shutil.ignore_patterns("tests", "__pycache__", ".*"))
+    for name in ("models", "data"):
+        shutil.copytree(ROOT.parent / name, tmp_path / name)
     code = """
 import os
 from streamlit.testing.v1 import AppTest
