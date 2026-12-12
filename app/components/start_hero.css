@@ -264,6 +264,16 @@
 .start-home span:first-child { font-size: 23px; line-height: .8; }
 .start-home:focus-visible { outline: 3px solid #1f5fd0; outline-offset: -2px; }
 
+@media (min-width: 720px) {
+  .start-layer:has(.flow > [data-service-phone] > [data-service-tabs]) > .start-home {
+    top: max(20px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left));
+  }
+}
+@media (min-width: 720px) and (max-width: 1099px) {
+  .start-layer:has(.flow > [data-service-phone] > [data-service-tabs]) > .start-home {width: 44px; padding: 0}
+  .start-layer:has(.flow > [data-service-phone] > [data-service-tabs]) > .start-home span:last-child {display: none}
+}
+
 @media (max-width: 719px) {
   .start-layer { --home-space: max(28px, env(safe-area-inset-bottom)); }
   .start-layer > .flow { height: calc(100% - var(--home-space)); }

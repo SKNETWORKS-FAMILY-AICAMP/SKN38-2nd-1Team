@@ -1,84 +1,190 @@
 .sv-my-screen {
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  background: color-mix(in srgb, var(--track) 45%, white);
+  --my-amber: #ebaa39;
+  padding: 16px 16px max(24px, env(safe-area-inset-bottom));
   color: var(--ink);
-  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
   font-size: 16px;
   line-height: 1.4;
 }
-.sv-my-profile {
+.sv-my-screen [hidden] {display: none}
+.sv-my-profile {padding-bottom: 18px; border-bottom: 2px solid var(--line)}
+.sv-my-banner {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  border-radius: var(--service-radius);
-  background: white;
+  align-items: flex-end;
+  justify-content: center;
+  height: 140px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #d9f1ce;
 }
-.sv-my-avatar {
+.sv-my-banner img {display: block; height: 107%; transform: translateY(8.5%); width: auto}
+.sv-my-icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sv-my-screen :is(.sv-my-edit, .sv-my-less, .sv-my-more, .sv-my-cancel, .sv-my-restart) {
+  min-height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--line);
+  background: white;
+  color: var(--k-ink-2);
+  font-weight: 750;
+}
+.sv-my-banner .sv-my-edit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
   display: grid;
   place-items: center;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  overflow: hidden;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--go) 10%, white);
 }
-.sv-my-avatar img {width: 100%; height: 100%; object-fit: contain}
-.sv-my-screen .sv-my-title {margin: 0 0 14px; font-size: 28px; letter-spacing: -.04em}
-.sv-my-profile p, .sv-my-upcoming {display: block; margin-top: 3px; font-size: 14px; font-weight: 500; color: var(--muted)}
-.sv-my-profile strong {font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.04em}
-.sv-my-profile > div {min-width: 0; overflow-wrap: anywhere}
-.sv-my-group {margin-top: 16px}
-.sv-my-group h3 {margin: 0 0 5px 10px; font-size: 14px; font-weight: 750; color: var(--k-ink-2)}
-.sv-my-list {margin: 0; padding: 0 14px; background: white; border-radius: var(--service-radius)}
+.sv-my-edit svg {width: 20px; height: 20px}
+.sv-my-profile-title {
+  margin: 16px 0 2px;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.sv-my-since, .sv-my-upcoming, .sv-my-badge p, .sv-my-history p, .sv-my-history-date {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.sv-my-links {display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px}
+.sv-my-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--k-safe);
+  text-decoration: none;
+  font-weight: 750;
+}
+.sv-my-links a:hover {text-decoration: underline}
+.sv-my-links a:focus-visible {outline: 3px solid var(--k-focus); outline-offset: 2px}
+.sv-my-profile .sv-my-editor {
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0;
+  margin: 16px 0 10px;
+  overflow: visible;
+}
+.sv-my-editor > div {display: flex; gap: 8px; margin: 4px 0}
+.sv-my-editor button {min-width: 68px; padding: 5px 14px}
+.sv-my-editor .sv-my-save {
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--go);
+  color: white;
+  box-shadow: 0 3px 0 var(--edge);
+  font-weight: 750;
+}
+.sv-my-path, .sv-my-group {margin-top: 32px}
+.sv-my-group h3 {margin: 0 0 12px; font-size: 22px; font-weight: 800; letter-spacing: -.035em}
+.sv-my-settings-title {scroll-margin-top: 16px}
+#sv-my-settings {scroll-margin-top: 60px}
+.sv-my-screen .sv-my-card {
+  margin: 0;
+  padding: 20px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  list-style: none;
+}
+.sv-my-stats {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0}
+.sv-my-stat {
+  position: relative;
+  display: grid;
+  grid-template: auto auto / 24px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.sv-my-stat svg {grid-area: 1 / 1; fill: currentColor; stroke: none}
+.sv-my-flame-icon {color: var(--icon-streak, var(--k-risk))}
+.sv-my-rolling-icon {color: var(--icon-rolling, #76508f)}
+.sv-my-target-icon {color: var(--icon-goal, var(--go))}
+.sv-my-bell-icon {color: var(--icon-bell, var(--sel-ink))}
+.sv-my-stat dt {display: contents; color: var(--muted); font-size: 14px; font-weight: 600}
+.sv-my-stat dt > span:first-of-type {grid-area: 2 / 2}
+.sv-my-stat dd {grid-area: 1 / 2; margin: 0; font-size: 21px; font-weight: 800; line-height: 1.3; letter-spacing: -.035em}
+.sv-my-complete {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #ffebc9;
+  color: #794809;
+  font-size: 11px;
+  font-weight: 800;
+}
+.sv-my-screen .sv-my-badge {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.sv-my-badge + .sv-my-badge {margin-top: 16px; border-top: 2px solid var(--line); padding-top: 16px}
+.sv-my-badge-art {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #e6f4dd;
+}
+.sv-my-badge-art img {width: 100%; height: 64px; object-fit: contain}
+.sv-my-badge[data-earned="false"] .sv-my-badge-art {filter: grayscale(1); opacity: .55}
+.sv-my-badge strong {font-size: 18px; font-weight: 800}
+.sv-my-badge p {margin-block: 2px 8px}
+.sv-my-bar {
+  position: relative;
+  overflow: hidden;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--track);
+  color: var(--k-ink-2);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.sv-my-bar i {position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--my-amber)}
+.sv-my-bar span {position: relative}
 .sv-my-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 43px;
   gap: 12px;
-  padding: 4px 0;
-  font-weight: 650;
+  min-height: 55px;
+  padding: 10px 0;
+  font-weight: 700;
 }
-.sv-my-row + .sv-my-row {border-top: 1px solid var(--line)}
-.sv-my-row dt {flex: none}
-.sv-my-row dd {margin: 0; color: var(--muted); text-align: right; font-size: 14px; font-weight: 600}
-.sv-my-screen .sv-my-history {padding-inline: 14px; list-style: none}
-.sv-my-history li {display: grid; gap: 3px; padding-block: 12px}
-.sv-my-history li + li {border-top: 1px solid var(--line)}
-.sv-my-history-date, .sv-my-history p {color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums}
-.sv-my-history strong {overflow-wrap: anywhere; font-size: 16px}
-.sv-my-stepper {
-  display: flex;
-  align-items: center;
-  border-radius: 10px;
-  gap: 4px;
-}
-.sv-my-stepper button {
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: inherit;
-  border: 2px solid var(--line);
-  box-shadow: 0 2px 0 var(--line);
-  background: white;
-  color: var(--k-ink-2);
-  font-size: 22px;
-  line-height: 1;
-}
-.sv-my-stepper button:disabled {color: var(--k-arrow); opacity: .65}
-.sv-my-days {min-width: 2.6em; text-align: center; font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums}
-.sv-my-alarm-row {min-height: 68px}
-.sv-my-group .sv-my-alarm-row:has(+ .sv-my-times:not([hidden])) {margin-bottom: 4px}
+.sv-my-row:first-child {padding-top: 0}
+.sv-my-list > .sv-my-row + .sv-my-row, .sv-my-list .sv-my-criteria, .sv-my-details .sv-my-row {border-top: 2px solid var(--line)}
+.sv-my-stepper {display: flex; align-items: center; gap: 4px}
+.sv-my-stepper button {width: 44px; font-size: 21px; line-height: 1}
+.sv-my-stepper button[aria-disabled="true"] {color: var(--k-arrow); opacity: .55; cursor: default}
+.sv-my-days {min-width: 2.2em; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums}
+.sv-my-upcoming {display: block; margin-top: 3px}
 .sv-my-row .sv-my-switch {
   appearance: none;
   position: relative;
+  flex: none;
   width: 47px;
   height: 28px;
-  flex: none;
   border: 1px solid var(--k-arrow);
   border-radius: 20px;
   margin: 0;
@@ -104,14 +210,12 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   min-width: 0;
-  margin: 0;
+  margin: 2px 0 14px;
   padding: 10px;
   border: 0;
-  border-radius: var(--service-radius);
-  background: color-mix(in srgb, var(--track) 45%, white);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--track) 55%, white);
 }
-.sv-my-times[hidden] {display: none}
-.sv-my-list:has(.sv-my-times:not([hidden])) {padding-bottom: 12px}
 .sv-my-times::before {
   content: "";
   position: absolute;
@@ -123,52 +227,42 @@
   background: inherit;
 }
 .sv-my-chip input:not(:checked) + span {background: white}
-.sv-my-list .sv-my-week {display: grid; grid-template-columns: repeat(7, 1fr); list-style: none; padding: 10px 0; margin: 0}
-.sv-my-week li {display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted)}
-.sv-my-week i {display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--track)}
-.sv-my-week [data-done="true"] i {background: var(--go)}
-.sv-my-week [data-done="true"] i::after {content: ""; width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg)}
-.sv-my-screen .sv-my-restart {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin: 18px 0 0;
-  padding: 6px 16px;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 2px 0 var(--line);
-  background: white;
-  color: var(--k-ink-2);
-  font-size: 15px;
-  font-weight: 700;
+.sv-my-list .sv-my-criteria {width: 100%; color: var(--ink); font-weight: 700; text-align: start}
+.sv-my-chevron-icon {width: 17px; height: 17px; color: var(--muted)}
+.sv-my-details {margin: 0}
+.sv-my-details .sv-my-row {padding-block: 12px}
+.sv-my-details .sv-my-row:last-child {padding-bottom: 0; min-height: 43px}
+.sv-my-details dt {flex: none}
+.sv-my-details dd {margin: 0; color: var(--muted); text-align: right; font-size: 15px; font-weight: 600}
+.sv-my-history li {display: grid; gap: 4px}
+.sv-my-history li + li {margin-top: 16px; border-top: 2px solid var(--line); padding-top: 16px}
+.sv-my-history-date, .sv-my-history p {font-variant-numeric: tabular-nums}
+.sv-my-history strong {font-size: 17px; overflow-wrap: anywhere}
+.sv-my-screen .sv-my-restart {width: 100%; min-height: 48px; margin-top: 8px}
+.sv-my-screen .sv-my-reset-note {margin-top: 32px; color: var(--muted); text-align: center; font-size: 13px}
+.sv-my-screen :is(.sv-my-edit, .sv-my-stepper button, .sv-my-cancel, .sv-my-save, .sv-my-restart):active:enabled:not([aria-disabled="true"]) {
+  transform: translateY(3px);
+  box-shadow: none;
 }
-.sv-my-screen .sv-my-reset-note {margin-top: 8px; color: var(--muted); font-size: 13px}
+@media (max-width: 480px) {
+  .sv-my-stat {grid-template-columns: 20px minmax(0, 1fr); column-gap: 7px}
+  .sv-my-stat svg {width: 20px; height: 20px}
+  .sv-my-stat dd {font-size: 18px}
+  .sv-my-stat dt {font-size: 13px}
+}
+@media (max-width: 359px) {
+  .sv-my-screen .sv-my-stat {padding: 16px 10px; grid-template-columns: 18px minmax(0, 1fr); gap: 4px 6px}
+  .sv-my-stat svg {grid-row: 2; width: 18px; height: 18px}
+  .sv-my-stat dd {grid-area: 1 / 1 / 2 / -1; font-size: 15px; white-space: nowrap}
+  .sv-my-chip span {padding-inline: 2px; font-size: 13px; white-space: nowrap}
+}
 @media (min-width: 720px) {
-  .sv-my-screen {
-    width: 100%;
-    max-width: 640px;
-    height: auto;
-    margin-inline: auto;
-    padding: 24px clamp(16px, 2vw, 32px) 32px;
-    overflow: visible;
-    background: white;
-  }
-  .sv-my-profile {padding: 0 0 18px; border-bottom: 2px solid var(--line); border-radius: 0}
-  .sv-my-avatar {width: 72px; height: 72px}
-  .sv-my-group {margin-top: 28px}
-  .sv-my-group h3 {margin: 0 0 8px; color: var(--muted); font-size: 15px}
-  .sv-my-list {padding-inline: 20px; border: 2px solid var(--line); border-radius: 16px}
-  .sv-my-screen .sv-my-history {padding-inline: 20px}
-  .sv-my-row {min-height: 56px; font-size: 17px}
-  .sv-my-row + .sv-my-row {border-top-width: 2px}
-  .sv-my-row dd {font-size: 16px}
-  .sv-my-alarm-row {min-height: 72px}
-  .sv-my-screen .sv-my-restart {width: auto; margin-top: 24px}
-}
-@media (min-width: 1100px) {
-  .sv-my-record {display: none}
+  .sv-my-screen {padding: 24px clamp(16px, 2vw, 32px) 32px}
+  .sv-my-banner {height: 176px}
+  .sv-my-banner .sv-my-edit {top: 16px; right: 16px}
+  .sv-my-profile-title {margin-top: 20px}
 }
 @media (forced-colors: active) {
-  .sv-my-switch:checked::before, .sv-my-week [data-done="true"] i {background: Highlight}
-  .sv-my-switch::before, .sv-my-week i {border: 1px solid ButtonText}
+  .sv-my-switch::before, .sv-my-bar {border: 1px solid ButtonText}
+  .sv-my-switch:checked::before, .sv-my-bar i {forced-color-adjust: none; background: Highlight}
 }

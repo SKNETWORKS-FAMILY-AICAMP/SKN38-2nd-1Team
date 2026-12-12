@@ -3,11 +3,9 @@ const SV_TODAY = {
   greeting: name => `${name}님, 오늘 1분만 볼까요?`,
   protect: days => `연속 ${days}일 지키기`,
   continueStreak: days => `연속 ${days}일 이어 가기`,
-  week: n => `이번 주 ${n}일 했어요`,
   goal: n => `주 ${n}일 목표`,
   weekdays: "월화수목금토일",
   mission: "오늘의 미션",
-  words: count => `단어 ${count}개`,
   duration: "1분 연습",
   start: "연습 시작하기",
   evening: "저녁으로 넘어가기",
@@ -16,11 +14,12 @@ const SV_TODAY = {
 
 function serviceToday(root, ctx) {
   const text = SV_TODAY;
-  const {today, practice, threshold} = ctx.data;
-  const words = text.words(practice.items.length);
+  const {practice, threshold} = ctx.data;
+  const today = ctx.record;
+  const words = FLOW_TEXT.wordQuestions(practice.items.length);
   let mission = words;
   if (today.week[today.today_index]) mission = text.continueStreak(today.streak);
-  else if (today.risk >= threshold && today.streak >= 1) mission = text.protect(today.streak);
+  else if (today.send && today.streak >= 1) mission = text.protect(today.streak);
   const week = today.week.map((done, index) => {
     const day = text.weekdays[index];
     const label = day + "요일, " + (done ? FLOW_TEXT.practiced : FLOW_TEXT.noPractice);
@@ -35,11 +34,11 @@ function serviceToday(root, ctx) {
     </header>
     <div class="sv-today-overview">
     <section class="sv-today-week">
-      <div class="sv-today-week-heading"><h3>${text.week(today.week.filter(Boolean).length)}</h3>
+      <div class="sv-today-week-heading"><h3>${FLOW_TEXT.weekStatus(ctx.week.done)}</h3>
         <span>${text.goal(ctx.day.goal_days)}</span></div>
       <ul class="sv-today-dots">${week}</ul>
     </section>
-    <p class="sv-today-insight" data-risk="${today.risk >= threshold}"><b>${FLOW_TEXT.todayInsight}</b><span>${FLOW_TEXT.riskAndThreshold(today.risk, threshold)}</span></p>
+    <p class="sv-today-insight" data-risk="${today.send}"><b>${FLOW_TEXT.todayInsight}</b><span>${FLOW_TEXT.riskAndThreshold(today, threshold)}</span></p>
     </div>
     <section class="sv-today-mission">
       <div class="sv-today-brief">

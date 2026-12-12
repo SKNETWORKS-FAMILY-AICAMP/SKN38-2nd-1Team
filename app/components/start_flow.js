@@ -1,5 +1,10 @@
 let flowMemory;
 
+function flowDateKey(date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(part => String(part).padStart(2, "0")).join("-");
+}
+
 function makeFlow(root, ask) {
   const box = root.matches?.(".flow") ? root : root.querySelector(".flow");
   const c = FLOW_TEXT;
@@ -9,8 +14,27 @@ function makeFlow(root, ask) {
   const stepOf = screen => screens.indexOf(screen);
   const storageKey = "keepgo.flow.v1";
   const revision = box.dataset.revision;
-  const fresh = () => ({revision, name:"", step:0, base:null, slots:[], none:false, band:null, per_day:null, result:null,
-    tomorrow:false, why:false, goal:null, day:{}, servicePath:[]});
+  const revisionBeforeSince = "9896c331251f25e281345bdf17f830bca8ba1ba4ffa2e1fea38460e999b78f68";
+  const fresh = () => ({revision, name:"", since:null, step:0, base:null, slots:[], none:false, band:null, per_day:null, result:null,
+    tomorrow:false, why:false, goal:null, day:{}, servicePath:[], answered:{}, earned:new Set(), sent:{}});
+  function save(state = s) {
+    if (!state.since) state.since = flowDateKey(new Date());
+    const {day, earned} = state;
+    const service = state.result?.service;
+    if (service?.today?.streak >= 3 || day.next?.streak >= 3) earned.add("streak3");
+    const total = service?.practice?.items?.length;
+    const lesson = day.lesson;
+    if (total && lesson && state.base) {
+      const practiceDate = new Date(state.base);
+      if (day.from === "notify") practiceDate.setDate(practiceDate.getDate() + (service.alarm?.days ?? 0));
+      const key = flowDateKey(practiceDate);
+      const confirmed = Math.min(total, lesson.index + (lesson.checked ? 1 : 0));
+      if (confirmed > (state.answered[key] ?? 0)) state.answered[key] = confirmed;
+    }
+    if ((service && state.slots.length > 0) || day.correct != null || (total && lesson?.index === total)) earned.add("first");
+    if (total && (day.correct === total || lesson?.correct === total)) earned.add("perfect");
+    try { localStorage.setItem(storageKey, JSON.stringify({...state, earned: [...earned]})); } catch {}
+  }
   function forget() {
     try { localStorage.removeItem(storageKey); } catch {}
   }
@@ -20,19 +44,33 @@ function makeFlow(root, ask) {
       if (!raw) return fresh();
       const saved = JSON.parse(raw);
       const base = saved.base && new Date(saved.base);
-      if (saved.revision === revision && typeof saved.name === "string" && saved.name.length <= 10 &&
+      const compatible = saved.revision === revision || (saved.revision === revisionBeforeSince && !saved.since);
+      if (compatible && typeof saved.name === "string" && [...saved.name].length <= 10 &&
           Number.isInteger(saved.step) && screens[saved.step] && (!saved.step || Number.isFinite(base?.getTime())) &&
           (saved.step < 6 || saved.result?.ok) && Array.isArray(saved.slots) && saved.slots.every(k => days.includes(k)) &&
           Array.isArray(saved.servicePath) && saved.day && typeof saved.day === "object") {
-        return {...saved, base};
+        const state = {...saved, base, revision, answered: saved.answered ?? {},
+          earned: new Set(saved.earned ?? []), sent: saved.sent ?? {}};
+        save(state);
+        return state;
       }
     } catch {}
     forget();
     return fresh();
   }
   const s = flowMemory?.revision === revision ? flowMemory : (flowMemory = restore());
-  function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify(s)); } catch {}
+  function rename(name) {
+    s.name = [...name.trim()].slice(0, 10).join("");
+    save();
+    return s.name;
+  }
+  function deliveredTitle(date, title) {
+    const key = flowDateKey(date);
+    if (!Object.hasOwn(s.sent, key)) {
+      s.sent[key] = title;
+      save();
+    }
+    return s.sent[key];
   }
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const subscriptions = new AbortController();
@@ -208,7 +246,7 @@ function makeFlow(root, ask) {
     if (morning.goal_days === goal) return morning;
     return {...morning, goal_days: goal, left_days: Math.max(0, goal - morning.done_days), suggest: null};
   }
-  function serviceTabs(phone, screen, openMy, returnHome) {
+  function serviceTabs(phone, screen, ctx) {
     const nav = document.createElement("nav");
     nav.dataset.serviceTabs = "";
     nav.setAttribute("aria-label", c.serviceNav);
@@ -225,37 +263,72 @@ function makeFlow(root, ask) {
       tab.title = label;
       tab.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24">${icon}</svg><span>${label}</span>`;
       if (name === (screen === "my" ? "my" : "today")) tab.setAttribute("aria-current", "page");
-      else tab.onclick = name === "my" ? openMy : returnHome;
+      else tab.onclick = name === "my" ? ctx.my : ctx.back;
       nav.append(tab);
     }
+    const card = document.createElement("section");
+    card.className = "sv-rail-card";
+    card.innerHTML = `<img src="${esc(poseUrl("explain"))}" alt=""><strong>${c.railWhy}</strong>
+      <p>${c.railCohort(data.meta.learners)}</p><button type="button">${c.railMore}</button>`;
+    card.querySelector("button").onclick = ctx.why;
+    nav.append(card);
     phone.append(nav);
   }
   function serviceWidgets(phone, ctx) {
-    const service = ctx.data;
-    const morning = s.day.next;
-    const week = morning?.week ?? service.today.week;
-    const done = week.filter(Boolean).length;
-    const risk = morning?.risk ?? service.today.risk;
-    const todayIndex = morning ? ((morning.practice_index ?? service.today.today_index) + 1) % 7 : service.today.today_index;
-    const dots = week.map((active, index) => {
-      const weekday = c.weekdays[(index + 1) % 7];
-      return `<li data-active="${active}" ${index === todayIndex ? 'aria-current="date"' : ""} aria-label="${weekday}요일, ${active ? c.practiced : c.noPractice}"><i aria-hidden="true">${active ? check : ""}</i><span>${weekday}</span></li>`;
-    }).join("");
+    const {data, day, record} = ctx;
+    const questions = data.practice.items.length;
+    const {days, todayIndex, done} = ctx.week;
+    const practiced = days[todayIndex];
+    const answered = s.answered[flowDateKey(date(-ctx.reminderOffset))] ?? 0;
+    const icons = {
+      flame: '<path d="M13 2c1 6-4 6-3 11-2-1-3-3-3-5-2 2-4 5-3 9a8 8 0 0 0 16-2c0-4-3-8-7-13Z"/><path class="widget-detail" d="M12 14c0 2-2 3-2 5a3 3 0 0 0 6 0c0-2-2-4-4-5Z"/>',
+      calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4" stroke="currentColor" stroke-width="2.5"/><path class="widget-line" d="M5 10h14m-11 5 3 3 5-5"/>',
+      target: '<circle cx="12" cy="12" r="10"/><circle class="widget-line" cx="12" cy="12" r="6"/><circle class="widget-detail" cx="12" cy="12" r="2"/>',
+      bell: '<path d="M4 18c0-2 2.2-3.4 2.2-7.3 0-3.6 1.8-6 4.3-6.7V3a1.5 1.5 0 0 1 3 0v1c2.5.7 4.3 3.1 4.3 6.7 0 3.9 2.2 5.3 2.2 7.3H4Zm5.4 1.5h5.2a2.7 2.7 0 0 1-5.2 0Z"/>',
+      pencil: '<path d="m4 15 11-11a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z"/><path class="widget-line" d="m13 6 5 5M5 15l4 4"/>',
+      book: '<path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Z"/><path class="widget-line" d="M12 7v11M5 9l3 .5m8 0 3-.5"/>'
+    };
+    const icon = key => `<svg data-widget-icon="${key}" viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
+    function counter(key, value, label) {
+      return `<span role="img" aria-label="${esc(label)}">${icon(key)}<b>${esc(value)}</b></span>`;
+    }
+    function quest(key, title, count, target) {
+      const value = Math.min(count, target);
+      return `${icon(key)}<div><strong>${title}</strong>
+        <div class="widget-meter" role="progressbar" aria-label="${title}" aria-valuenow="${value}"
+          aria-valuemin="0" aria-valuemax="${target}" aria-valuetext="${count} / ${target}" data-complete="${value === target}">
+          <span class="widget-track" style="--filled:${100 * value / target}%"><b>${count} / ${target}</b></span>
+          <i aria-hidden="true">${check}</i>
+        </div></div>`;
+    }
     const aside = document.createElement("aside");
     aside.dataset.serviceWidgets = "";
-    aside.innerHTML = `<section><h3>${c.weekActivity}</h3><ul>${dots}</ul></section>
-      <section data-widget-goal><h3>${c.weeklyGoal}</h3><progress aria-label="${c.weeklyGoal}"></progress><p></p></section>
-      <section><h3>${c.nextReminder}</h3><p data-widget-reminder></p></section>
-      <section data-widget-risk="${risk >= service.threshold}"><h3>${c.todayInsight}</h3><p>${c.riskAndThreshold(risk, service.threshold)}</p></section>`;
+    aside.innerHTML = `<div class="widget-counters" data-practiced="${practiced}">
+        ${counter("flame", record.streak, c.streakStatus(record.streak))}
+        ${counter("calendar", `${done}일`, c.weekStatus(done))}
+        ${counter("bell", "", "")}
+      </div>
+      <section><h3>${c.dailyGoals}</h3><ul class="widget-quests">
+        <li>${quest("pencil", c.practiceOnce, Number(practiced), 1)}</li>
+        <li>${quest("book", c.answerQuestions(questions), answered, questions)}</li>
+        <li data-widget-weekly></li>
+      </ul></section>
+      <section data-widget-risk="${record.send}"><h3>${c.todayInsight}</h3>
+        <p>${c.riskAndThreshold(record, data.threshold)}</p></section>`;
     phone.append(aside);
+    const bell = aside.querySelector('[data-widget-icon="bell"]').parentElement;
+    const weekly = aside.querySelector("[data-widget-weekly]");
+    let previousGoal;
     function refresh() {
       if (!box.contains(phone)) return;
-      const {goal_days} = s.day;
-      aside.querySelector("[data-widget-goal] p").textContent = c.goalProgress(done, goal_days);
-      const goalBar = aside.querySelector("progress");
-      goalBar.max = goal_days;
-      goalBar.value = Math.min(done, goal_days);
-      aside.querySelector("[data-widget-reminder]").textContent = c.alarmStatus(ctx);
+      const goal = day.goal_days;
+      if (goal !== previousGoal) {
+        weekly.innerHTML = quest("target", c.practiceThisWeek(goal), done, goal);
+        previousGoal = goal;
+      }
+      const alarm = c.alarmStatus(ctx, c.widgetAlarm.scheduled, c.widgetAlarm);
+      bell.setAttribute("aria-label", alarm.label);
+      bell.lastElementChild.textContent = alarm.value;
     }
     refresh();
     phone.addEventListener("change", refresh);
@@ -275,29 +348,29 @@ function makeFlow(root, ask) {
       phone.querySelector("button").onclick = back;
       return;
     }
-    function advance(extra) {
+    function advance(extra, origin = screen) {
       if (!box.contains(phone)) return;
       Object.assign(s.day, extra);
       let target;
-      if (screen === "alarm") {
+      if (origin === "alarm") {
         target = "today";
-      } else if (screen === "today") {
+      } else if (origin === "today") {
         target = extra?.from === "today" ? "practice" : "notify";
-      } else if (screen === "notify") {
+      } else if (origin === "notify") {
         target = service.evening.send && s.day.alarm?.on !== false ? "practice" : "next";
-      } else if (screen === "practice") {
+      } else if (origin === "practice") {
         target = "streak";
-      } else if (screen === "streak") {
+      } else if (origin === "streak") {
         target = "next";
       } else return;
-      if (screen === "today" || screen === "notify") {
-        s.day.from = screen;
-        s.day.fromNotification = screen === "notify" && target === "practice";
+      if (origin === "today" || origin === "notify") {
+        s.day.from = origin;
+        s.day.fromNotification = origin === "notify" && target === "practice";
         delete s.day.correct;
         delete s.day.lesson;
         delete s.day.goalChoice;
       }
-      if (target === "streak" || (target === "next" && screen !== "streak")) {
+      if (target === "streak" || (target === "next" && origin !== "streak")) {
         s.day.next = nextMorning();
       }
       s.servicePath.push(s.step);
@@ -318,14 +391,26 @@ function makeFlow(root, ask) {
     }
     const screenData = screen === "practice" && s.day.from === "today" && service.practice.after_today
       ? {...service, practice: {...service.practice, after: service.practice.after_today}} : service;
+    const reminderOffset = s.day.next ? 1 + (s.day.from === "notify" ? service.alarm?.days ?? 0 : 0) : 0;
+    const todayIndex = (service.today.today_index + reminderOffset) % 7;
+    const record = s.day.next ?? {...service.today,
+      send: service.today.send ?? service.history?.[0]?.send ?? (service.alarm?.days === 0)};
     const ctx = {
-      reminderOffset: s.day.next ? 1 + (s.day.from === "notify" ? service.alarm?.days ?? 0 : 0) : 0,
-      data: screenData, day: s.day, name: s.name, reduced: still.matches,
+      reminderOffset, record,
+      week: {days: record.week, todayIndex, done: record.done_days ?? record.week.filter(Boolean).length,
+        start: date(todayIndex - reminderOffset)},
+      data: screenData, day: s.day, get name() { return s.name; }, rename, since: s.since, reduced: still.matches,
+      earned: s.earned, sent: s.sent, deliveredTitle,
       answers: {slots: [...s.slots], none: s.none, band: s.band, per_day: s.per_day, goal_days: s.goal},
       labels: {slots: s.none ? [c.none] : s.slots.map(dayName), per_day: c.counts[counts.indexOf(s.per_day)],
         band: c.bands[s.band], goal_days: c.goalNames[goals.indexOf(s.goal)]},
       goals: s.result.goals, my: openMy,
-      next: advance, back: leave, restart, why: () => go(stepOf("evidence-days"))
+      practice: screen === "my" && !s.day.next && s.servicePath.at(-1) === stepOf("today")
+        ? () => advance({from: "today"}, "today") : undefined,
+      next: advance, back: leave, restart, why: () => {
+        s.servicePath.push(s.step);
+        go(stepOf("evidence-days"));
+      }
     };
     const hasAlarm = screen === "alarm";
     if (hasAlarm) serviceAlarm(phone, ctx);
@@ -337,7 +422,7 @@ function makeFlow(root, ask) {
       frame.append(content);
       if (hasAlarm) serviceToday(content, ctx);
       else render(content, ctx);
-      serviceTabs(frame, screen, openMy, leave);
+      serviceTabs(frame, screen, ctx);
       serviceWidgets(frame, ctx);
     } else render(phone, ctx);
     for (const type of ["click", "change"]) {
@@ -494,7 +579,10 @@ function makeFlow(root, ask) {
       }
       go(previous);
     }
-    else go(s.step-1);
+    else if (s.step === stepOf("evidence-days")) {
+      const previous = screens[s.servicePath.at(-1)];
+      go(["today", "my", "next"].includes(previous) ? s.servicePath.pop() : stepOf("next"));
+    } else go(s.step-1);
   }
   function click(event) {
     if (event.target.closest("[data-service-phone]") || !box.contains(event.target)) return;
@@ -529,7 +617,7 @@ function makeFlow(root, ask) {
   box.addEventListener("change",change,{signal:subscriptions.signal});
   box.addEventListener("keydown",key,{signal:subscriptions.signal});
   box.addEventListener("input", event => {
-    if (event.target.matches("[data-name]")) {
+    if (s.step === 0 && event.target.matches("[data-name]")) {
       s.name = event.target.value;
       q("[data-next]").disabled = !ready();
       save();

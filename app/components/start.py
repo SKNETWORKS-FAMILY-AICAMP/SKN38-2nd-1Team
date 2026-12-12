@@ -51,12 +51,12 @@ START, START_REVISION = _start_component(
                    _read("start_phone.css") if (HERE / "start_phone.css").is_file() else "",
                    _read("service_alarm.css"), _read("service_today.css"), _read("service_notify.css"),
                    _read("service_practice.css"), _read("service_streak.css"), _read("service_next.css"),
-                   _read("service_my.css"),
+                   _read("service_path.css"), _read("service_my.css"),
                    ".hero {scroll-margin-top: var(--site-nav-h, 48px);}")),
     js="\n".join(_read(name) for name in ("start_copy.js", "start_hero.js", "start_flow.js",
                                          "service_alarm.js", "service_today.js", "service_notify.js",
                                          "service_practice.js", "service_streak.js", "service_next.js",
-                                         "service_my.js", "start.js")),
+                                         "service_path.js", "service_my.js", "start.js")),
 )
 
 

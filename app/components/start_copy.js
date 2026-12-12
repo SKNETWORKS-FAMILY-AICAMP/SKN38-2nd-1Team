@@ -9,24 +9,40 @@ const FLOW_TEXT = {
   my: "마이",
   serviceNav: "서비스 메뉴",
   brand: "킵고",
-  weekActivity: "이번 주 기록",
-  weeklyGoal: "이번 주 목표",
+  railWhy: "킵고는 어떻게 알았을까요?",
+  railCohort: n => `${n.toLocaleString("ko-KR")}명의 기록으로 위험한 날을 찾아요`,
+  railMore: "알아보기",
   nextReminder: "다음 알림",
+  dailyGoals: "오늘의 목표",
+  practiceOnce: "오늘 한 번 연습하기",
+  answerQuestions: n => `${n}문제 풀기`,
+  wordQuestions: n => `단어 ${n}문제`,
+  practiceThisWeek: goal => `이번 주 ${goal}일 연습하기`,
+  streakStatus: days => days ? `${days}일 연속으로 연습했어요.` : "아직 연속 연습이 없어요.",
+  weekStatus: days => days ? `이번 주에 ${days}일 연습했어요.` : "이번 주에는 아직 연습하지 않았어요.",
+  widgetAlarm: {
+    off: {value: "꺼짐", label: "저녁 알림이 꺼져 있어요."},
+    none: {value: "없음", label: "예정된 알림이 없어요."},
+    scheduled: (when, time) => ({value: time, label: `${when}에 알려 드릴게요.`})
+  },
   noReminder: "예정된 알림이 없어요",
   todayInsight: "킵고가 본 오늘",
   streak: days => `연속 ${days}일`,
-  riskAndThreshold: (risk, threshold) => `위험도 ${risk.toFixed(1)}% · 기준 ${threshold.toFixed(1)}%`,
+  riskAndThreshold: ({risk, send}, threshold) => `위험도 ${risk.toFixed(1)}% · 기준 ${threshold.toFixed(1)}%` +
+    (send === false && risk === threshold ? " · 기준에 조금 못 미쳐요" : ""),
   goalProgress: (done, goal) => `${done}/${goal}일`,
   goalCount: (done, goal) => `목표 ${goal}일 · 연습 ${done}일`,
-  alarmStatus: ({day: {alarm, next}, data, reminderOffset = 0}, scheduled = label => label) => {
-    if (!alarm?.on) return "알림 꺼짐";
+  alarmStatus: ({day: {alarm, next}, data, reminderOffset = 0}, scheduled = label => label,
+                {off = "알림 꺼짐", none = FLOW_TEXT.noReminder} = {}) => {
+    if (!alarm?.on) return off;
     const due = next?.send ? reminderOffset : data.alarm?.days;
-    if (due == null || due < reminderOffset || (due === reminderOffset && next?.send === false)) return FLOW_TEXT.noReminder;
+    if (due == null || due < reminderOffset || (due === reminderOffset && next?.send === false)) return none;
     const time = SV_ALARM.times.find(([value]) => value === alarm.time)?.[1] ?? alarm.time;
     const remaining = due - reminderOffset;
     const weekday = FLOW_TEXT.weekdays[(data.today.today_index + due + 1) % 7] + "요일";
     const day = remaining === 0 ? "오늘" : remaining === 1 ? "내일" : weekday;
-    return scheduled(`${day} ${time}`);
+    const when = `${day} ${time}`;
+    return scheduled(when, remaining === 0 ? time : when);
   },
   yesterday: "어제",
   weekday: letter => letter + "요일",

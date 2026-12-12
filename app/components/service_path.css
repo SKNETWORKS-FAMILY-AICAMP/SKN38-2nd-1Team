@@ -1,0 +1,99 @@
+.sv-path {margin-top: 20px; color: var(--ink)}
+.sv-path-unit {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 18px 20px; border-radius: 16px; background: var(--go); color: white;
+}
+.sv-path-unit small {display: block; font-size: 14px; font-weight: 700}
+.sv-path-unit h3 {margin: 3px 0 0; font-size: 22px; line-height: 1.25; font-weight: 800}
+.sv-path .sv-path-settings {
+  flex-shrink: 0; min-height: 44px; padding: 6px 12px;
+  border: 2px solid rgb(255 255 255 / 65%); border-radius: 14px;
+  box-shadow: 0 3px 0 var(--edge); color: white; font-size: 15px; font-weight: 750;
+}
+.sv-path .sv-path-days {list-style: none; margin: 0; padding: 26px 0 0}
+.sv-path .sv-path-row {
+  position: relative; display: grid; justify-items: center; align-content: start;
+  min-height: 92px; isolation: isolate;
+}
+.sv-path .sv-path-row[data-hint="true"] {margin-top: 42px}
+.sv-path .sv-path-row:has([aria-current="date"]) {min-height: 101px}
+.sv-path-stop {
+  position: relative; display: grid; justify-items: center; width: max-content;
+  transform: translateX(var(--bend));
+}
+.sv-path .sv-path-node {
+  display: grid; place-items: center; width: 70px; height: 57px; padding: 0;
+  border: 0; border-radius: 50%; background: #e5e9e6; box-shadow: 0 6px 0 #bdc6c0; color: #728077;
+}
+.sv-path-node svg {display: block; width: 31px; height: 31px; fill: currentColor}
+.sv-path-row[data-active="true"] .sv-path-node {background: var(--go); box-shadow: 0 6px 0 var(--edge); color: white}
+.sv-path-node[aria-current]::before {
+  content: ""; position: absolute; top: -7px; width: 84px; height: 76px;
+  border: 3px solid #8dcaa0; border-radius: 50%; pointer-events: none;
+}
+.sv-path-stop small {margin-top: 10px; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 16px}
+.sv-path-node[aria-current] + small {margin-top: 19px}
+.sv-path-hint {
+  position: absolute; bottom: calc(100% + 12px); z-index: 1;
+  padding: 4px 12px; border: 2px solid var(--line); border-radius: 10px;
+  background: white; color: var(--k-safe); font-size: 14px; font-weight: 800;
+}
+.sv-path-hint::after {
+  content: ""; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px;
+  border: solid var(--line); border-width: 0 2px 2px 0; background: white; transform: translateX(-50%) rotate(45deg);
+}
+.sv-path-goal[data-earned="true"] .sv-path-node {background: #f5bd51; box-shadow: 0 6px 0 #c68d28; color: #754b0b}
+.sv-path-mascot {
+  position: absolute; left: calc(50% + 12px); top: 33px; z-index: -1;
+  width: min(36%, 146px); transform: translateY(-50%); pointer-events: none;
+}
+.sv-path-mascot::before {
+  content: ""; position: absolute; bottom: 1%; left: 15%; width: 70%; height: 15%; border-radius: 50%; background: #e9ecea;
+}
+.sv-path-mascot img {display: block; position: relative; width: 100%; height: auto}
+.sv-path-divider {
+  display: flex; align-items: center; gap: 14px; margin: 28px 0 32px;
+  color: var(--muted); font-size: 16px; font-weight: 800;
+}
+.sv-path-divider::before, .sv-path-divider::after {content: ""; flex: 1; height: 2px; background: var(--line)}
+.sv-path-preview {display: grid; justify-items: center; gap: 33px; padding-bottom: 12px}
+.sv-path-preview .sv-path-node + .sv-path-node {transform: translateX(-45px)}
+.sv-path-row:has(.sv-path-popover:not([hidden])) {z-index: 2}
+.sv-path-row:has(.sv-path-popover:not([hidden])) .sv-path-hint {visibility: hidden}
+.sv-path-popover {
+  --popup-width: min(260px, 100%);
+  position: absolute; top: 108px;
+  left: clamp(0px, calc(50% + var(--bend) - var(--popup-width) / 2), calc(100% - var(--popup-width)));
+  width: var(--popup-width); padding: 16px; border-radius: 16px;
+  background: var(--go); color: white;
+}
+.sv-path-popover[hidden] {display: none}
+.sv-path-row:has(.sv-path-popover:not([hidden]))::after {
+  content: ""; position: absolute; top: 99px; left: calc(50% + var(--bend) - 10px);
+  border-inline: 10px solid transparent; border-bottom: 10px solid var(--go);
+}
+.sv-path-popover strong {font-size: 19px; font-weight: 800}
+.sv-path-popover p {color: white; font-size: 14px}
+.sv-path-popover button {
+  width: 100%; min-height: 44px; margin-top: 12px; border-radius: 12px;
+  background: white; box-shadow: 0 3px 0 var(--edge); color: var(--k-safe); font-weight: 800;
+}
+.sv-path button:focus-visible {outline: 3px solid var(--k-focus); outline-offset: 3px}
+.sv-path button.sv-path-node:focus-visible {outline-color: white; outline-offset: -5px}
+.sv-path .sv-path-settings:focus-visible, .sv-path-popover button:focus-visible {outline-color: white}
+@media (max-width: 390px) {
+  .sv-path-unit {padding: 16px 14px}
+  .sv-path-unit h3 {font-size: 20px}
+}
+.sv-rail-card {display: none}
+@media (min-width: 1100px) {
+  [data-service-tabs] {overflow-y: auto}
+  .sv-rail-card {
+    display: grid; justify-items: center; gap: 8px; margin-top: 16px; padding: 20px 12px 8px;
+    border: 2px solid var(--line); border-radius: 16px; text-align: center;
+  }
+  .sv-rail-card img {width: 64px; height: 64px; object-fit: contain}
+  .sv-rail-card strong {font-size: 17px; line-height: 1.35}
+  .sv-rail-card p {color: var(--muted); font-size: 14px}
+  [data-service-tabs] .sv-rail-card button {min-height: 44px; color: var(--k-safe); font-size: 15px}
+}

@@ -60,7 +60,7 @@ function serviceNotify(root, ctx) {
   time.textContent = `${Number(hour) % 12 || 12}:${minute}`;
   if (send) {
     const name = ctx.name?.trim();
-    const title = name ? `${name}님, ${evening.title}` : evening.title;
+    const title = ctx.deliveredTitle(scheduled, name ? `${name}님, ${evening.title}` : evening.title);
     root.querySelector(".sv-notify-banner").setAttribute("aria-label", `${title} ${evening.body}`);
     root.querySelector(".sv-notify-title").textContent = title;
     root.querySelector(".sv-notify-body").textContent = evening.body;
