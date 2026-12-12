@@ -70,7 +70,14 @@ def test_messages():
 def test_coach_message_names_the_reason(hours, last48, prev48, reason):
     message, level = push_reminder(row(4, hours, last48, prev48), 0.70, T)
     assert level == "coach"
-    assert message == f"{reason}4일 동안 쌓아 온 학습 습관을 이어 갈 수 있도록 하루 한 번 복습을 추천해요."
+    assert message == f"{reason}최근 일주일 중 4일 연습했어요. 하루 한 번 복습을 추천해요."
+
+
+@pytest.mark.parametrize("days,oldest,week_days", [(6, 7.0, 6), (6, 7.5, 5), (8, 7.5, 7)])
+def test_coach_message_counts_the_last_seven_days(days, oldest, week_days):
+    message, level = push_reminder({**row(days, 36.4), "obs_days": oldest}, 0.70, T)
+    assert level == "coach"
+    assert f"최근 일주일 중 {week_days}일 연습했어요." in message
 
 
 def test_accepts_a_pandas_row():

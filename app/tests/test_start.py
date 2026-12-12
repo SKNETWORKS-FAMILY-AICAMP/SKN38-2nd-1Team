@@ -4,15 +4,35 @@ from math import exp
 
 import pandas as pd
 import pytest
+from streamlit.components.v2.bidi_component.main import _make_trigger_id
+from streamlit.proto.WidgetStates_pb2 import WidgetStates
 from streamlit.testing.v1 import AppTest
 
 import config
 import core
 from components import start
+from components.home import VOCAB_LESSONS
+from components.reminder import push_reminder
 from test_home import _submit
 
 
 ASK = {"id": "first", "slots": [2, 3], "per_day": 1, "band": 2}
+
+
+def test_each_asset_edit_refreshes_both_markup_and_component_data(monkeypatch):
+    app = AppTest.from_file("../app.py", default_timeout=30).run()
+    widget = app.get_by_key(start.KEY).proto
+    revision = json.loads(widget.json)["revision"]
+    assert f'data-revision="{revision}"' in widget.html_content
+
+    monkeypatch.setattr(start.st.components.v2, "component", lambda name, **parts: parts["html"])
+    assets = {"html": "<main></main>", "css": ".flow {}", "js": "export default () => {}"}
+    original = start._start_component(**assets)
+    assert start._start_component(**assets) == original
+    for name, value in assets.items():
+        markup, changed = start._start_component(**{**assets, name: value + "\n"})
+        assert changed != original[1]
+        assert f'data-revision="{changed}"' in markup
 
 
 def test_evidence_in_the_component_matches_the_model_export():
@@ -36,6 +56,7 @@ def test_evidence_in_the_component_matches_the_model_export():
 def test_valid_ask_checks_the_entire_event_before_using_it():
     assert start.valid_ask(ASK)
     assert start.valid_ask({**ASK, "id": "k" * 64, "slots": [6, 0], "per_day": 5, "band": 0})
+    assert start.valid_ask({**ASK, "slots": [0, 6], "today_index": 0, "assumed_today": True})
     for bad in (None, [], {}, {k: v for k, v in ASK.items() if k != "id"}):
         assert not start.valid_ask(bad)
     for fields in (
@@ -44,6 +65,8 @@ def test_valid_ask_checks_the_entire_event_before_using_it():
         {"slots": [False]}, {"slots": [1.0]}, {"slots": ["2"]}, {"slots": [[1]]},
         {"slots": list(range(8))}, {"band": "1"}, {"band": True}, {"band": -1}, {"band": 4},
         {"per_day": 0}, {"per_day": 4}, {"per_day": 6}, {"per_day": True}, {"per_day": 1.0},
+        {"today_index": True}, {"today_index": 7}, {"today_index": -1},
+        {"assumed_today": 1}, {"assumed_today": True}, {"slots": [0, 1], "assumed_today": True},
     ):
         assert not start.valid_ask({**ASK, **fields}), fields
 
@@ -90,6 +113,240 @@ def test_component_handles_later_answers_invalid_events_and_page_changes(monkeyp
         patch.setattr(core, "features_from_answers", bad_row)
         assert submit({**ASK, "id": "failure"}) == {"id": "failure", "ok": False, "error": "bad_input"}
     assert submit({**ASK, "id": "retry"}) == {**result, "id": "retry"}
+
+
+def test_existing_tab_can_submit_on_the_first_run_of_a_new_session():
+    previous = AppTest.from_file("../app.py", default_timeout=30).run()
+    event_id = _make_trigger_id(previous.get_by_key(start.KEY).proto.id, "events")
+    state = WidgetStates()
+    state.widgets.add(id=event_id, json_trigger_value=json.dumps([{"event": "ask", "value": ASK}]))
+
+    resumed = AppTest.from_file("../app.py", default_timeout=30)
+    resumed._run(widget_state=state)
+    assert not resumed.exception
+    result = json.loads(resumed.get_by_key(start.KEY).proto.json)["result"]
+    assert result["id"] == ASK["id"] and result["ok"]
+    assert result["prob"] == start.flow_result(ASK["slots"], ASK["per_day"], ASK["band"])["prob"]
+
+
+def test_service_scores_the_quiz_and_the_following_day_with_the_same_model():
+    result = start.flow_result([1, 2], 1, 1, today_index=1)
+    service = result["service"]
+    current = core.features_from_answers([1, 2], [1, 1, 0], accuracy_band=1)[0]
+    base = current.iloc[0]
+    probability = float(core.predict(current)[0])
+    threshold = core.load_meta()["threshold"]
+    body, level = push_reminder(base, probability, threshold, minutes=1)
+    assert service["threshold"] == round(100 * threshold, 1)
+    assert service["today"]["risk"] == service["evening"]["risk"] == round(100 * probability, 1)
+    assert service["evening"]["send"] and service["evening"]["level"] == level
+    assert service["evening"]["body"] == body and service["evening"]["title"]
+    assert service["today"]["week"] == [True, False, False, False, False, False, False]
+    assert service["today"]["streak"] == 2
+
+    items = service["practice"]["items"]
+    assert len(items) == 5
+    for item, lesson in zip(items, VOCAB_LESSONS.values(), strict=True):
+        assert item["prompt"] == lesson["prompt"] and item["choices"][item["answer"]] == lesson["answer"]
+        assert len(set(item["choices"])) == len(item["choices"]) == 4
+        assert set(lesson["choices"]) <= set(item["choices"])
+    after = current.assign(n_sessions=3, n_active_days=3, sessions_per_active_day=1,
+                           hours_since_last=0, span_days=base.obs_days, sessions_last48h=2,
+                           n_attempts=base.n_attempts + 5, n_rows=base.n_rows + 5)
+    for correct in range(6):
+        after["accuracy"] = (base.accuracy * base.n_attempts + correct) / (base.n_attempts + 5)
+        tomorrow = after.assign(obs_days=base.obs_days + 1, hours_since_last=24, sessions_last48h=1, sessions_prev48h=2)
+        immediate, following = [round(float(p) * 100, 1) for p in core.predict(pd.concat([after, tomorrow]))]
+        assert service["practice"]["after"][correct] == immediate
+        for days in start.GOAL_DAYS:
+            next_day = result["next_by_goal"][str(days)][str(correct)]
+            assert next_day["risk"] == following and next_day["goal_days"] == days
+            assert next_day["week"] == [True, True, False, False, False, False, False]
+            assert next_day["done_days"] == 2 and next_day["left_days"] == max(0, days - 2)
+            assert next_day["streak"] == 3
+    assert service["today"]["if_practice"] == service["practice"]["after"][round(5 * base.accuracy)]
+    skip = result["next_by_goal"]["7"]["skip"]
+    assert skip["week"] == service["today"]["week"] and skip["done_days"] == 1
+    assert skip["streak"] == 0
+    assert skip["risk"] == round(result["rest"] * 100, 1)
+    suggestion = result["next_by_goal"]["7"]["0"]["suggest"]
+    assert suggestion["goal_days"] == 5
+    planned = after.assign(n_sessions=6, n_active_days=6, sessions_last48h=2, sessions_prev48h=2,
+                           obs_days=base.obs_days + 3, span_days=base.obs_days + 3,
+                           n_attempts=base.n_attempts + 20, n_rows=base.n_rows + 20,
+                           accuracy=base.accuracy * (base.n_attempts + 15) / (base.n_attempts + 20))
+    assert suggestion["risk"] == round(float(core.predict(planned)[0]) * 100, 1)
+
+
+def test_service_counts_only_recorded_days_on_each_calendar_week():
+    result = start.flow_result([0, 1, 2], 2, 2, today_index=0)
+    assert result["service"]["today"]["streak"] == 3
+    for path in ("0", "5", "skip"):
+        assert result["next_today_by_goal"]["3"][path]["week"] == [True, False, False, False, False, False, False]
+        assert result["next_today_by_goal"]["3"][path]["done_days"] == 1
+        assert result["next_today_by_goal"]["3"][path]["streak"] == 3
+    restarted = start.flow_result([0, 4, 5], 5, 3, today_index=6, assumed_today=True)
+    assert restarted["service"]["today"]["streak"] == 0
+    assert "최근 일주일 중 2일 연습했어요." in restarted["service"]["evening"]["body"]
+    week = restarted["service"]["today"]["week"]
+    assert week == [False, True, True, False, False, False, False]
+    skip = restarted["next_today_by_goal"]["5"]["skip"]
+    assert skip["week"] == week and skip["risk"] == round(restarted["rest"] * 100, 1)
+    assert skip["previous_week"] == {"done_days": 2, "goal_days": 5}
+    assert skip["streak"] == 0
+    assert restarted["next_today_by_goal"]["5"]["0"]["streak"] == 1
+    assert restarted["next_by_goal"]["5"]["0"]["streak"] == 1
+    assert restarted["next_today_by_goal"]["5"]["0"]["week"] == [*week[:-1], True]
+    assert restarted["next_today_by_goal"]["5"]["0"]["previous_week"] == {"done_days": 3, "goal_days": 5}
+    assert restarted["next_by_goal"]["5"]["skip"]["week"] == [False] * 7
+    assert restarted["next_by_goal"]["5"]["0"]["week"] == [True] + [False] * 6
+
+
+@pytest.mark.parametrize("today_index,monday_path,other_path,practiced_days", [
+    (5, "next_by_goal", "next_today_by_goal", 4),
+    (6, "next_today_by_goal", "next_by_goal", 3),
+])
+def test_monday_morning_includes_the_finished_week(today_index, monday_path, other_path, practiced_days):
+    result = start.flow_result([0, 1, 2], 2, 2, today_index=today_index)
+    assert result["service"]["alarm"]["days"] == 1
+    for goal in range(1, 8):
+        for outcome in ("skip", "0", "1", "2", "3", "4", "5"):
+            morning = result[monday_path][str(goal)][outcome]
+            assert morning["previous_week"] == {
+                "done_days": 3 if outcome == "skip" else practiced_days,
+                "goal_days": goal,
+            }
+            assert "previous_week" not in result[other_path][str(goal)][outcome]
+    default = result["service"]["next"]
+    if today_index == 5:
+        assert default["previous_week"] == {"done_days": 4, "goal_days": 3}
+    else:
+        assert "previous_week" not in default
+
+
+def test_alarm_uses_first_raw_crossing_and_compares_the_same_following_morning():
+    slots = [0, 1, 2]
+    result = start.flow_result(slots, 2, 2, today_index=6)
+    service = result["service"]
+    rows = [core.features_from_answers([s + day for s in slots], counts, accuracy_band=2)[0]
+            for day, counts in enumerate(([4, 2, 0], [2, 4, 0], [0, 4, 2], [0, 2, 4]))]
+    risks = [round(float(p) * 100, 1) for p in core.predict(pd.concat(rows))]
+    assert service["alarm"] == {"days": 1, "risk": risks[1], "curve": [*risks[1:], *([risks[-1]] * 4)]}
+    evening = rows[1].iloc[0]
+    threshold = core.load_meta()["threshold"]
+    message, level = push_reminder(evening, core.predict(rows[1])[0], threshold, minutes=1)
+    assert service["evening"]["risk"] == risks[1] and service["evening"]["send"]
+    assert (service["evening"]["body"], service["evening"]["level"]) == (message, level)
+    assert service["history"] == [
+        {"offset": 0, "risk": risks[0], "send": False, "level": "none", "title": "", "body": ""},
+        {"offset": 1, "risk": risks[1], "send": True, "level": level, "title": service["evening"]["title"],
+         "body": message},
+    ]
+    morning = rows[2].iloc[0]
+    for correct in range(6):
+        with_quiz = rows[2].assign(n_sessions=7, n_active_days=4, sessions_per_active_day=7 / 4,
+                                   sessions_last48h=1, hours_since_last=24, span_days=morning.obs_days - 1,
+                                   n_rows=morning.n_rows + 5, n_attempts=morning.n_attempts + 5,
+                                   accuracy=(morning.accuracy * morning.n_attempts + correct) / (morning.n_attempts + 5))
+        probability = float(core.predict(with_quiz)[0])
+        expected = round(probability * 100, 1)
+        for goal in range(1, 8):
+            path = result["next_by_goal"][str(goal)][str(correct)]
+            assert path["risk"] == path["with_practice"] == expected
+            assert path["send"] is (probability >= threshold)
+            assert path["without_practice"] == risks[2]
+            assert path["streak"] == 4
+            assert path["goal_days"] == goal and path["practice_index"] == 0
+            assert path["week"] == [True] + [False] * 6
+    skip = result["next_by_goal"]["4"]["skip"]
+    expected_score = round(5 * evening.accuracy)
+    assert skip["risk"] == skip["without_practice"] == risks[2]
+    assert skip["streak"] == 0
+    assert skip["with_practice"] == result["next_by_goal"]["4"][str(expected_score)]["with_practice"]
+    assert service["practice"]["after"] != service["practice"]["after_today"]
+    assert service["today"]["if_practice"] == service["practice"]["after_today"][expected_score]
+    near = start.flow_result([0, 2, 6], 2, 2, today_index=0)["service"]
+    assert near["today"]["risk"] == near["threshold"] and near["alarm"]["days"] == 1
+    assert [row["send"] for row in near["history"]] == [False, True]
+
+
+@pytest.mark.parametrize("slots,per_day,correct,expected_send", [
+    ([0, 1, 2], 3, 3, False),
+    ([0, 3, 4, 6], 2, 0, True),
+])
+def test_next_send_uses_the_raw_home_probability_at_the_displayed_threshold(slots, per_day, correct, expected_send):
+    result = start.flow_result(slots, per_day, 2, today_index=6)
+    for goal in result["next_today_by_goal"].values():
+        morning = goal[str(correct)]
+        assert morning["risk"] == result["service"]["threshold"] == 38.0
+        assert morning["send"] is expected_send
+
+
+def test_alarm_today_no_crossing_and_expired_observations(monkeypatch):
+    slots = [3]
+    current = core.features_from_answers(slots, [0, 1, 0], accuracy_band=1)[0]
+    probability = float(core.predict(current)[0])
+    meta = core.load_meta()
+    for threshold, expected_day in ((probability, 0), (1.0, None)):
+        monkeypatch.setattr(core, "load_meta", lambda: {**meta, "threshold": threshold})
+        result = start.flow_result(slots, 1, 1, today_index=4)
+        service = result["service"]
+        pct = round(100 * probability, 1)
+        assert service["alarm"] == {"days": expected_day, "risk": pct, "curve": [pct] * 7}
+        assert service["evening"]["risk"] == pct
+        assert service["evening"]["send"] == (expected_day is not None)
+        assert result["next_by_goal"]["7"]["skip"]["send"] is (expected_day is not None)
+        if expected_day is None:
+            assert service["history"] == [
+                {"offset": day, "risk": pct, "send": False, "level": "none", "title": "", "body": ""}
+                for day in range(7)
+            ]
+            assert service["evening"]["level"] == "none" and not service["evening"]["title"]
+        else:
+            body, level = push_reminder(current.iloc[0], probability, threshold, minutes=1)
+            assert service["history"] == [
+                {"offset": 0, "risk": pct, "send": True, "level": level, "title": service["evening"]["title"],
+                 "body": body}
+            ]
+        assert service["next"]["without_practice"] == pct
+
+
+def test_notification_history_tracks_each_idle_day_when_no_alarm_is_planned(monkeypatch):
+    meta = core.load_meta()
+    monkeypatch.setattr(core, "load_meta", lambda: {**meta, "threshold": 1.0})
+    service = start.flow_result([0, 1, 2, 3], 2, 2, today_index=0)["service"]
+    risks = [service["today"]["risk"], *service["alarm"]["curve"][:6]]
+    assert service["alarm"]["days"] is None and risks[0] != risks[1]
+    assert service["history"] == [
+        {"offset": day, "risk": risk, "send": False, "level": "none", "title": "", "body": ""}
+        for day, risk in enumerate(risks)
+    ]
+
+
+def test_late_alarm_carries_the_last_supported_rest_score_into_the_paired_morning():
+    result = start.flow_result(list(range(7)), 5, 3, today_index=5)
+    alarm = result["service"]["alarm"]
+    last_row = core.features_from_answers([3, 4, 5, 6, 7], [0, 5, 20], accuracy_band=3)[0]
+    last_risk = round(float(core.predict(last_row)[0]) * 100, 1)
+    assert alarm["days"] == 3 and alarm["risk"] == last_risk
+    assert alarm["curve"][2:] == [last_risk] * 5
+    service = result["service"]
+    assert "마지막 연습 후 84.0시간이 지났어요. 최근 일주일 중 4일 연습했어요." in service["evening"]["body"]
+    assert service["history"][-1]["body"] == service["evening"]["body"]
+    assert service["next"]["send"] is False
+    assert service["today"]["streak"] == 7 and service["next"]["streak"] == 1
+    assert [row["offset"] for row in service["history"]] == [0, 1, 2, 3]
+    assert [row["risk"] for row in service["history"]] == [service["today"]["risk"], *alarm["curve"][:3]]
+    assert [row["send"] for row in service["history"]] == [False, False, False, True]
+    options = result["next_by_goal"]["6"]
+    assert options["skip"]["send"] is True
+    assert options["5"]["send"] is False
+    assert options["0"]["streak"] == options["5"]["streak"] == 1
+    assert options["skip"]["streak"] == 0 and result["next_today_by_goal"]["6"]["5"]["streak"] == 7
+    assert options["skip"]["week"] == [False] * 7
+    assert options["5"]["week"] == [False, True, False, False, False, False, False]
+    assert options["5"]["without_practice"] == options["skip"]["risk"] == last_risk
+    assert options["5"]["risk"] == options["5"]["with_practice"]
 
 
 def test_warmup_is_shared_but_a_new_visitor_starts_without_a_result(monkeypatch):

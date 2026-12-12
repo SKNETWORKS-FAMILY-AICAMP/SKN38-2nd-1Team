@@ -10,6 +10,7 @@ import streamlit as st
 
 import config
 import core
+from components.service_result import service_result
 
 HERE = Path(__file__).parent
 ART = HERE.parent / "static" / "img" / "start"
@@ -32,13 +33,30 @@ def _read(name):
     return (HERE / name).read_text(encoding="utf-8")
 
 
-START = st.components.v2.component(
-    "keepgo_start",
-    html=_read("start_hero.html") + f'<section class="flow" id="start" tabindex="-1" aria-label="{COPY["flow"]}"></section>',
+def _start_component(html, css, js):
+    label = COPY["flow"]
+    fingerprint = sha256("\0".join((html, css, js, label)).encode())
+    for source in (config.MODEL_FILE, config.META_FILE, Path(core.__file__), Path(__file__),
+                   HERE / "service_result.py", HERE / "reminder.py", HERE / "home.py", HERE / "start_priors.json"):
+        fingerprint.update(sha256(source.read_bytes()).digest())
+    revision = fingerprint.hexdigest()
+    flow = (f'<section class="flow" id="start" tabindex="-1" aria-label="{label}" '
+            f'data-revision="{revision}"></section>')
+    return st.components.v2.component("keepgo_start", html=html + flow, css=css, js=js), revision
+
+
+START, START_REVISION = _start_component(
+    html=_read("start_hero.html"),
     css="\n".join((_read("start_hero.css"), _read("start_flow.css"),
                    _read("start_phone.css") if (HERE / "start_phone.css").is_file() else "",
+                   _read("service_alarm.css"), _read("service_today.css"), _read("service_notify.css"),
+                   _read("service_practice.css"), _read("service_streak.css"), _read("service_next.css"),
+                   _read("service_my.css"),
                    ".hero {scroll-margin-top: var(--site-nav-h, 48px);}")),
-    js="\n".join(_read(name) for name in ("start_copy.js", "start_hero.js", "start_flow.js", "start.js")),
+    js="\n".join(_read(name) for name in ("start_copy.js", "start_hero.js", "start_flow.js",
+                                         "service_alarm.js", "service_today.js", "service_notify.js",
+                                         "service_practice.js", "service_streak.js", "service_next.js",
+                                         "service_my.js", "start.js")),
 )
 
 
@@ -66,9 +84,12 @@ def _portable_rules():
 
 
 def valid_ask(ask) -> bool:
-    if not isinstance(ask, dict) or ask.keys() != {"id", "slots", "per_day", "band"}:
+    required = {"id", "slots", "per_day", "band"}
+    if not isinstance(ask, dict) or not required <= ask.keys() <= required | {"today_index", "assumed_today"}:
         return False
     slots = ask["slots"]
+    today_index = ask.get("today_index", 0)
+    assumed_today = ask.get("assumed_today", False)
     return (
         isinstance(ask["id"], str) and 1 <= len(ask["id"]) <= 64
         and isinstance(slots, list) and 1 <= len(slots) <= 7
@@ -76,6 +97,9 @@ def valid_ask(ask) -> bool:
         and len(set(slots)) == len(slots)
         and type(ask["per_day"]) is int and ask["per_day"] in PER_DAY
         and type(ask["band"]) is int and 0 <= ask["band"] <= len(core.ACCURACY_CUTS)
+        and type(today_index) is int and 0 <= today_index < 7
+        and type(assumed_today) is bool
+        and (not assumed_today or (0 in slots and all(day == 0 or day >= 4 for day in slots)))
     )
 
 
@@ -115,7 +139,7 @@ def _answer_row(slots, per_day, band):
     return pd.DataFrame([row], columns=core.features()), list(made), []
 
 
-def flow_result(slots: list[int], per_day: int, band: int) -> dict:
+def flow_result(slots: list[int], per_day: int, band: int, *, today_index=None, assumed_today=False) -> dict:
     current, made, warnings = _answer_row(slots, per_day, band)
     if current is None:
         return {"ok": False, "error": "no_recent_activity" if "no_recent_activity" in warnings else "bad_input"}
@@ -126,29 +150,39 @@ def flow_result(slots: list[int], per_day: int, band: int) -> dict:
     for days in GOAL_DAYS:
         later = [*range(days), *(slot + days for slot in slots if slot + days < 8)]
         rows.append(_answer_row(later, per_day, band)[0])
-    predictions = iter(core.predict(pd.concat([row for row in rows if row is not None], ignore_index=True)))
-    prob, tomorrow, *goals = [None if row is None else round(float(next(predictions)), 3) for row in rows]
+    predictions = core.predict(pd.concat([row for row in rows if row is not None], ignore_index=True))
+    values = iter(predictions)
+    prob, tomorrow, *goals = [None if row is None else round(float(next(values)), 3) for row in rows]
 
     # 학습셋 중앙값으로 채운 열은 본인의 답에서 나온 이유로 보여주지 않아요.
     ranked = core.explain(current, top=len(core.features()))
     reasons = [r for r in ranked if r["feature"] in made][:3]
     threshold = core.load_meta()["threshold"]
+    rules = core.answer_rules() if config.DATA_CSV.is_file() else _portable_rules()
+    service = service_result(
+        current.iloc[0], predictions[0], threshold, slots=slots, per_day=per_day, band=band,
+        rules=rules, goals=GOAL_DAYS, today_index=today_index, assumed_today=assumed_today,
+    )
     return {
         "ok": True, "prob": prob, "threshold": threshold, "risk": prob >= threshold, "rest": tomorrow,
+        **service,
         "goals": [{"days": days, "prob": value} for days, value in zip(GOAL_DAYS, goals, strict=True)],
         "reasons": [{"feature": r["feature"], "text": reason_text(r["feature"], r["value"], per_day),
                      "up": r["shap"] > 0, "shap": round(r["shap"], 3)} for r in reasons],
     }
 
 
-def on_ask():
+def on_ask() -> bool:
     sent = getattr(st.session_state.get(KEY), "ask", None)
-    if valid_ask(sent):
-        try:
-            result = flow_result(sent["slots"], sent["per_day"], sent["band"])
-        except ValueError:
-            result = {"ok": False, "error": "bad_input"}
-        st.session_state[RUN] = {"id": sent["id"], **result}
+    if not valid_ask(sent) or (st.session_state.get(RUN) or {}).get("id") == sent["id"]:
+        return False
+    try:
+        result = flow_result(sent["slots"], sent["per_day"], sent["band"],
+                             today_index=sent.get("today_index"), assumed_today=sent.get("assumed_today", False))
+    except ValueError:
+        result = {"ok": False, "error": "bad_input"}
+    st.session_state[RUN] = {"id": sent["id"], **result}
+    return True
 
 
 @st.cache_resource(show_spinner=False)
@@ -176,9 +210,10 @@ def warm():
     }
 
 
-@st.fragment
 def start():
     START(key=KEY, on_ask_change=on_ask, data={
-        "result": st.session_state.get(RUN), "meta": warm(),
+        "revision": START_REVISION, "result": st.session_state.get(RUN), "meta": warm(),
         **_art_data(ART),
     })
+    if on_ask():
+        st.rerun()

@@ -29,13 +29,13 @@ def _since_last(hours):
     return f"마지막 연습 후 {hours:.1f}시간이 지났어요."
 
 
-def push_reminder(row, prob, threshold):
+def push_reminder(row, prob, threshold, *, minutes=5, week_days=None):
     days = int(row["n_active_days"])
     hours = float(row["hours_since_last"])
 
     if prob >= threshold:  # core.metrics_at 과 같은 규칙: 기준과 같으면 위험
         if days <= LIGHT_MAX_DAYS:
-            return "오늘은 가볍게 5분만 복습해 볼까요? 조금씩 학습 습관을 만들어 보세요.", "light"
+            return f"오늘은 가볍게 {minutes}분만 복습해 볼까요? 조금씩 학습 습관을 만들어 보세요.", "light"
         # 3일 이상: 오래 쉬었거나 최근 횟수가 줄었으면 그 이유를 먼저 말해요
         if hours >= PREVENT_MIN_HOURS:
             reason = _since_last(hours) + " "
@@ -43,7 +43,10 @@ def push_reminder(row, prob, threshold):
             reason = "최근 연습 횟수가 줄어들었어요. "
         else:
             reason = ""
-        return (f"{reason}{days}일 동안 쌓아 온 학습 습관을 이어 갈 수 있도록 하루 한 번 복습을 추천해요.", "coach")
+        if week_days is None:
+            oldest_outside_week = row.get("obs_days", 0) > 7
+            week_days = min(7, days - int(oldest_outside_week))
+        return f"{reason}최근 일주일 중 {week_days}일 연습했어요. 하루 한 번 복습을 추천해요.", "coach"
 
     if days >= PREVENT_MIN_DAYS and hours >= PREVENT_MIN_HOURS:
         return f"{_since_last(hours)} 꾸준히 이어 온 학습을 다시 시작해 볼까요?", "prevent"
