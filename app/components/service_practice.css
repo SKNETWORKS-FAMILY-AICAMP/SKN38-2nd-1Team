@@ -1,0 +1,283 @@
+.sv-practice-screen {
+  --sv-practice-radius: var(--service-radius);
+  --sv-practice-pad: 20px;
+  --sv-practice-width: 440px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: white;
+  color: var(--ink);
+  font-size: clamp(16px, var(--t-body), 20px);
+}
+.sv-practice-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  min-height: 56px;
+  width: min(100%, calc(var(--sv-practice-width) + 2 * var(--sv-practice-pad)));
+  margin-inline: auto;
+  padding: 8px var(--sv-practice-pad) 0;
+}
+.sv-practice-header .sv-practice-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  color: var(--muted);
+}
+.sv-practice-back svg {width: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round}
+.sv-practice-meter {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sv-practice-streak {
+  position: absolute;
+  bottom: 100%;
+  left: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--k-safe);
+}
+.sv-practice-progress {
+  height: 14px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--track);
+}
+.sv-practice-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--go);
+}
+.sv-practice-count {
+  color: var(--muted);
+  font-size: .86em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sv-practice-question, .sv-practice-summary, .sv-practice-empty {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-items: safe center;
+  justify-items: center;
+  padding: 12px var(--sv-practice-pad);
+}
+.sv-practice-content, .sv-practice-card {width: min(100%, var(--sv-practice-width)); min-width: 0}
+.sv-practice-question {align-items: stretch}
+.sv-practice-content {display: flex; flex-direction: column}
+.sv-practice-screen .sv-practice-title {
+  margin: 4px 0 0;
+  font-size: clamp(23px, 1.52em, 30px);
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -.035em;
+}
+.sv-practice-prompt-row {display: flex; align-items: center; gap: 12px; margin-block: 12px 18px}
+.sv-practice-question .sv-practice-title {font-size: 1.25em}
+.sv-practice-prompt-row img {width: clamp(56px, 12svh, 96px); aspect-ratio: 1; object-fit: contain}
+.sv-practice-prompt {
+  position: relative;
+  min-width: 0;
+  padding: 10px 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--sv-practice-radius);
+  color: var(--ink);
+  font-size: clamp(21px, 1.7em, 28px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sv-practice-prompt::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  left: -6px;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  background: white;
+  border: solid var(--line);
+  border-width: 0 0 2px 2px;
+}
+.sv-practice-choices {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  margin: auto 0;
+  padding: 0 0 var(--depth);
+  border: 0;
+}
+.sv-practice-option {position: relative; cursor: pointer; min-width: 0}
+.sv-practice-option input {position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: inherit}
+.sv-practice-choices:disabled .sv-practice-option {cursor: default}
+.sv-practice-key, .sv-practice-reaction {display: none}
+.sv-practice-face {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: clamp(44px, 8svh, 60px);
+  padding: 7px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--sv-practice-radius);
+  box-shadow: 0 var(--depth) 0 var(--line);
+  font-weight: 700;
+  text-align: start;
+}
+.sv-practice-option input:checked + .sv-practice-face {background: var(--sel); border-color: var(--sel-edge); color: var(--sel-ink); box-shadow: 0 var(--depth) 0 var(--sel-edge)}
+.sv-practice-choices .sv-practice-option[data-result] .sv-practice-face {background: var(--sv-practice-tint); color: var(--sv-practice-tone); border-color: var(--sv-practice-tone); box-shadow: 0 var(--depth) 0 var(--sv-practice-tone)}
+.sv-practice-option input:focus-visible + .sv-practice-face {outline: 3px solid var(--k-focus); outline-offset: 2px}
+.sv-practice-screen [data-result="right"] {--sv-practice-tone: var(--k-safe); --sv-practice-tint: #eaf5ed}
+.sv-practice-screen [data-result="wrong"] {--sv-practice-tone: var(--k-risk); --sv-practice-tint: #fff0e9}
+.sv-practice-footer {
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 14px var(--sv-practice-pad) max(18px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: white;
+}
+.sv-practice-footer[data-result] {
+  border-color: var(--sv-practice-tint);
+  background: var(--sv-practice-tint);
+  color: var(--sv-practice-tone);
+}
+.sv-practice-feedback {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 100%;
+  min-height: clamp(62px, 9svh, 80px);
+  padding: clamp(16px, 3svh, 25px) var(--sv-practice-pad) 12px;
+  border-radius: var(--sv-practice-radius) var(--sv-practice-radius) 0 0;
+  background: var(--sv-practice-tint);
+}
+.sv-practice-footer .sv-practice-action {width: min(100%, var(--sv-practice-width))}
+.sv-practice-feedback strong {display: flex; align-items: center; gap: 8px; font-size: 1.2em}
+.sv-practice-feedback svg {width: 24px; height: 24px; flex: none; fill: currentColor}
+.sv-practice-feedback path {fill: none; stroke: white; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round}
+.sv-practice-feedback p {padding: 4px 0 0 32px; font-size: .92em}
+.sv-practice-feedback b {text-decoration: underline; text-underline-offset: 3px}
+.sv-practice-footer .sv-practice-action {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--sv-practice-radius);
+  background: var(--go);
+  color: white;
+  font-weight: 800;
+  box-shadow: 0 var(--depth) 0 var(--edge);
+}
+.sv-practice-footer .sv-practice-action:disabled {background: var(--track); color: var(--k-off-ink); box-shadow: none}
+.sv-practice-footer .sv-practice-action:active:enabled {transform: translateY(var(--depth)); box-shadow: none}
+.sv-practice-footer[data-result] .sv-practice-action {background: var(--sv-practice-tone); box-shadow: 0 var(--depth) 0 color-mix(in srgb, var(--sv-practice-tone), black 25%)}
+.sv-practice-card {
+  text-align: center;
+}
+.sv-practice-cheer {width: min(78%, 35svh, 300px); aspect-ratio: 1; object-fit: contain}
+.sv-practice-card .sv-practice-title {color: var(--k-safe)}
+.sv-practice-card > p {margin-top: 6px; color: var(--muted)}
+.sv-practice-risks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0 0;
+}
+.sv-practice-risks > div {
+  --sv-practice-tone: var(--k-go);
+  overflow: hidden;
+  border: 2px solid var(--sv-practice-tone);
+  border-radius: var(--sv-practice-radius);
+}
+.sv-practice-risks > div:nth-child(2) {--sv-practice-tone: var(--k-risk)}
+.sv-practice-risks > div:last-child {--sv-practice-tone: var(--k-safe)}
+.sv-practice-risks dt {padding: 4px; background: var(--sv-practice-tone); color: white; font-size: .8em; font-weight: 700}
+.sv-practice-risks dd {margin: 0; padding: 9px 0; font-size: 1.25em; font-weight: 800; font-variant-numeric: tabular-nums}
+@media (max-width: 719px) {
+  .start-layer:has(.sv-practice-footer[data-result]) > .flow {height: 100%}
+  .sv-practice-footer[data-result] {padding-bottom: calc(var(--home-space) + max(18px, env(safe-area-inset-bottom, 0px)))}
+}
+@media (min-width: 720px) {
+  .sv-practice-screen {
+    --sv-practice-width: 640px;
+    --sv-practice-pad: 32px;
+    --sv-practice-radius: 15px;
+    --depth: 4px;
+    font-size: 18px;
+  }
+  .sv-practice-header {
+    width: min(calc(100% - 128px), calc(var(--sv-practice-width) + 2 * var(--sv-practice-pad)));
+    min-height: clamp(64px, 8svh, 72px);
+    padding-top: 12px;
+  }
+  .sv-practice-progress {height: 16px}
+  .sv-practice-question {align-items: start; padding-block: clamp(32px, 9svh, 112px) 24px}
+  .sv-practice-question .sv-practice-title {font-size: clamp(26px, 2.2vw, 32px)}
+  .sv-practice-prompt-row {gap: 22px; margin-block: 18px 30px}
+  .sv-practice-prompt-row img {width: clamp(92px, 15svh, 136px)}
+  .sv-practice-prompt {padding: 14px 22px; font-size: 30px}
+  .sv-practice-choices {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0}
+  .sv-practice-face {min-height: clamp(84px, 11svh, 104px); gap: 16px; pointer-events: none}
+  .sv-practice-key {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .sv-practice-option input:checked + .sv-practice-face .sv-practice-key,
+  .sv-practice-option[data-result] .sv-practice-key {border-color: currentColor; color: inherit}
+  .sv-practice-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: clamp(104px, 14svh, 140px);
+    gap: 20px;
+    padding: 16px max(var(--sv-practice-pad), calc((100% - 960px) / 2));
+  }
+  .sv-practice-footer .sv-practice-action {grid-column: 2; width: 164px; min-height: 52px}
+  .sv-practice-feedback {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: static;
+    justify-self: stretch;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .sv-practice-reaction {display: block; width: 64px; height: 64px; padding: 5px; border-radius: 50%; background: white}
+  .sv-practice-feedback svg {display: none}
+  .sv-practice-feedback p {padding-left: 0}
+  .sv-practice-card {max-width: 560px}
+  .sv-practice-cheer {width: clamp(160px, 22svh, 200px)}
+  .sv-practice-risks {grid-template-columns: repeat(3, minmax(0, 168px)); justify-content: center; gap: 16px}
+  .sv-practice-risks > div {border-bottom-width: 4px}
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (max-width: 719px) {
+    .sv-practice-screen:not([data-reduced]) .sv-practice-footer[data-result] {animation: sv-practice-rise 200ms var(--ease)}
+  }
+  .sv-practice-screen:not([data-reduced]) .sv-practice-progress i {transition: width 300ms var(--ease)}
+  .sv-practice-screen:not([data-reduced]) .sv-practice-content {animation: sv-practice-fade 160ms var(--ease)}
+  .sv-practice-screen:not([data-reduced]) .sv-practice-cheer {animation: sv-practice-pop 220ms var(--ease)}
+  .sv-practice-screen:not([data-reduced]) .sv-practice-risks {animation: sv-practice-fade 200ms 140ms backwards}
+  @keyframes sv-practice-rise {from {transform: translateY(100%)}}
+  @keyframes sv-practice-fade {from {opacity: 0}}
+  @keyframes sv-practice-pop {from {opacity: 0; transform: scale(.92)}}
+}

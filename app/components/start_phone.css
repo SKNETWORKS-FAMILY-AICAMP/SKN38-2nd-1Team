@@ -205,3 +205,215 @@
   .flow .speaker .notes { width: min(8vw, 52px); }
   .flow .speaker .bubble { flex: 1; max-width: none; }
 }
+
+[data-service-phone] {
+  grid-area: 1 / 1 / -1 / -1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: white;
+  font-size: 16px;
+  --service-radius: calc(15 * var(--u));
+}
+:is(.sv-today-streak, .sv-next-streak) {display: inline-flex; align-items: center; gap: 5px; color: var(--k-risk); font-weight: 750}
+:is(.sv-today-streak, .sv-next-streak) img {width: 32px; height: 32px; object-fit: contain}
+
+[data-service-phone]:has(> [data-service-content]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+[data-service-content] {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+[data-service-tabs] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  background: white;
+  padding: 3px 12px max(4px, env(safe-area-inset-bottom));
+}
+[data-service-tabs] button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+[data-service-tabs] svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+[data-service-tabs] [aria-current] {color: var(--k-safe); font-weight: 800}
+[data-service-tabs] [aria-current] svg {fill: color-mix(in srgb, var(--go) 16%, white)}
+
+[data-service-brand], [data-service-widgets] {display: none}
+
+@media (min-width: 720px) {
+  .flow {
+    --u: 1px;
+    --v: clamp(.82px, .125svh, 1px);
+    --side: 24px;
+    --rail: min(640px, calc(100% - 128px));
+    --chart: 100%;
+    --foot: clamp(88px, 13svh, 140px);
+    --depth: 4px;
+  }
+  [data-service-phone] {width: 100%; height: 100%; --service-radius: 16px}
+  [data-service-phone]:has(> [data-service-content]) {
+    grid-template: minmax(0, 1fr) / 80px minmax(0, 1fr);
+  }
+  [data-service-tabs] {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-flow: column;
+    align-items: stretch;
+    gap: 8px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    padding: 80px 12px 20px;
+  }
+  [data-service-brand] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    margin: 0 0 28px;
+    color: var(--k-safe);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.05em;
+  }
+  [data-service-brand] img {width: 40px; height: 40px; border-radius: 12px}
+  [data-service-tabs] button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 750;
+  }
+  [data-service-tabs] button:hover {background: color-mix(in srgb, var(--line) 32%, white)}
+  [data-service-tabs] button[aria-current] {background: var(--sel); border-color: var(--sel-edge); color: var(--sel-ink)}
+  [data-service-tabs] svg {width: 24px; height: 24px}
+  [data-service-tabs] span, [data-service-brand] strong {display: none}
+  [data-service-content] {
+    grid-area: 1 / 2;
+    width: min(100%, 640px);
+    justify-self: center;
+    scrollbar-width: thin;
+    --t-body: 17px;
+  }
+  .flow > .mid,
+  .flow > .head {
+    width: var(--rail);
+    margin-inline: auto;
+  }
+  .flow .question {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: clamp(24px, 3svh, 36px);
+  }
+  .flow .question .question-head, .flow .question .option-space {width: 100%}
+  .flow .question .speaker {
+    flex-flow: row;
+    align-items: center;
+    justify-content: start;
+    height: auto;
+    padding: 0;
+  }
+  .flow .question .notes {width: clamp(72px, 13svh, 104px)}
+  .flow .question .speaker .bubble {max-width: 70%; font-size: 18px; border-radius: 16px}
+  .flow .question .bubble.side::after {left: auto; right: calc(100% - 1px); top: 52%; transform: none}
+  .flow .solitude .alone .pose {width: clamp(144px, 18svh, 160px)}
+  .flow .question .option-space {flex: none; padding: 0 2px 8px}
+  .flow .question .options:not(.two), .flow .question .options.two {width: min(480px, 100%); gap: 12px}
+  .flow .question .face {min-height: 60px; border-radius: 16px; font-size: 17px}
+  .flow .goal .options {width: 100%}
+  .flow .goal .face {min-height: 52px}
+  .flow .foot {width: 100%; border-top-width: 2px}
+  .flow .foot .foot-inner {width: min(1040px, calc(100% - 96px)); justify-content: flex-end}
+  .flow .foot-inner.narrow .secondary {margin-right: auto}
+  .flow .foot-inner :is(.primary,.secondary) {flex: 0 1 auto; min-width: 156px; min-height: 46px; font-size: 17px}
+  .flow .goal-stack, .flow .result-stack {width: 100%; grid-template-columns: minmax(0, 1fr); gap: 8px}
+  .flow .goal .goal-choices {width: 100%}
+  .flow .s8 .calendar {height: clamp(64px, 12svh, 118px)}
+}
+
+@media (min-width: 1100px) {
+  [data-service-phone]:has(> [data-service-content]) {
+    grid-template-columns: clamp(200px, 17vw, 256px) minmax(24px, 1fr) minmax(0, 640px) 48px 320px minmax(24px, 1fr);
+  }
+  [data-service-content] {grid-column: 3}
+  [data-service-tabs] {padding-inline: 18px}
+  [data-service-brand] {justify-content: flex-start; padding-inline: 12px}
+  [data-service-tabs] span, [data-service-brand] strong {display: block}
+  [data-service-tabs] button {justify-content: flex-start; padding-inline: 16px}
+  [data-service-widgets] {
+    grid-area: 1 / 5;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    padding: 24px 0;
+    scrollbar-width: thin;
+  }
+  [data-service-widgets] section {
+    border: 2px solid var(--line);
+    border-radius: var(--service-radius);
+    padding: 16px;
+    background: white;
+  }
+  [data-service-widgets] h3 {margin: 0 0 12px; font-size: 17px; letter-spacing: -.035em}
+  [data-service-widgets] p {font-size: 15px; color: var(--k-ink-2); font-variant-numeric: tabular-nums}
+  [data-service-widgets] ul {display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; list-style: none}
+  [data-service-widgets] li {display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 13px}
+  [data-service-widgets] li i {
+    width: 26px; height: 26px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--track);
+  }
+  [data-service-widgets] [data-active="true"] i {background: var(--go)}
+  [data-service-widgets] svg {width: 17px; fill: none; stroke: white; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round}
+  [data-service-widgets] [aria-current] i {outline: 2px solid var(--go); outline-offset: 2px}
+  [data-service-widgets] [aria-current] span {font-weight: 800; color: var(--k-safe)}
+  [data-widget-goal] progress {display: block; width: 100%; height: 9px; margin-block: 6px 8px; border: 0; border-radius: 9px; overflow: hidden; background: var(--track); accent-color: var(--go); appearance: none}
+  [data-widget-goal] progress::-webkit-progress-bar {background: var(--track)}
+  [data-widget-goal] progress::-webkit-progress-value {background: var(--go); border-radius: inherit}
+  [data-widget-goal] progress::-moz-progress-bar {background: var(--go)}
+  [data-service-widgets] [data-widget-risk="true"] p {color: var(--k-risk)}
+}
+
+.flow .flow-explanation {
+  width: min(calc(100% - 32px), 640px);
+  margin: auto;
+  padding-block: 12px;
+  text-align: start;
+}
+.flow .flow-explanation h2 {font-size: 20px; margin-bottom: 16px}
+.flow .flow-explanation ul {list-style: none}
+.flow .flow-explanation li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.flow .flow-explanation li b {flex-shrink: 0; color: var(--k-ink-2)}
+.flow .flow-explanation .warning, .flow .flow-explanation .hint {margin-top: 14px; font-size: 15px; color: var(--muted)}
+.flow[data-picked] .goal .goal-pace {display: inline}
+@media (min-width: 720px) {
+  .flow .flow-explanation {margin: 0 auto}
+}

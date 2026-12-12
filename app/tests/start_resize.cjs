@@ -1,4 +1,3 @@
-// node tests/start_resize.cjs webkit http://127.0.0.1:8661/
 const assert = require("node:assert/strict");
 const {chromium, webkit} = require("playwright");
 
@@ -6,44 +5,53 @@ async function check() {
   const [engine = "webkit", url = "http://127.0.0.1:8661/"] = process.argv.slice(2);
   const browser = await ({chromium, webkit})[engine].launch({executablePath: process.env.BROWSER_PATH});
   try {
-    const page = await browser.newPage({viewport: {width: 2560, height: 1440}, reducedMotion: "reduce"});
+    const page = await browser.newPage({viewport: {width: 1280, height: 720}, reducedMotion: "reduce"});
     const main = page.locator('[data-testid="stMain"]');
-    const flow = page.locator(".flow");
-    const start = page.locator(".hero [data-start]").first();
-    const top = () => flow.evaluate(el => el.getBoundingClientRect().top);
+    const layer = page.locator(".start-layer");
+    const icon = page.locator(".hero [data-open]");
+    const choice = layer.locator('[data-slot="0"]');
     const scrollTop = () => main.evaluate(el => el.scrollTop);
+    const settled = () => layer.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+    async function fillsViewport() {
+      const {width, height} = page.viewportSize();
+      assert.deepEqual(await layer.boundingBox(), {x: 0, y: 0, width, height});
+    }
+
     await page.goto(url);
-    await start.click();
-    await page.waitForTimeout(200);
-    assert.ok(Math.abs(await top()) <= 1);
-
-    await page.setViewportSize({width: 1100, height: 640});
-    await page.waitForTimeout(250);
-    assert.ok(Math.abs(await top()) <= 1, "The flow moved when the window shrank");
-
-    // 직접 위로 스크롤하면 주소에 #start가 남아 있어도 메뉴와 첫 화면을 유지해요.
-    await page.mouse.move(20, 240);
-    await page.mouse.wheel(0, -2400);
-    await page.waitForFunction(() => document.querySelector('[data-testid="stMain"]').scrollTop === 0);
-    assert.equal(new URL(page.url()).hash, "#start");
+    await icon.click();
+    await fillsViewport();
+    assert.equal(await layer.evaluate(el => el.getAnimations().length), 0);
+    assert.equal(await layer.locator("[data-name]").evaluate(input => input.matches(":focus")), true);
+    assert.equal(await layer.locator("[data-next]").isDisabled(), true);
+    await layer.locator("[data-skip-name]").click();
+    await choice.check();
+    const backgroundTop = await scrollTop();
     await page.setViewportSize({width: 390, height: 844});
-    await page.waitForTimeout(250);
-    assert.equal(await scrollTop(), 0);
+    await fillsViewport();
+    await page.mouse.move(25, 240);
+    await page.mouse.wheel(0, 1200);
+    assert.equal(await scrollTop(), backgroundTop);
 
-    // 앱이 시작한 부드러운 이동 도중 회전해도 마지막에 새 화면에 도착해요.
+    await layer.locator(".start-home").click();
+    await layer.waitFor({state: "hidden"});
     await page.emulateMedia({reducedMotion: "no-preference"});
-    await start.click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="stMain"]').scrollTop > 0);
+    await page.locator(".hero [data-start]").click();
     await page.setViewportSize({width: 844, height: 390});
-    await page.waitForTimeout(800);
-    assert.ok(Math.abs(await top()) <= 1, "The rotation interrupted entry");
+    await settled();
+    await fillsViewport();
+    assert.equal(await choice.isChecked(), true);
 
-    const previousTop = await scrollTop();
     await page.goBack();
-    await page.waitForFunction(y => document.querySelector('[data-testid="stMain"]').scrollTop < y, previousTop);
+    await layer.waitFor({state: "hidden"});
     await page.setViewportSize({width: 1920, height: 1080});
-    await page.waitForTimeout(800);
-    assert.equal(await scrollTop(), 0, "Back should finish at the hero");
+    await page.goForward();
+    await layer.waitFor();
+    await settled();
+    await fillsViewport();
+    assert.equal(await choice.isChecked(), true);
+    await page.keyboard.press("Escape");
+    await layer.waitFor({state: "hidden"});
+    assert.equal(await scrollTop(), backgroundTop);
     console.log(engine, "passed");
   } finally {
     await browser.close();

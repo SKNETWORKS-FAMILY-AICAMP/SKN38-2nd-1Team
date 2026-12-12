@@ -8,29 +8,37 @@ const HERO_COPY = {
   mapNote: "지금\n연습할 시간",
   icon: "킵고",
   open: "킵고 앱 열기",
-  greeting: "안녕하세요!\n저는 킵고예요.",
   pill: "가입 없이, 질문 3개",
   cohort: count => count.toLocaleString("ko-KR") + "명의 기록으로 만들었어요",
-  start: "시작하기"
+  start: "시작하기",
+  resume: "이어 하기"
 };
 
 function makeHero(root, data) {
   const hero = root.querySelector(".hero");
   const find = selector => hero.querySelector(selector);
   for (const node of hero.querySelectorAll("[data-copy]")) {
-    node.textContent = HERO_COPY[node.dataset.copy];
+    const copy = HERO_COPY[node.dataset.copy];
+    if (!node.closest(".hero-copy")) {
+      node.textContent = copy;
+      continue;
+    }
+    const [first, ...parts] = copy.split(HERO_COPY.icon);
+    node.textContent = first;
+    for (const part of parts) {
+      const brand = document.createElement("span");
+      brand.className = "brand-accent";
+      brand.textContent = HERO_COPY.icon;
+      node.append(brand, part);
+    }
   }
   const learners = data?.meta?.learners;
   if (Number.isInteger(learners) && learners > 0) {
     find(".pill-copy").textContent += "\n" + HERO_COPY.cohort(learners);
   }
-  find(".welcome-pose").src = data?.mascots?.hello || "app/static/img/start/pose-hello.webp";
   const icon = find("[data-open]");
   icon.setAttribute("aria-label", HERO_COPY.open);
 
-  const now = new Date();
-  find(".clock").textContent = now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
-  find(".poster-date").textContent = now.toLocaleDateString("ko-KR", {month: "long", day: "numeric", weekday: "long"});
   function addIcons(selector, names) {
     const group = find(selector);
     for (const name of names) {
@@ -46,8 +54,20 @@ function makeHero(root, data) {
   // 달력 아이콘은 휴대폰처럼 오늘 날짜를 보여 줘요.
   const today = document.createElement("span");
   today.className = "today";
-  today.innerHTML = "<b>" + now.toLocaleDateString("ko-KR", {weekday: "short"}) + "</b>" + now.getDate();
+  const weekday = document.createElement("b");
+  const dayNumber = document.createTextNode("");
+  today.append(weekday, dayNumber);
   find(".grid").append(today);
+  const clock = find(".clock"), posterDate = find(".poster-date");
+  function updateClock() {
+    const now = new Date();
+    clock.textContent = now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+    posterDate.textContent = now.toLocaleDateString("ko-KR", {month: "long", day: "numeric", weekday: "long"});
+    weekday.textContent = now.toLocaleDateString("ko-KR", {weekday: "short"});
+    dayNumber.data = String(now.getDate());
+  }
+  updateClock();
+  const clockTimer = setInterval(updateClock, 30_000);
 
   // 460 × 640 화면을 사진 속 유리의 네 모서리에 맞춰 기울여요.
   function project(selector, corners) {
@@ -90,14 +110,14 @@ function makeHero(root, data) {
   const size = new ResizeObserver(([entry]) => fit(entry.contentRect.width));
   size.observe(device);
 
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
   const controller = new AbortController();
   const options = {signal: controller.signal};
+  document.addEventListener("pointerdown", () => hero.setAttribute("data-pointer-focus", ""), options);
+  document.addEventListener("keydown", () => hero.removeAttribute("data-pointer-focus"), options);
   const picture = find(".picture");
   const showBacking = () => hero.classList.add("photo-missing");
   picture.addEventListener("error", showBacking, options);
   if (picture.complete && !picture.naturalWidth) showBacking();
-  const start = find("[data-start]");
   let pendingPoses = Object.values(data?.mascots || {});
   function warmFlow() {
     for (const src of pendingPoses) {
@@ -108,43 +128,25 @@ function makeHero(root, data) {
     }
     pendingPoses = [];
   }
-  let opening, handoff;
-  function reset() {
-    clearTimeout(opening);
-    clearTimeout(handoff);
-    hero.classList.remove("pressed", "opening");
-  }
-  function press() {
-    if (hero.classList.contains("pressed")) return;
-    warmFlow();
-    hero.classList.add("hint-used");
-    if (still.matches) {
-      start.click();
-      return;
+  return {
+    updateClock,
+    setResumable(resumable) {
+      find("[data-start]").textContent = resumable ? HERO_COPY.resume : HERO_COPY.start;
+    },
+    prepare() {
+      warmFlow();
+      hero.classList.add("hint-used");
+    },
+    screenRect() {
+      const left = find(".half.left").getBoundingClientRect();
+      const right = find(".half.right").getBoundingClientRect();
+      const top = Math.min(left.top, right.top);
+      return {left: left.left, top, width: right.right - left.left, height: Math.max(left.bottom, right.bottom) - top};
+    },
+    stop() {
+      clearInterval(clockTimer);
+      controller.abort();
+      size.disconnect();
     }
-    hero.classList.add("pressed");
-    opening = setTimeout(() => hero.classList.add("opening"), 120);
-    // 스크롤, 포커스, 뒤로 가기는 공통 이동 함수가 맡아요.
-    handoff = setTimeout(() => start.click(), 820);
-  }
-  find(".screens").addEventListener("click", press, options);
-  start.addEventListener("click", () => {
-    warmFlow();
-    hero.classList.add("hint-used");
-    clearTimeout(handoff);
-  }, options);
-  for (const event of ["wheel", "touchmove"]) {
-    window.addEventListener(event, reset, {passive: true, ...options});
-  }
-  const navHeight = parseFloat(getComputedStyle(hero).getPropertyValue("--nav")) || 48;
-  const eye = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) reset();
-  }, {rootMargin: "-" + (navHeight + 2) + "px 0px 0px"});
-  eye.observe(hero);
-  return {stop() {
-    controller.abort();
-    size.disconnect();
-    eye.disconnect();
-    reset();
-  }};
+  };
 }

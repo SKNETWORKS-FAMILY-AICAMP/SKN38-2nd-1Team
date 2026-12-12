@@ -1,63 +1,120 @@
-const startMounts = new WeakMap();
-let startVisited = false;
-
 export default function ({parentElement: root, data, setTriggerValue}) {
-  const mounted = startMounts.get(root);
-  if (mounted) {
+  const box = root.querySelector(".flow");
+  if (!box || box.dataset.revision !== data?.revision) return;
+  const mounted = root.keepGoStart;
+  if (mounted && mounted.box === box) {
     mounted.ask = value => setTriggerValue("ask", value);
     mounted.flow.update(data);
     return mounted.stop;
   }
+  if (mounted) {
+    mounted.stop();
+    flowMemory = mounted.state;
+  }
 
-  const app = {ask: value => setTriggerValue("ask", value)};
+  const app = {box, ask: value => setTriggerValue("ask", value)};
   const hero = root.querySelector(".hero");
-  const box = root.querySelector(".flow");
-  const main = document.querySelector('[data-testid="stMain"]');
-  const listeners = new AbortController();
-  const events = {signal: listeners.signal};
-  let entryFocus = hero.querySelector("[data-open], [data-start]");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const screens = hero.querySelector(".screens");
+  const layer = root.querySelector(".start-layer");
+  const home = layer.querySelector(".start-home");
+  layer.append(box);
   const heroView = makeHero(root, data);
   app.flow = makeFlow(root, value => app.ask(value));
+  app.state = flowMemory;
   app.flow.update(data);
+  function updateHeroPill() {
+    heroView.setResumable(Boolean(app.state.step || app.state.base || app.state.name.trim()));
+  }
+  updateHeroPill();
 
-  const flowTop = () => box.getBoundingClientRect().top - main.getBoundingClientRect().top;
-  const offset = section => section === hero ? main.scrollTop : flowTop();
-  const viewport = () => [main.clientWidth, main.clientHeight, window.devicePixelRatio].join("/");
-  let lastViewport = viewport();
-  let reading = hero, navigating = false, resizing = false, idle;
-  function settle({type}) {
-    if (type === "resize") resizing = true;
-    if (type === "scrollend") navigating = false;
-    clearTimeout(idle);
-    idle = setTimeout(() => {
-      if (navigating && "onscrollend" in main) return;
-      const size = viewport();
-      if (resizing || size !== lastViewport) {
-        if (!navigating && main.scrollTop <= 1) reading = hero;
-        if (reading && Math.abs(offset(reading)) > .5) reading.scrollIntoView({block: "start", behavior: "instant"});
-      } else {
-        const top = flowTop();
-        reading = top < -1 ? null : top < main.clientHeight / 2 ? box : hero;
+  const listeners = new AbortController();
+  const events = {signal: listeners.signal};
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const homePath = location.pathname;
+  let expanded = false;
+  let returningHome = false;
+  let motion;
+  let entryFocus = hero.querySelector("[data-open]");
+  let lastFocus;
+
+  function release() {
+    layer.close();
+    if (document.keepGoServiceLayer === layer) {
+      delete document.keepGoServiceLayer;
+      document.documentElement.removeAttribute("data-keepgo-open");
+    }
+  }
+
+  function setOpen(open, animate = true) {
+    if (expanded === open) return;
+    expanded = open;
+    const phone = heroView.screenRect();
+    if (open) {
+      heroView.prepare();
+      if (!layer.open) layer.showModal();
+      document.keepGoServiceLayer = layer;
+      document.documentElement.setAttribute("data-keepgo-open", "");
+      const focus = box.querySelector("[data-name]") ||
+        (box.contains(lastFocus) ? lastFocus : box.querySelector("[data-focus], .bubble[tabindex]"));
+      (focus || box).focus({preventScroll: true});
+    }
+    app.flow.setOpen(open);
+
+    function finish() {
+      motion = null;
+      if (!open) {
+        heroView.updateClock();
+        updateHeroPill();
+        release();
+        entryFocus.focus({preventScroll: true});
       }
-      lastViewport = size;
-      resizing = navigating = false;
-    }, 80);
+    }
+    if (!animate || reduced.matches || !phone.width || !phone.height) {
+      motion?.cancel();
+      finish();
+      return;
+    }
+    if (motion) {
+      motion.onfinish = finish;
+      motion.reverse();
+      return;
+    }
+    const scale = Math.max(phone.width / layer.clientWidth, phone.height / layer.clientHeight);
+    const cropX = Math.max(0, (layer.clientWidth - phone.width / scale) / 2);
+    const cropY = Math.max(0, (layer.clientHeight - phone.height / scale) / 2);
+    const x = phone.left - cropX * scale;
+    const y = phone.top - cropY * scale;
+    const small = {
+      transform: `translate(${x}px, ${y}px) scale(${scale})`,
+      clipPath: `inset(${cropY}px ${cropX}px round 32px)`
+    };
+    const full = {transform: "none", clipPath: "inset(0px 0px round 0px)"};
+    motion = layer.animate([small, full], {
+      duration: 500,
+      direction: open ? "normal" : "reverse",
+      easing: "cubic-bezier(.2,.8,.2,1)"
+    });
+    motion.onfinish = finish;
   }
-  // 확대 중에 생긴 스크롤은 창과 확대 비율이 자리 잡은 뒤에 구분해요.
-  main.addEventListener("scroll", settle, events);
-  main.addEventListener("scrollend", settle, events);
-  window.addEventListener("resize", settle, events);
-  window.visualViewport?.addEventListener("resize", settle, events);
-  function scrollSection(section, smooth) {
-    reading = section;
-    navigating = smooth && !reduce.matches && Math.abs(offset(section)) > 1;
-    section.scrollIntoView({block: "start", behavior: navigating ? "smooth" : "instant"});
+
+  function requestClose() {
+    if (!expanded || returningHome) return;
+    if (location.hash === "#start" && history.state?.keepGoEntry) {
+      returningHome = true;
+      history.back();
+      return;
+    }
+    const url = new URL(location.href);
+    url.hash = "";
+    history.replaceState(history.state, "", url);
+    setOpen(false);
   }
-  function showFlow(smooth) {
-    scrollSection(box, smooth);
-    (box.querySelector(".bubble[tabindex], [data-focus]") || box).focus({preventScroll: true});
+
+  function followURL() {
+    returningHome = false;
+    if (location.pathname === homePath) setOpen(location.hash === "#start");
   }
+
   function click(event) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const path = event.composedPath();
@@ -65,57 +122,56 @@ export default function ({parentElement: root, data, setTriggerValue}) {
       const link = document.querySelector('.st-key-site-menu a:is([href="why"], [href$="/why"])');
       if (link) {
         event.preventDefault();
+        setOpen(false, false);
         link.click();
       }
       return;
     }
-    const entry = path.find(node =>
-      node.hasAttribute?.("data-start") || node.getAttribute?.("href") === "#start");
-    if (!entry) return;
+    const entry = path.find(node => node.hasAttribute?.("data-start") ||
+      node === screens || node.getAttribute?.("href") === "#start");
+    if (!entry || expanded) return;
     event.preventDefault();
-    const active = hero.getRootNode().activeElement;
-    if (hero.contains(active) && active.tabIndex >= 0) entryFocus = active;
-    if (entry.hasAttribute("data-start")) app.flow.restart();
-    if (location.hash !== "#start") history.pushState(history.state, "", "#start");
-    showFlow(true);
+    entryFocus = entry.matches("button, a") ? entry : hero.querySelector("[data-open]");
+    if (location.hash !== "#start") history.pushState({...history.state, keepGoEntry: true}, "", "#start");
+    setOpen(true);
   }
-  const homePath = location.pathname;
-  function pop() {
-    if (location.pathname !== homePath) return;
-    if (location.hash === "#start") showFlow(true);
-    else {
-      scrollSection(hero, true);
-      entryFocus?.focus({preventScroll: true});
-    }
-  }
+
+  home.addEventListener("click", requestClose, events);
+  layer.addEventListener("cancel", event => {
+    if (event.target !== layer) return;
+    event.preventDefault();
+    requestClose();
+  }, events);
+  box.addEventListener("focusin", event => { lastFocus = event.target; }, events);
   document.addEventListener("click", click, events);
-  window.addEventListener("popstate", pop, events);
+  window.addEventListener("popstate", followURL, events);
+  window.addEventListener("hashchange", followURL, events);
 
   const url = new URL(location.href);
-  let frame;
-  const reload = !startVisited && performance.getEntriesByType("navigation")[0]?.type === "reload";
-  startVisited = true;
-  if (url.searchParams.get("view") === "demo") {
+  if (!document.keepGoStartVisited && performance.getEntriesByType("navigation")[0]?.type === "reload" &&
+      url.hash === "#start") {
+    url.hash = "";
+    history.replaceState({...history.state, keepGoEntry: false}, "", url);
+  } else if (url.searchParams.get("view") === "demo") {
     url.searchParams.delete("view");
     url.hash = "start";
     history.replaceState(history.state, "", url);
-    frame = requestAnimationFrame(() => showFlow(false));
-  } else if (url.hash === "#start") {
-    if (reload) {
-      url.hash = "";
-      history.replaceState(history.state, "", url);
-      frame = requestAnimationFrame(() => scrollSection(hero, false));
-    } else frame = requestAnimationFrame(() => showFlow(false));
   }
+  document.keepGoStartVisited = true;
+  if (url.hash === "#start") setOpen(true, false);
 
   app.stop = () => {
-    cancelAnimationFrame(frame);
-    clearTimeout(idle);
+    if (root.keepGoStart !== app) return;
+    delete root.keepGoStart;
     listeners.abort();
+    if (motion) {
+      motion.onfinish = null;
+      motion.cancel();
+    }
+    if (document.keepGoServiceLayer === layer) release();
     app.flow.stop();
     heroView.stop();
-    startMounts.delete(root);
   };
-  startMounts.set(root, app);
+  root.keepGoStart = app;
   return app.stop;
 }

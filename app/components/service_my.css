@@ -1,0 +1,174 @@
+.sv-my-screen {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: color-mix(in srgb, var(--track) 45%, white);
+  color: var(--ink);
+  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  font-size: 16px;
+  line-height: 1.4;
+}
+.sv-my-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--service-radius);
+  background: white;
+}
+.sv-my-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--go) 10%, white);
+}
+.sv-my-avatar img {width: 100%; height: 100%; object-fit: contain}
+.sv-my-screen .sv-my-title {margin: 0 0 14px; font-size: 28px; letter-spacing: -.04em}
+.sv-my-profile p, .sv-my-upcoming {display: block; margin-top: 3px; font-size: 14px; font-weight: 500; color: var(--muted)}
+.sv-my-profile strong {font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.04em}
+.sv-my-profile > div {min-width: 0; overflow-wrap: anywhere}
+.sv-my-group {margin-top: 16px}
+.sv-my-group h3 {margin: 0 0 5px 10px; font-size: 14px; font-weight: 750; color: var(--k-ink-2)}
+.sv-my-list {margin: 0; padding: 0 14px; background: white; border-radius: var(--service-radius)}
+.sv-my-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  gap: 12px;
+  padding: 4px 0;
+  font-weight: 650;
+}
+.sv-my-row + .sv-my-row {border-top: 1px solid var(--line)}
+.sv-my-row dt {flex: none}
+.sv-my-row dd {margin: 0; color: var(--muted); text-align: right; font-size: 14px; font-weight: 600}
+.sv-my-screen .sv-my-history {padding-inline: 14px; list-style: none}
+.sv-my-history li {display: grid; gap: 3px; padding-block: 12px}
+.sv-my-history li + li {border-top: 1px solid var(--line)}
+.sv-my-history-date, .sv-my-history p {color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums}
+.sv-my-history strong {overflow-wrap: anywhere; font-size: 16px}
+.sv-my-stepper {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  gap: 4px;
+}
+.sv-my-stepper button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: inherit;
+  border: 2px solid var(--line);
+  box-shadow: 0 2px 0 var(--line);
+  background: white;
+  color: var(--k-ink-2);
+  font-size: 22px;
+  line-height: 1;
+}
+.sv-my-stepper button:disabled {color: var(--k-arrow); opacity: .65}
+.sv-my-days {min-width: 2.6em; text-align: center; font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums}
+.sv-my-alarm-row {min-height: 68px}
+.sv-my-group .sv-my-alarm-row:has(+ .sv-my-times:not([hidden])) {margin-bottom: 4px}
+.sv-my-row .sv-my-switch {
+  appearance: none;
+  position: relative;
+  width: 47px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--k-arrow);
+  border-radius: 20px;
+  margin: 0;
+  background: var(--track);
+  cursor: pointer;
+}
+.sv-my-switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #15201a45;
+}
+.sv-my-row .sv-my-switch:checked {border-color: var(--go); background: var(--go)}
+.sv-my-switch:checked::before {transform: translateX(19px)}
+.sv-my-times {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--service-radius);
+  background: color-mix(in srgb, var(--track) 45%, white);
+}
+.sv-my-times[hidden] {display: none}
+.sv-my-list:has(.sv-my-times:not([hidden])) {padding-bottom: 12px}
+.sv-my-times::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 18px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: inherit;
+}
+.sv-my-chip input:not(:checked) + span {background: white}
+.sv-my-list .sv-my-week {display: grid; grid-template-columns: repeat(7, 1fr); list-style: none; padding: 10px 0; margin: 0}
+.sv-my-week li {display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted)}
+.sv-my-week i {display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--track)}
+.sv-my-week [data-done="true"] i {background: var(--go)}
+.sv-my-week [data-done="true"] i::after {content: ""; width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg)}
+.sv-my-screen .sv-my-restart {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 18px 0 0;
+  padding: 6px 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 var(--line);
+  background: white;
+  color: var(--k-ink-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+.sv-my-screen .sv-my-reset-note {margin-top: 8px; color: var(--muted); font-size: 13px}
+@media (min-width: 720px) {
+  .sv-my-screen {
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    margin-inline: auto;
+    padding: 24px clamp(16px, 2vw, 32px) 32px;
+    overflow: visible;
+    background: white;
+  }
+  .sv-my-profile {padding: 0 0 18px; border-bottom: 2px solid var(--line); border-radius: 0}
+  .sv-my-avatar {width: 72px; height: 72px}
+  .sv-my-group {margin-top: 28px}
+  .sv-my-group h3 {margin: 0 0 8px; color: var(--muted); font-size: 15px}
+  .sv-my-list {padding-inline: 20px; border: 2px solid var(--line); border-radius: 16px}
+  .sv-my-screen .sv-my-history {padding-inline: 20px}
+  .sv-my-row {min-height: 56px; font-size: 17px}
+  .sv-my-row + .sv-my-row {border-top-width: 2px}
+  .sv-my-row dd {font-size: 16px}
+  .sv-my-alarm-row {min-height: 72px}
+  .sv-my-screen .sv-my-restart {width: auto; margin-top: 24px}
+}
+@media (min-width: 1100px) {
+  .sv-my-record {display: none}
+}
+@media (forced-colors: active) {
+  .sv-my-switch:checked::before, .sv-my-week [data-done="true"] i {background: Highlight}
+  .sv-my-switch::before, .sv-my-week i {border: 1px solid ButtonText}
+}

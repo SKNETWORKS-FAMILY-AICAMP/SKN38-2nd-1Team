@@ -1,0 +1,108 @@
+.sv-today-screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.3svh, 22px);
+  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+}
+
+.sv-today-header {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px}
+.sv-today-header h2 {font-size: 24px; letter-spacing: -.045em}
+
+.sv-today-week {
+  border: 2px solid var(--line);
+  border-radius: var(--service-radius);
+  padding: 15px 12px 18px;
+}
+.sv-today-week h3 {margin: 0 0 14px 4px; font-size: 19px}
+.sv-today-week-heading {display: flex; align-items: baseline; justify-content: space-between; gap: 6px}
+.sv-today-week-heading span, .sv-today-schedule p {font-size: 14px; font-weight: 650; color: var(--muted)}
+.sv-today-schedule {text-align: center}
+.sv-today-dots {display: grid; grid-template-columns: repeat(7, 1fr); list-style: none}
+.sv-today-dots li {position: relative; isolation: isolate; display: grid; justify-items: center}
+.sv-today-dots span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: white;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 750;
+}
+.sv-today-dots [data-done="true"] span {background: var(--go); border-color: var(--go); color: white}
+.sv-today-dots [data-done="true"] + [data-done="true"]::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: calc(50% + 15px);
+  width: calc(100% - 30px);
+  height: 4px;
+  background: var(--go);
+}
+.sv-today-dots [aria-current] span {outline: 2px solid var(--go); outline-offset: 2px}
+
+.sv-today-mission {
+  padding: 20px;
+  border-radius: var(--service-radius);
+  background: color-mix(in srgb, var(--go) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--go) 20%, white);
+}
+.sv-today-mission p {color: var(--k-safe); font-size: 16px; font-weight: 750}
+.sv-today-mission h3 {margin: 8px 0 0; font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -.045em}
+.sv-today-mission small {display: block; margin-bottom: 14px; color: var(--muted); font-size: 15px}
+.sv-today-mission .sv-today-start {
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--service-radius);
+  background: var(--go);
+  box-shadow: 0 var(--depth) 0 var(--edge);
+  color: white;
+  font-weight: 800;
+}
+.sv-today-mission .sv-today-start:active {transform: translateY(var(--depth)); box-shadow: none}
+.sv-today-screen .sv-today-evening {min-height: 44px; color: var(--muted); font-weight: 700}
+.sv-today-evening::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 2px 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+
+.sv-today-brief {display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px}
+.sv-today-brief img {width: min(42%, 96px); aspect-ratio: 1; object-fit: contain}
+.sv-today-screen .sv-today-insight {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px;
+  align-self: flex-start; border-radius: 10px; padding: 7px 10px;
+  background: color-mix(in srgb, var(--track) 50%, white); color: var(--muted); font-size: 13px;
+}
+.sv-today-insight[data-risk="true"] span {color: var(--k-risk)}
+.sv-today-insight b {color: var(--k-ink-2)}
+.sv-today-schedule {margin-top: auto}
+@media (min-width: 720px) {
+  .sv-today-screen {justify-content: flex-start; gap: 24px; padding: 24px 0 32px}
+  .sv-today-header h2 {font-size: 32px}
+  .sv-today-mission {padding: clamp(24px, 3vw, 36px); border-radius: 22px}
+  .sv-today-brief {min-height: 124px; margin-bottom: 18px}
+  .sv-today-brief img {width: 96px}
+  .sv-today-schedule {margin: 0; text-align: right}
+}
+@media (min-width: 1100px) {
+  .sv-today-overview, .sv-today-schedule p {display: none}
+}
+
+@media (max-width: 1099px) {
+  .sv-today-overview {border: 1px solid var(--line); border-radius: var(--service-radius); padding: 12px 14px}
+  .sv-today-week {padding: 0; border: 0}
+  .sv-today-week h3 {font-size: 16px}
+  .sv-today-overview .sv-today-insight {margin-top: 12px; width: fit-content}
+}
+@media (min-width: 720px) and (max-width: 1099px) {
+  .sv-today-screen {padding-inline: 20px}
+}
