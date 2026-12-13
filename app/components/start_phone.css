@@ -364,7 +364,7 @@
 
 @media (min-width: 1100px) {
   [data-service-phone]:has(> [data-service-content]) {
-    grid-template-columns: clamp(200px, 17vw, 256px) minmax(24px, 1fr) minmax(0, 608px) 20px 20px 320px minmax(32px, 1.2fr);
+    grid-template-columns: clamp(200px, 17vw, 256px) minmax(32px, 1fr) minmax(0, 640px) 24px 24px 320px minmax(32px, 1fr);
   }
   [data-service-content] {grid-column: 3 / 5; display: grid; grid-template-columns: subgrid; width: auto; justify-self: stretch}
   [data-service-content] > * {grid-column: 1; min-width: 0}
