@@ -1,34 +1,44 @@
-# <img src="docs/images/keepgo-mascot.png" height="40" align="top" alt="킵고 마스코트"> 킵고 (Keep GO)
+<div align="center">
 
-**포기하기 전에, 킵고가 한 번 더.**
+<img src="docs/images/keepgo-mascot.png" width="100" alt="킵고 마스코트">
 
-학습을 멈추기 전, 그 신호를 미리 알아차릴 수 없을까?
+# 킵고 (Keep GO)
 
-킵고는 듀오링고의 실제 학습 데이터를 기반으로
-학습 중단 위험을 예측하고 개인화 코칭으로 연결하는 머신러닝 서비스입니다.
+### 포기하기 전에, 킵고가 한 번 더.
 
-![Data](https://img.shields.io/badge/Learning_Records-12.85M-64748B?style=flat-square)
+학습을 멈추기 전, 그 신호를 미리 알아차리다.
+
+**학습 행동 기반 이탈 위험 예측 및 개인화 학습 코칭 서비스**
+
+<br>
+
+![Data](https://img.shields.io/badge/Records-12.85M-64748B?style=flat-square)
 ![Users](https://img.shields.io/badge/Users-59%2C792-64748B?style=flat-square)
 ![F1](https://img.shields.io/badge/Test_F1-0.778-16A34A?style=flat-square)
 ![Recall](https://img.shields.io/badge/Test_Recall-91.7%25-16A34A?style=flat-square)
 
-[![Keep GO](https://img.shields.io/badge/Keep_GO-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://keepgo.streamlit.app)
+<br>
+
+[![Keep GO](https://img.shields.io/badge/Keep_GO-Live_Demo-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://keepgo.streamlit.app)
+
+<sub>SK Networks Family AI Camp · SKN38 · 1Team</sub>
+
+</div>
+
 
 
 ## 팀 소개
 
 **공통 업무:** 프로젝트 기획, 데이터 분석 및 기초 모델링
 
-
-
-
 | 이름 | GitHub | Role | 주요 담당 업무 |
 |---|---|---|---|
-| 최&#8288;재&#8288;헌 | [@andrewitsme](https://github.com/andrewitsme) | Team Leader | 일정 조율, 데이터 전처리, 보고서 작성 |
-| 이&#8288;지&#8288;우 | [@jivvoow](https://github.com/jivvoow) | PM · Modeling Lead | 산출물 검수·통합, ML·DL 모델링 및 성능 분석, 발표 |
-| 고&#8288;재&#8288;윤 | [@jjygo](https://github.com/jjygo) | Service Lead | Streamlit 구현, 모델 연동, 산출물 검수·통합 |
-| 백&#8288;은&#8288;규 | [@baegeungyu](https://github.com/baegeungyu) | ML Engineer | 모델링, 하이퍼파라미터 튜닝, 성능 분석 |
-| 정&#8288;흥&#8288;기 | [@wjdgmdrl1997](https://github.com/wjdgmdrl1997) | Data Analyst | 데이터 품질 점검, 모델링 실험 지원 |
+| <img src="https://github.com/andrewitsme.png" width="24" valign="middle"> &nbsp;최&#8288;재&#8288;헌 | [@andrewitsme](https://github.com/andrewitsme) | Team Leader | 일정 조율, 데이터 전처리, 보고서 작성 |
+| <img src="https://github.com/jivvoow.png" width="24" valign="middle"> &nbsp;이&#8288;지&#8288;우 | [@jivvoow](https://github.com/jivvoow) | PM · Modeling Lead | 산출물 검수·통합, ML·DL 모델링 및 성능 분석, 발표 |
+| <img src="https://github.com/jjygo.png" width="24" valign="middle"> &nbsp;고&#8288;재&#8288;윤 | [@jjygo](https://github.com/jjygo) | Service Lead | Streamlit 구현, 모델 연동, 산출물 검수·통합 |
+| <img src="https://github.com/baegeungyu.png" width="24" valign="middle"> &nbsp;백&#8288;은&#8288;규 | [@baegeungyu](https://github.com/baegeungyu) | ML Engineer | 모델링, 하이퍼파라미터 튜닝, 성능 분석 |
+| <img src="https://github.com/wjdgmdrl1997.png" width="24" valign="middle"> &nbsp;정&#8288;흥&#8288;기 | [@wjdgmdrl1997](https://github.com/wjdgmdrl1997) | Data Analyst | 데이터 품질 점검, 모델링 실험 지원 |
+
 
 ## 프로젝트 소개
 
