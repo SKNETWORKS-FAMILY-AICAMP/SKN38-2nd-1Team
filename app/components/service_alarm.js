@@ -1,6 +1,6 @@
 const SV_ALARM = {
-  today: "오늘 저녁이 위험해요",
-  later: (days, weekday) => `${days}일 뒤 ${weekday} 저녁이 위험해요`,
+  today: "오늘은 연습을 놓치기 쉬워요",
+  later: (days, weekday) => `${days}일 뒤 ${weekday}에 연습을 놓치기 쉬워요`,
   prevent: when => `${when} 저녁에 다시 연습할 시간이에요`,
   clear: "이번 주는 위험한 날이 없어요. 위험해지면 그날 저녁에 알려 드릴게요.",
   pending: "위험해지면 그날 저녁에 알려 드릴게요.",

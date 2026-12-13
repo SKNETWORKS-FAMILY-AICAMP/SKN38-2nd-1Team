@@ -132,7 +132,7 @@
 .hero .dock { position: absolute; top: 190px; right: 16px; width: 76px; padding: 14px 10px; display: grid; gap: 13px; border-radius: 25px; background: #fffffe82; }
 .hero .keep {
   position: relative; grid-area: 2 / 2 / 4 / 4; display: flex; align-items: center; flex-direction: column; justify-content: center;
-  gap: 6px; font-size: 23px; font-weight: 800; line-height: 1; color: #173b2c; border-radius: 30px;
+  gap: 6px; font-size: 23px; font-weight: 800; line-height: 1; color: #173b2c; border-radius: 30px; cursor: pointer;
 }
 .hero .keep::after { content: ""; position: absolute; inset: -22px; border-radius: 36px; }
 .hero .keep:focus-visible { z-index: 1; outline: none; }
@@ -142,13 +142,18 @@
   box-shadow: 0 7px 15px #1248304d; transition: transform 120ms ease-out;
 }
 .hero .face img { display: block; width: 100%; }
-.hero .face::before { content: ""; position: absolute; inset: -3px; border: 6px solid #fffffff0; border-radius: 32px; pointer-events: none; animation: hero-ring 3.2s ease-out infinite; }
+.hero .face::before { content: ""; position: absolute; inset: -3px; border: 5px solid var(--green); border-radius: 32px; pointer-events: none; animation: hero-ring 2.4s ease-out infinite; }
+.hero .face::after {
+  content: "1"; position: absolute; top: -9px; right: -9px; display: grid; place-items: center; box-sizing: border-box;
+  min-width: 1.8em; height: 1.8em; padding: 0 .3em; border-radius: 99px; background: #ff3b30; color: #fff;
+  font-size: 19px; font-weight: 700; line-height: 1; box-shadow: 0 2px 6px #0000002e; pointer-events: none;
+}
 @keyframes hero-ring {
   0% { opacity: .8; transform: scale(1); }
   68%, 100% { opacity: 0; transform: scale(1.18); }
 }
 @media (hover: hover) { .hero .keep:hover .face { transform: scale(1.04); } }
-.hero.hint-used .face::before { display: none; }
+.hero.hint-used .face::before, .hero.hint-used .face::after { display: none; }
 .hero .pill {
   position: absolute; left: 50%; bottom: calc(var(--unit) * 12); transform: translateX(-50%);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -215,6 +220,7 @@
   .hero .keep { margin: -44px; }
   .hero .face { width: 142px; height: 142px; border-radius: 35px; }
   .hero .face::before { border-radius: 38px; }
+  .hero .face::after { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero .face::before { display: none; }

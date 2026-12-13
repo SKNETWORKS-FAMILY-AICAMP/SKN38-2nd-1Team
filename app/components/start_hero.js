@@ -8,7 +8,7 @@ const HERO_COPY = {
   mapNote: "지금\n연습할 시간",
   icon: "킵고",
   open: "킵고 앱 열기",
-  pill: "가입 없이 질문 3개로\n학습 습관 진단해요",
+  pill: "가입 없이 질문 3개로 학습 습관 진단해요",
   start: "시작하기",
   resume: "이어 하기"
 };
