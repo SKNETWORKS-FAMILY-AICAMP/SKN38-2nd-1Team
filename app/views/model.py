@@ -71,7 +71,7 @@ card = [
     ("학습 설정", f"학습률 {params['learning_rate']} · 트리 최대 깊이 {params['max_depth']} · "
                  f"잎 하나의 최소 학습자 {params['min_samples_leaf']}명"),
     ("나무와 표본", f"나무 {params['n_estimators']}그루 · 표본 추출 비율 {params['subsample']} · 난수 시드 {params['random_state']}"),
-    ("관찰 기간", f"{first:%Y-%m-%d %H:%M}부터 {reference:%Y-%m-%d %H:%M} KST까지의 학습 기록"),
+    ("관찰 기간", f"{first:%Y-%m-%d %H:%M}부터 {reference:%Y-%m-%d %H:%M} UTC까지의 학습 기록"),
     ("이탈 판정", f"예측 시점 이후 {round((end - reference).total_seconds() / 3600)}시간 동안 연습 기록이 없으면 이탈"),
     (f"모델 입력 {len(meta['features']) + 1}가지", group_names),
 ]

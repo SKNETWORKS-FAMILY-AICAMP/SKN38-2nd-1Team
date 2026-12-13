@@ -65,7 +65,7 @@ def test_data_page_uses_the_team_split_and_all_fitted_inputs():
     inputs = [feature for group in data.FEATURE_GROUPS.values() for feature in group]
     assert len(inputs) == len(set(inputs)) == core.load_model()["model"].n_features_in_
     assert set(inputs) == set(core.features()) | {"gap_missing"}
-    for value in ("1,285만 행", "11.5만 명", "59,792명", "55,430명", "2013-03-09 01:14 KST", "96시간",
+    for value in ("1,285만 행", "11.5만 명", "59,792명", "55,430명", "2013-03-08 16:14 UTC", "96시간",
                   "14,314명", "0.2시간", "41,854명", "8,969명", "57.6%", "73.8%", "2.0%"):
         assert value in text
     assert any("686초" in item.proto.help for item in app.caption)

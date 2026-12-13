@@ -1,6 +1,5 @@
 """학습자 표와 전처리 집계를 데이터 페이지의 그림으로 옮겨요."""
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime, timezone
 
 import altair as alt
 import pandas as pd
@@ -43,7 +42,7 @@ def plot(chart, height, description):
 def window():
     period = core.load_meta()["answer_window"]
     stamps = (period["first_record_utc"], period["reference_utc"], showcase_charts.facts()["funnel"]["last_utc"])
-    return tuple(datetime.fromisoformat(stamp).astimezone(ZoneInfo("Asia/Seoul")) for stamp in stamps)
+    return tuple(datetime.fromisoformat(stamp).astimezone(timezone.utc) for stamp in stamps)
 
 
 @st.cache_data
@@ -86,7 +85,7 @@ def timeline(start, reference, end):
         <b>{start:%Y-%m-%d %H:%M}부터</b></div>
         <div><strong>이탈 여부 확인</strong><span>예측 시점부터 {hours}시간</span>
         <b>{end:%Y-%m-%d %H:%M}까지</b></div>
-        </div><p class="ev-callout">예측 시점 {reference:%Y-%m-%d %H:%M} KST</p>""")
+        </div><p class="ev-callout">예측 시점 {reference:%Y-%m-%d %H:%M} UTC</p>""")
 
 
 def active_chart(days, average):
