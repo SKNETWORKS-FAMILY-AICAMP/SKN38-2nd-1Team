@@ -1,4 +1,6 @@
 const FLOW_TEXT = {
+  tierNext: "내 알림 단계 보기",
+  tierSpeech: (name, tier) => `${name ? name + "님은 지금" : "지금은"} '${tier}' 단계예요.`,
   nameQuestion: "뭐라고 불러 드릴까요?",
   namePlaceholder: "이름이나 별명 (10자까지)",
   namePrivacy: "이름은 이 브라우저에만 저장돼요",
@@ -179,8 +181,8 @@ const flowSay = (() => {
   function result(s, r, showTomorrow = false) {
     const comparing = showTomorrow && r.rest != null;
     const tomorrow = restsAgain(s) ? "내일도 쉬면" : "내일 쉬면";
-    const value = comparing ? r.rest : r.prob;
-    const title = value >= r.threshold ? "짧게라도 한 번 연습해 볼까요?" : "지금처럼 연습을 이어 가요.";
+    const high = comparing ? r.rest >= r.threshold : (r.risk ?? r.prob >= r.threshold);
+    const title = high ? "짧게라도 한 번 연습해 볼까요?" : "지금처럼 연습을 이어 가요.";
     let card;
     if (comparing) {
       const change = r.rest > r.prob ? "높아져요." : r.rest < r.prob ? "낮아져요." : "같아요.";

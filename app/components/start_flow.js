@@ -10,7 +10,7 @@ function makeFlow(root, ask) {
   const c = FLOW_TEXT;
   const counts = c.countValues, goals = c.goalValues, days = [0, 1, 2, 3, 4, 5, 6];
   const screens = ["name", "days", "accuracy", "count", "habit", "loading", "leap", "result", "goal",
-    "alarm", "today", "notify", "practice", "streak", "my", "next", "evidence-days", "evidence-signals", "evidence-test"];
+    "alarm", "today", "notify", "practice", "streak", "my", "next", "evidence-days", "evidence-signals", "evidence-test", "tier"];
   const stepOf = screen => screens.indexOf(screen);
   const storageKey = "keepgo.flow.v1";
   const revision = box.dataset.revision;
@@ -47,6 +47,7 @@ function makeFlow(root, ask) {
       const compatible = saved.revision === revision || (saved.revision === revisionBeforeSince && !saved.since);
       if (compatible && typeof saved.name === "string" && [...saved.name].length <= 10 &&
           Number.isInteger(saved.step) && screens[saved.step] && (!saved.step || Number.isFinite(base?.getTime())) &&
+          (screens[saved.step] !== "tier" || saved.result?.tier) &&
           (saved.step < 6 || saved.result?.ok) && Array.isArray(saved.slots) && saved.slots.every(k => days.includes(k)) &&
           Array.isArray(saved.servicePath) && saved.day && typeof saved.day === "object") {
         const state = {...saved, base, revision, answered: saved.answered ?? {},
@@ -196,15 +197,25 @@ function makeFlow(root, ask) {
       <div class="notes">${pose("explain")}</div>${bubble(speech,"side")}</div></div>
       <div class="flow-explanation">${content}</div></div>${actions}`;
   }
+  function resultNextLabel(right) {
+    return !s.tomorrow && s.result.tier ? c.tierNext : right;
+  }
+  function tierScreen() {
+    const tier = s.result.tier;
+    const speech = c.tierSpeech(esc(s.name), esc(tier.name));
+    const right = flowSay.result(answers(), s.result, false).right;
+    const content = compareCard(s.result.compare) + tierCard(tier);
+    return explanationScreen(speech, content, footer(button("next", right)));
+  }
   function reasons() {
     const items = s.result.reasons.map(r =>
       `<li><span>${esc(r.text)}</span><b>${r.up ? c.higher : c.lower}</b></li>`).join("");
     const right = flowSay.result(answers(), s.result, s.tomorrow).right;
-    return explanationScreen(c.reasonTitle, `<ul>${items}</ul>`, footer(button("next", right)));
+    return explanationScreen(c.reasonTitle, `<ul>${items}</ul>`, footer(button("next", resultNextLabel(right))));
   }
   function result() {
     const copy = flowSay.result(answers(), s.result, s.tomorrow);
-    return explanationScreen(copy.title, weekCard(copy), footer(button("next", copy.right), button("left", c.why, "secondary")));
+    return explanationScreen(copy.title, weekCard(copy), footer(button("next", resultNextLabel(copy.right)), button("left", c.why, "secondary")));
   }
   function popBubble() {
     if (still.matches) return;
@@ -461,7 +472,8 @@ function makeFlow(root, ask) {
     box.toggleAttribute("data-picked",s.step===8 && s.goal!=null);
     if (s.step===7) {
       box.dataset.card=s.why ? "why" : s.tomorrow ? "tomorrow" : "week";
-      box.toggleAttribute("data-risk",(s.tomorrow?s.result.rest:s.result.prob)>=s.result.threshold);
+      const high = s.tomorrow ? s.result.rest >= s.result.threshold : (s.result.risk ?? s.result.prob >= s.result.threshold);
+      box.toggleAttribute("data-risk", high);
     } else {delete box.dataset.card;box.removeAttribute("data-risk");}
   }
   function draw(moveFocus=false, interrupted=false) {
@@ -472,6 +484,7 @@ function makeFlow(root, ask) {
     else if (n===5) box.innerHTML=loading(interrupted);
     else if (n===6) box.innerHTML=leap();
     else if (n===7) box.innerHTML=s.why?reasons():result();
+    else if (n===stepOf("tier")) box.innerHTML=tierScreen();
     else if (n===8) box.innerHTML=goal();
     else if (n<=stepOf("next")) serviceScreen(screens[n]);
     else box.innerHTML=evidence();
@@ -557,9 +570,11 @@ function makeFlow(root, ask) {
       later(()=>go(4),still.matches?0:260);
     } else if (s.step===4) {
       if (s.result) go(7); else send();
-    } else if (s.step===7 && !s.tomorrow && s.result.rest!=null) {
-      s.tomorrow=true;s.why=false;draw(true);save();
-    } else if (s.step===7) {
+    } else if (s.step===7 && !s.tomorrow && s.result.tier) {
+      s.why=false;go(stepOf("tier"));
+    } else if ((s.step===7 || s.step===stepOf("tier")) && !s.tomorrow && s.result.rest!=null) {
+      s.tomorrow=true;s.why=false;go(7);
+    } else if (s.step===7 || s.step===stepOf("tier")) {
       s.why=false;go(8);
     } else if (s.step===8) {
       s.day={goal_days:s.goal, alarmDate:date(-(s.result.service?.alarm?.days ?? 0)).getTime()};
@@ -569,7 +584,9 @@ function makeFlow(root, ask) {
   }
   function back() {
     if (s.step===7 && s.why) {s.why=false;draw(true);save();q("[data-left]").focus({preventScroll:true});}
-    else if (s.step===7 && s.tomorrow) {s.tomorrow=false;draw(true);save();}
+    else if (s.step===7 && s.tomorrow) {s.tomorrow=false;go(s.result.tier ? stepOf("tier") : 7);}
+    else if (s.step===stepOf("tier")) go(7);
+    else if (s.step===8 && !s.tomorrow && s.result.tier) go(stepOf("tier"));
     else if (s.step===7) go(4);
     else if (s.step>=stepOf("alarm") && s.step<=stepOf("next")) {
       const previous = s.servicePath.pop() ?? stepOf("goal");

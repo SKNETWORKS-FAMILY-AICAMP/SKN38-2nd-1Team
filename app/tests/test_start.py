@@ -430,7 +430,8 @@ def test_all_calendar_answers_and_their_future_windows_match_the_model(per_day, 
             masks.append(mask)
             rows.append(row)
             made.update(columns)
-    expected = dict(zip(masks, (round(float(p), 3) for p in core.predict(pd.concat(rows))), strict=True))
+    raw = dict(zip(masks, core.predict(pd.concat(rows)), strict=True))
+    expected = {mask: round(float(prob), 3) for mask, prob in raw.items()}
     assert len(expected) == 240
     for mask in range(1, 128):
         slots = [day for day in range(7) if mask & (1 << day)]
@@ -440,7 +441,7 @@ def test_all_calendar_answers_and_their_future_windows_match_the_model(per_day, 
             assert run == {"ok": False, "error": "no_recent_activity"}
             continue
         assert run["ok"] and run["prob"] == expected[mask]
-        assert run["risk"] == (run["prob"] >= run["threshold"])
+        assert run["risk"] == (raw[mask] >= run["threshold"])
         assert run["rest"] == expected.get(mask << 1)
         assert (run["rest"] is None) == (min(slots) == 3)
         assert run["rest"] is None or run["rest"] > run["prob"]

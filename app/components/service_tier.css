@@ -1,0 +1,50 @@
+.tier-card {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(12px, 2.5vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-size: min(var(--t-note), 17px);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.tier-card h2, .tier-card h3 {line-height: 1.3; font-weight: 800}
+.tier-card h2 {font-size: 20px}
+.tier-card h3 {margin: 14px 0 6px; font-size: inherit}
+.tier-card .tier-list, .tier-card .tier-checks {margin: 0; padding: 0; list-style: none}
+.tier-card .tier-list .tier-item {display: block; padding: 0; border: 0}
+.tier-card .tier-group {display: block; margin: 9px 0 3px; color: var(--muted); font-size: 13px; font-weight: 700}
+.tier-card .tier-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(38px, 19%) 48px;
+  align-items: center;
+  gap: 1px 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+}
+.tier-card .tier-name {grid-area: 1 / 1; color: var(--k-ink-2); font-weight: 650}
+.tier-card .tier-me {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--k-go-edge);
+  color: white;
+  font-size: 12px;
+  vertical-align: 1px;
+}
+.tier-card .tier-rule {grid-area: 2 / 1; font-size: 13px; color: var(--muted)}
+.tier-card .tier-track {grid-area: 1 / 2 / 3; height: 7px; background: var(--track); border-radius: 6px; overflow: hidden}
+.tier-card .tier-track i {display: block; height: 100%; background: color-mix(in srgb, var(--k-go) 48%, var(--line))}
+.tier-card .tier-share {grid-area: 1 / 3 / 3; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 14px}
+.tier-card [aria-current="true"] .tier-row {background: color-mix(in srgb, var(--k-go) 10%, white)}
+.tier-card [aria-current="true"] .tier-name, .tier-card [aria-current="true"] .tier-share {color: var(--k-go-edge); font-weight: 800}
+.tier-card [aria-current="true"] .tier-track i {background: var(--go)}
+.tier-card .tier-checks .tier-check {display: flex; align-items: baseline; justify-content: start; gap: 6px; padding: 2px 0; border: 0; font-size: 14px}
+.tier-card .tier-check svg {align-self: start; flex: 0 0 16px; width: 16px; height: 16px; margin-top: 2px; color: var(--k-safe)}
+.tier-card .tier-rank {margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px}
+.tier-card .tier-rank strong {color: var(--k-go-edge)}
+.tier-card .tier-source {margin-top: 3px; color: var(--muted); font-size: 13px}

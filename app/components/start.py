@@ -10,7 +10,9 @@ import streamlit as st
 
 import config
 import core
+from components.compare_status import compare_status
 from components.service_result import service_result
+from components.tier_status import tier_status
 
 HERE = Path(__file__).parent
 ART = HERE.parent / "static" / "img" / "start"
@@ -37,7 +39,8 @@ def _start_component(html, css, js):
     label = COPY["flow"]
     fingerprint = sha256("\0".join((html, css, js, label)).encode())
     for source in (config.MODEL_FILE, config.META_FILE, Path(core.__file__), Path(__file__),
-                   HERE / "service_result.py", HERE / "reminder.py", HERE / "home.py", HERE / "start_priors.json"):
+                   HERE / "compare_status.py", HERE / "tier_status.py", HERE / "service_result.py",
+                   HERE / "reminder.py", HERE / "home.py", HERE / "start_priors.json"):
         fingerprint.update(sha256(source.read_bytes()).digest())
     revision = fingerprint.hexdigest()
     flow = (f'<section class="flow" id="start" tabindex="-1" aria-label="{label}" '
@@ -51,9 +54,9 @@ START, START_REVISION = _start_component(
                    _read("start_phone.css") if (HERE / "start_phone.css").is_file() else "",
                    _read("service_alarm.css"), _read("service_today.css"), _read("service_notify.css"),
                    _read("service_practice.css"), _read("service_streak.css"), _read("service_next.css"),
-                   _read("service_path.css"), _read("service_my.css"),
+                   _read("service_path.css"), _read("service_my.css"), _read("service_compare.css"), _read("service_tier.css"),
                    ".hero {scroll-margin-top: var(--site-nav-h, 48px);}")),
-    js="\n".join(_read(name) for name in ("start_copy.js", "start_hero.js", "start_flow.js",
+    js="\n".join(_read(name) for name in ("start_copy.js", "service_compare.js", "service_tier.js", "start_hero.js", "start_flow.js",
                                          "service_alarm.js", "service_today.js", "service_notify.js",
                                          "service_practice.js", "service_streak.js", "service_next.js",
                                          "service_path.js", "service_my.js", "start.js")),
@@ -163,8 +166,18 @@ def flow_result(slots: list[int], per_day: int, band: int, *, today_index=None, 
         current.iloc[0], predictions[0], threshold, slots=slots, per_day=per_day, band=band,
         rules=rules, goals=GOAL_DAYS, today_index=today_index, assumed_today=assumed_today,
     )
+    try:
+        tier = tier_status(current.iloc[0], float(predictions[0]), threshold)
+    except FileNotFoundError:
+        tier = None
     return {
-        "ok": True, "prob": prob, "threshold": threshold, "risk": prob >= threshold, "rest": tomorrow,
+        "ok": True, "prob": prob, "threshold": threshold, "risk": bool(predictions[0] >= threshold), "rest": tomorrow,
+        "compare": compare_status(
+            current.iloc[0], float(predictions[0]), threshold,
+            slots=slots, per_day=per_day, band=band,
+            answer_row=_answer_row, per_day_options=PER_DAY,
+        ),
+        "tier": tier,
         **service,
         "goals": [{"days": days, "prob": value} for days, value in zip(GOAL_DAYS, goals, strict=True)],
         "reasons": [{"feature": r["feature"], "text": reason_text(r["feature"], r["value"], per_day),
