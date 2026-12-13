@@ -38,7 +38,9 @@ function serviceToday(root, ctx) {
         <span>${text.goal(ctx.day.goal_days)}</span></div>
       <ul class="sv-today-dots">${week}</ul>
     </section>
-    <p class="sv-today-insight" data-risk="${today.send}"><b>${FLOW_TEXT.todayInsight}</b><span>${FLOW_TEXT.riskAndThreshold(today, threshold)}</span></p>
+    <p class="sv-today-insight" data-risk="${today.send}"><b>${FLOW_TEXT.todayInsight}</b>
+      <strong class="sv-insight-value">${FLOW_TEXT.riskPercent(today.risk)}</strong>
+      <span>${FLOW_TEXT.riskLabel(today, threshold)}</span></p>
     </div>
     <section class="sv-today-mission">
       <div class="sv-today-brief">

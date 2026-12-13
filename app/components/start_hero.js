@@ -8,8 +8,7 @@ const HERO_COPY = {
   mapNote: "지금\n연습할 시간",
   icon: "킵고",
   open: "킵고 앱 열기",
-  pill: "가입 없이, 질문 3개",
-  cohort: count => count.toLocaleString("ko-KR") + "명의 기록으로 만들었어요",
+  pill: "가입 없이 질문 3개로\n학습 습관 진단해요",
   start: "시작하기",
   resume: "이어 하기"
 };
@@ -31,10 +30,6 @@ function makeHero(root, data) {
       brand.textContent = HERO_COPY.icon;
       node.append(brand, part);
     }
-  }
-  const learners = data?.meta?.learners;
-  if (Number.isInteger(learners) && learners > 0) {
-    find(".pill-copy").textContent += "\n" + HERO_COPY.cohort(learners);
   }
   const icon = find("[data-open]");
   icon.setAttribute("aria-label", HERO_COPY.open);

@@ -314,7 +314,8 @@ function makeFlow(root, ask) {
         <li data-widget-weekly></li>
       </ul></section>
       <section data-widget-risk="${record.send}"><h3>${c.todayInsight}</h3>
-        <p>${c.riskAndThreshold(record, data.threshold)}</p></section>`;
+        <strong class="sv-insight-value">${c.riskPercent(record.risk)}</strong>
+        <p>${c.riskLabel(record, data.threshold)}</p></section>`;
     phone.append(aside);
     const bell = aside.querySelector('[data-widget-icon="bell"]').parentElement;
     const weekly = aside.querySelector("[data-widget-weekly]");

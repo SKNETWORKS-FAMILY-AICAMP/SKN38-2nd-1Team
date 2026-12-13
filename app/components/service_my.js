@@ -32,21 +32,16 @@ const SV_MY = {
   unscheduled: "예정 없음",
   time: "받을 시간",
   upcoming: label => `다음 알림: ${label}`,
-  history: "킵고가 보낸 알림",
-  past: {
-    send: "보냈어요", quiet: "보내지 않았어요", ifEnabled: title => `알림을 켰다면 · ${title}`,
-    over: (risk, threshold) => `위험도 ${risk}%로 기준 ${threshold}%를 넘었어요`,
-    at: (risk, threshold) => `위험도 ${risk}%로 기준 ${threshold}%에 닿았어요`,
-    justUnder: risk => `위험도 ${risk}%로 기준에 조금 못 미쳤어요`,
-    under: risk => `위험도 ${risk}%로 기준보다 낮았어요`
-  },
-  future: {
-    send: "보낼 예정이에요", quiet: "보내지 않을 거예요", ifEnabled: title => `알림을 켜면 받을 내용 · ${title}`,
-    over: (risk, threshold) => `위험도 ${risk}%로 기준 ${threshold}%를 넘을 거예요`,
-    at: (risk, threshold) => `위험도 ${risk}%로 기준 ${threshold}%에 닿을 거예요`,
-    justUnder: risk => `위험도 ${risk}%로 기준에 조금 못 미칠 거예요`,
-    under: risk => `위험도 ${risk}%로 기준보다 낮을 거예요`
-  },
+  history: "킵고의 학습 알림",
+  quietTitle: day => `${day}은 알림 없이도 괜찮아요`,
+  alarmOffTitle: day => `${day}은 알림을 꺼 두셨어요`,
+  scheduledTitle: day => `${day}은 복습을 챙겨드릴게요`,
+  deliveredTitle: day => `${day} 복습 알림을 보냈어요`,
+  quietBody: "학습 습관을 잘 유지하고 있어요!",
+  alarmOffBody: "알림을 켜면 복습을 챙겨드릴게요.",
+  reminderBody: (prefix, day) => `${prefix}${day}도 학습 습관을 이어가 볼까요?`,
+  quietMeta: (risk, threshold) => `예측 위험도 ${risk}% · 알림 기준 ${threshold}%`,
+  reminderMeta: risk => `추가 학습이 없을 경우 예상 위험도 ${risk}%`,
   weekdays: "월화수목금토일",
   restart: "처음부터 다시",
   restartNote: "답과 기록을 지우고 첫 질문으로 가요."
@@ -58,6 +53,8 @@ const SV_MY_ICONS = {
   rolling: '<rect x="2" y="13" width="5" height="8" rx="1.5"/><rect x="9.5" y="8" width="5" height="13" rx="1.5"/><rect x="17" y="3" width="5" height="18" rx="1.5"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle fill="none" stroke="white" stroke-width="1.8" cx="12" cy="12" r="6"/><circle fill="white" cx="12" cy="12" r="2"/>',
   bell: '<path d="M4 18c0-2 2.2-3.4 2.2-7.3 0-3.6 1.8-6 4.3-6.7V3a1.5 1.5 0 0 1 3 0v1c2.5.7 4.3 3.1 4.3 6.7 0 3.9 2.2 5.3 2.2 7.3H4Zm5.4 1.5h5.2a2.7 2.7 0 0 1-5.2 0Z"/>',
+  "bell-off": '<path d="M3 3l18 18M10 4.4a6 6 0 0 1 8 5.6v2M6.6 7.4A6 6 0 0 0 6 10c0 4-2 6-2 7h13M10 20a2.3 2.3 0 0 0 4 0"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.7L16 9"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>'
 };
 
@@ -257,39 +254,39 @@ function serviceMy(root, ctx) {
     if (day.alarmDate != null) base.setDate(base.getDate() - (plannedDay ?? 0));
     const history = [...(data.history ?? [])];
     if (day.next && !history.some(entry => entry.offset === currentOffset)) history.push({offset: currentOffset});
-    const rows = history.map(entry => {
+    const rows = [];
+    for (const entry of history) {
       const {offset} = entry;
       const date = new Date(base);
       date.setDate(date.getDate() + offset);
       const sentTitle = ctx.sent?.[flowDateKey(date)];
       const {risk, send} = historyOutcome(entry, sentTitle);
-      const past = sentTitle != null || offset < currentOffset;
-      const wording = past ? copy.past : copy.future;
-      const alarm = past ? day.pastAlarm ?? setting : setting;
+      if (risk == null) continue;
+      const delivered = sentTitle != null;
+      const alarm = delivered || offset < currentOffset ? day.pastAlarm ?? setting : setting;
       const timeLabel = SV_ALARM.times.find(([value]) => value === alarm.time)?.[1] ?? alarm.time;
+      const reminder = delivered || send;
+      const alarmOff = reminder && !delivered && !alarm.on;
+      const rowIcon = alarmOff ? "bell-off" : reminder ? "bell" : "check";
+      const dayWord = offset === currentOffset ? "오늘" : offset === currentOffset + 1 ? "내일" : "이날";
       const row = document.createElement("li");
-      row.innerHTML = `<span class="sv-my-history-date"></span><strong></strong><p></p>`;
+      row.innerHTML = `<span class="sv-my-history-date"></span><strong>${icon(rowIcon)}</strong><p></p><small></small>`;
       row.firstElementChild.textContent = `${FLOW_TEXT.date(date)} ${FLOW_TEXT.weekday(FLOW_TEXT.weekdays[date.getDay()])} · ${timeLabel}`;
-      const deliver = sentTitle != null || (send && alarm.on);
-      const status = row.querySelector("strong");
-      status.textContent = deliver ? wording.send : wording.quiet;
-      let subjectText = sentTitle;
-      if (subjectText == null && send && entry.title) {
-        const message = name ? `${name}님, ${entry.title}` : entry.title;
-        subjectText = deliver ? message : wording.ifEnabled(message);
-      }
-      if (subjectText != null) {
-        const subject = document.createElement("span");
-        subject.textContent = subjectText;
-        status.after(subject);
-      }
       const percent = risk.toFixed(1);
-      const threshold = data.threshold.toFixed(1);
-      const tied = percent === threshold;
-      const reason = send ? (tied ? wording.at : wording.over) : (tied ? wording.justUnder : wording.under);
-      row.querySelector("p").textContent = reason(percent, threshold);
-      return row;
-    });
+      if (alarmOff) {
+        row.querySelector("strong").append(copy.alarmOffTitle(dayWord));
+        row.querySelector("p").textContent = copy.alarmOffBody;
+      } else if (reminder) {
+        const prefix = delivered ? sentTitle.slice(0, -data.evening.title.length) : name ? `${name}님, ` : "";
+        row.querySelector("strong").append(delivered ? copy.deliveredTitle(dayWord) : copy.scheduledTitle(dayWord));
+        row.querySelector("p").textContent = copy.reminderBody(prefix, dayWord);
+      } else {
+        row.querySelector("strong").append(copy.quietTitle(dayWord));
+        row.querySelector("p").textContent = copy.quietBody;
+      }
+      row.querySelector("small").textContent = reminder ? copy.reminderMeta(percent) : copy.quietMeta(percent, data.threshold.toFixed(1));
+      rows.push(row);
+    }
     list.replaceChildren(...rows);
     list.closest("section").hidden = rows.length === 0;
   }

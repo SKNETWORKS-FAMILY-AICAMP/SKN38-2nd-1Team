@@ -26,10 +26,11 @@ const FLOW_TEXT = {
     scheduled: (when, time) => ({value: time, label: `${when}에 알려 드릴게요.`})
   },
   noReminder: "예정된 알림이 없어요",
-  todayInsight: "킵고가 본 오늘",
+  todayInsight: "오늘의 학습 상태",
   streak: days => `연속 ${days}일`,
-  riskAndThreshold: ({risk, send}, threshold) => `위험도 ${risk.toFixed(1)}% · 기준 ${threshold.toFixed(1)}%` +
-    (send === false && risk === threshold ? " · 기준에 조금 못 미쳐요" : ""),
+  riskPercent: risk => `${risk.toFixed(1)}%`,
+  riskLabel: ({risk, send}, threshold) => `학습 중단 위험도 · 기준 ${FLOW_TEXT.riskPercent(threshold)}` +
+    (send === false && risk.toFixed(1) === threshold.toFixed(1) ? " · 기준에 조금 못 미쳐요" : ""),
   goalProgress: (done, goal) => `${done}/${goal}일`,
   goalCount: (done, goal) => `목표 ${goal}일 · 연습 ${done}일`,
   alarmStatus: ({day: {alarm, next}, data, reminderOffset = 0}, scheduled = label => label,

@@ -78,11 +78,14 @@
 .sv-today-brief {display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px}
 .sv-today-brief img {width: min(42%, 96px); aspect-ratio: 1; object-fit: contain}
 .sv-today-screen .sv-today-insight {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px;
-  align-self: flex-start; border-radius: 10px; padding: 7px 10px;
-  background: color-mix(in srgb, var(--track) 50%, white); color: var(--muted); font-size: 13px;
+  display: grid; border-radius: 10px; padding: 3px 10px;
+  background: color-mix(in srgb, var(--track) 50%, white); color: var(--muted); font-size: 13px; line-height: 1.16;
 }
-.sv-today-insight[data-risk="true"] span {color: var(--k-risk)}
+.sv-insight-value {
+  display: block; color: var(--ink); font-size: var(--text-stat, 24px); line-height: 1;
+  font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.sv-today-insight[data-risk="true"] strong {color: var(--k-risk)}
 .sv-today-insight b {color: var(--k-ink-2)}
 .sv-today-schedule {margin-top: auto}
 @media (min-width: 720px) {
@@ -101,7 +104,7 @@
   .sv-today-overview {border: 1px solid var(--line); border-radius: var(--service-radius); padding: 12px 14px}
   .sv-today-week {padding: 0; border: 0}
   .sv-today-week h3 {font-size: 16px}
-  .sv-today-overview .sv-today-insight {margin-top: 12px; width: fit-content}
+  .sv-today-overview .sv-today-insight {margin-top: 6px; width: fit-content}
 }
 @media (min-width: 720px) and (max-width: 1099px) {
   .sv-today-screen {padding-inline: 20px}

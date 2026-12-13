@@ -424,7 +424,9 @@
   .widget-meter i svg {width: 14px; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round}
   .widget-meter[data-complete="true"] i {border-color: var(--widget-amber); background: var(--widget-amber)}
   .widget-meter[data-complete="true"] i svg {stroke: var(--ink)}
-  [data-service-widgets] [data-widget-risk="true"] p {color: var(--k-risk)}
+  [data-widget-risk] h3 {margin-bottom: 8px}
+  [data-service-widgets] [data-widget-risk] p {margin-top: 4px; font-size: 13px; color: var(--muted)}
+  [data-widget-risk="true"] .sv-insight-value {color: var(--k-risk)}
 }
 
 .flow .flow-explanation {

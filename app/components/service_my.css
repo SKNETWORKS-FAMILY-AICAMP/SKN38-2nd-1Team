@@ -56,7 +56,7 @@
   letter-spacing: -.04em;
   overflow-wrap: anywhere;
 }
-.sv-my-since, .sv-my-upcoming, .sv-my-badge p, .sv-my-history p, .sv-my-history-date {
+.sv-my-since, .sv-my-upcoming, .sv-my-badge p, .sv-my-history small, .sv-my-history-date {
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
@@ -236,8 +236,12 @@
 .sv-my-details dd {margin: 0; color: var(--muted); text-align: right; font-size: 15px; font-weight: 600}
 .sv-my-history li {display: grid; gap: 4px}
 .sv-my-history li + li {margin-top: 16px; border-top: 2px solid var(--line); padding-top: 16px}
-.sv-my-history-date, .sv-my-history p {font-variant-numeric: tabular-nums}
-.sv-my-history strong {font-size: 17px; overflow-wrap: anywhere}
+.sv-my-history-date, .sv-my-history small {font-variant-numeric: tabular-nums}
+.sv-my-history strong {display: flex; align-items: center; gap: 7px; font-size: 17px; overflow-wrap: anywhere}
+.sv-my-history .sv-my-icon {flex: none; width: 19px; height: 19px}
+.sv-my-history .sv-my-check-icon {color: var(--k-safe)}
+.sv-my-history .sv-my-bell-icon {color: #a86b09}
+.sv-my-history .sv-my-bell-off-icon {color: #737373}
 .sv-my-screen .sv-my-restart {width: 100%; min-height: 48px; margin-top: 8px}
 .sv-my-screen .sv-my-reset-note {margin-top: 32px; color: var(--muted); text-align: center; font-size: 13px}
 .sv-my-screen :is(.sv-my-edit, .sv-my-stepper button, .sv-my-cancel, .sv-my-save, .sv-my-restart):active:enabled:not([aria-disabled="true"]) {
