@@ -118,6 +118,15 @@ export default function ({parentElement: root, data, setTriggerValue}) {
   function click(event) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const path = event.composedPath();
+    if (path.some(node => node.getAttribute?.("data-page") === "why")) {
+      const link = document.querySelector('.st-key-site-menu a:is([href="why"], [href$="/why"])');
+      if (link) {
+        event.preventDefault();
+        setOpen(false, false);
+        link.click();
+      }
+      return;
+    }
     const entry = path.find(node => node.hasAttribute?.("data-start") ||
       node === screens || node.getAttribute?.("href") === "#start");
     if (!entry || expanded) return;

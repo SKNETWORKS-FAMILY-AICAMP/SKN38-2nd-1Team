@@ -23,4 +23,7 @@ def render_demo():
     with st.container(key="kg-learner-demo"):
         st.html('<header class="kg-demo-heading"><div><p>라이브 데모</p><h2>왜 이렇게 판단했을까요?</h2></div>'
                 '<span>휴대폰에서 학습자를 바꿔 보세요.</span></header>')
-        render_phone(panel_labels=REASON_LABELS)
+        data = render_phone(panel_labels=REASON_LABELS)
+        threshold = data["trace"]["threshold"]
+        with st.container(key="kg-demo-model-link", horizontal=True, horizontal_alignment="right"):
+            st.page_link("views/model.py", label=f"{threshold:.0%} 기준을 정한 이유 →")

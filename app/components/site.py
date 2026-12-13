@@ -1,4 +1,5 @@
 from decimal import Decimal, ROUND_HALF_UP
+from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -9,6 +10,8 @@ REPOSITORY = "https://github.com/SKNETWORKS-FAMILY-AICAMP/SKN38-2nd-1Team"
 MEMBERS = ("andrewitsme", "jivvoow", "baegeungyu", "wjdgmdrl1997", "jjygo")
 SITE_PAGES = (
     ("서비스", "views/start.py"),
+    ("판단 근거", "views/why.py"),
+    ("모델", "views/model.py"),
 )
 
 
@@ -17,10 +20,25 @@ def pct(fraction):
     return f"{value}%"
 
 
-def navbar(home):
+def page_heading(label, title, description):
+    st.html(f'<header class="site-heading"><p class="site-eyebrow">{escape(label)}</p>'
+            f'<h1>{escape(title)}</h1><p>{escape(description)}</p></header>')
+
+
+def section(title, takeaway):
+    st.html(f'<header class="site-section"><h2>{escape(title)}</h2><p>{escape(takeaway)}</p></header>')
+
+
+def navbar(pages, current):
+    home = pages[0]
     with st.container(key="site-navigation", horizontal=True, vertical_alignment="center"):
         with st.container(key="site-brand", width="content"):
             st.page_link(home, label="**킵고** Keep GO")
+        with st.container(key="site-menu", horizontal=True, width="content", vertical_alignment="center"):
+            for page in pages:
+                key = "site-selected" if page.url_path == current.url_path else f"site-link-{page.url_path or 'home'}"
+                with st.container(key=key, width="content"):
+                    st.page_link(page, label=page.title)
 
 
 def footer():

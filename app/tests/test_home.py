@@ -376,11 +376,13 @@ def test_phone_column_mounts_the_high_risk_learner_once(learner):
     assert len([n for n in at.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
 
 
-def test_learner_demo_panel_follows_the_phone_and_returns_from_start(tmp_path):
+def test_learner_demo_panel_follows_the_phone_and_returns_from_the_model_page(tmp_path):
     app = AppTest.from_file(str(HERE.parent / "app.py"), default_timeout=30).run()
     app.switch_page("views/service.py").run()
     assert not app.exception
     first = _phone(app)
+    assert any(link.proto.label == f"{first['trace']['threshold']:.0%} 기준을 정한 이유 →"
+               for link in app.get("page_link"))
     profiles = {p["name"]: p for p in first["profiles"]}
     states = {}
     for name in ("보리", "다온", "하늘", "소라"):
@@ -398,7 +400,7 @@ def test_learner_demo_panel_follows_the_phone_and_returns_from_start(tmp_path):
         assert result["event_id"] == str(index) and result["answers"] == answers
         states[str(recent)] = result
         if recent in ("1.", 2, None):
-            app.switch_page("views/start.py").run()
+            app.switch_page("views/model.py").run()
             assert not app.exception
             app.switch_page("views/service.py").run()
             assert not app.exception and _phone(app) == result

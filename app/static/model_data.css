@@ -1,0 +1,36 @@
+.ev-thresholds, .ev-tuning { display: grid; gap: 12px; margin: 0; }
+.ev-thresholds { grid-template-columns: repeat(2, minmax(0, 1fr)); font-variant-numeric: tabular-nums; }
+.ev-thresholds > div, .ev-tuning > div {
+  padding: clamp(16px, 2vw, 24px); border: 1px solid var(--site-line); border-radius: 14px;
+}
+.ev-thresholds > div:first-child { background: #f0f8f1; border-color: #bbd8c0; }
+.ev-thresholds h3 { margin: 0 0 10px; padding: 0; font: 800 20px/1.4 var(--font-body); }
+.ev-thresholds h3 small { font-size: 14px; color: #0a7534; }
+.st-key-site-content :is(.ev-thresholds dl, .ev-tuning) { padding: 0; }
+.ev-thresholds dl, .ev-thresholds dd, .ev-tuning dd { margin: 0; }
+.ev-thresholds dl > div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 0; }
+.ev-thresholds dl > div + div { border-top: 1px solid var(--site-line); }
+.ev-thresholds dd { font-weight: 800; font-size: 20px; white-space: nowrap; }
+.ev-tuning { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ev-tuning dt { margin-bottom: 6px; color: #0a7534; font-weight: 800; }
+.ev-tuning dd { line-height: 1.55; }
+.ev-comparison { overflow-x: auto; font-variant-numeric: tabular-nums; }
+.ev-comparison table { width: 100%; border-collapse: collapse; border: 0; line-height: 1.35; font-size: 16px; }
+.ev-comparison th, .ev-comparison td { padding: 9px 12px; text-align: right; border: 0; border-bottom: 1px solid #dedede; }
+.ev-comparison td { white-space: nowrap; }
+.ev-comparison th:first-child, .ev-comparison .ev-visual { text-align: left; }
+.ev-comparison th[scope=row] { font-weight: 650; }
+.ev-comparison .ev-visual { width: 40%; }
+.ev-comparison thead { color: #535353; }
+.ev-picked { background: #eef7e8; }
+.ev-track { position: relative; height: 13px; background: #ebebeb; }
+.ev-track i { display: block; height: 100%; background: #656565; }
+.ev-picked .ev-track i { background: #12883a; }
+.ev-track::after { content: ""; position: absolute; left: var(--baseline); top: -4px; bottom: -4px; border-left: 2px dashed #0a0a0a; }
+.ev-track, .ev-track i { border-radius: 8px; }
+@media (max-width: 680px) {
+  .ev-thresholds, .ev-tuning { grid-template-columns: 1fr; }
+  .ev-comparison .ev-visual { display: none; }
+  .ev-comparison th, .ev-comparison td { padding: 8px 4px; font-size: 14px; }
+  .ev-comparison th { overflow-wrap: anywhere; }
+}

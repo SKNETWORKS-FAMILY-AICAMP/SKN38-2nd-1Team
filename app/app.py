@@ -41,7 +41,7 @@ other_pages = [st.Page(f"views/{name}.py", title=title, visibility="hidden")
                for name, title in (("service", "이전 서비스 홈"), ("diagnose", "학습 습관 진단"),
                                    ("coach", "학습 코칭"), ("dashboard", "운영자 대시보드"))]
 current = st.navigation([*pages, *other_pages], position="hidden")
-site.navbar(pages[0])
+site.navbar(pages, current)
 
 missing = core.missing_files()
 if current.url_path == "":

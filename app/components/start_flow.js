@@ -472,7 +472,7 @@ function makeFlow(root, ask) {
     const items = rows.map(([label, rate]) => `<li><span>${esc(label)}</span><b>${pct1(rate)}</b></li>`).join("");
     const body = `<h2>${title}</h2><ul>${items}</ul>${caption ? `<p class="hint">${caption}</p>` : ""}`;
     const actions = screen==="evidence-test"
-      ? footer(button("again",c.restart))
+      ? footer(`<a class="primary" data-page="why" href="why">${c.details}</a>`,button("again",c.restart,"secondary"))
       : footer(button("next",c.next));
     return explanationScreen(speech,body,actions);
   }
@@ -640,7 +640,7 @@ function makeFlow(root, ask) {
       if (input) {event.preventDefault();input.click();}
     }
     if ((event.code==="Enter" || event.code==="NumpadEnter") && !event.target.closest("button,a")) {
-      event.preventDefault();(q("[data-next]") || q("[data-retry]") || q("[data-again]"))?.click();
+      event.preventDefault();(q("[data-next]") || q("[data-retry]") || q("[data-page]"))?.click();
     }
   }
   box.addEventListener("click",click,{signal:subscriptions.signal});

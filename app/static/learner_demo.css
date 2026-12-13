@@ -6,6 +6,7 @@
 .kg-demo-heading p { margin: 0 0 3px; font: 700 14px/1.2 var(--font-body, system-ui, sans-serif); color: #3d443f; }
 .kg-demo-heading h2 { margin: 0; padding: 0; font: 800 clamp(28px, 2.8vw, 44px)/1.12 var(--font-body, system-ui, sans-serif); letter-spacing: -.045em; }
 .kg-demo-heading > span { font: 600 16px/1.4 var(--font-body, system-ui, sans-serif); color: #3d443f; }
+.st-key-kg-demo-model-link a { color: #101210; font-weight: 750; text-decoration: underline; text-underline-offset: 4px; }
 .kg-demo-body.has-why {
   --dg-phone-h: clamp(480px, calc(100dvh - 148px), 738px);
   display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: clamp(24px, 3vw, 58px);

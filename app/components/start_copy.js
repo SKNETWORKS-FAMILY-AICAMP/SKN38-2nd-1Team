@@ -74,6 +74,7 @@ const FLOW_TEXT = {
   goal: "목표 정하기",
   goalDone: "해 볼게요",
   serviceUnavailable: "오늘의 연습 정보를 불러오지 못했어요.",
+  details: "판단 근거 자세히 보기",
 
   progress: "질문 진행률",
   week: "지난 일주일의 연습 기록",
