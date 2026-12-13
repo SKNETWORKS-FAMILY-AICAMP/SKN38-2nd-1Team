@@ -98,7 +98,7 @@ def test_component_handles_later_answers_invalid_events_and_page_changes(monkeyp
     assert submit({**ASK, "id": "ignored", "slots": [True]}) == result
     second = submit({**ASK, "id": "second", "slots": [0, 1, 2], "per_day": 2})
     assert second["id"] == "second" and second["prob"] == 0.342
-    app.switch_page("views/model.py").run()
+    app.switch_page("views/service.py").run()
     app.switch_page("views/start.py").run()
     assert not app.exception
     assert json.loads(app.get_by_key(start.KEY).proto.json)["result"] == second

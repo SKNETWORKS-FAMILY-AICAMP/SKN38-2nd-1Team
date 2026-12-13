@@ -262,21 +262,22 @@ def test_figures_are_the_three_team_pngs(app):
         assert (ROOT / "assets" / "showcase" / name).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))
 
 
-def test_header_links_reach_every_page_and_pages_render(site_app):
-    menu = ["서비스", "판단 근거", "모델", "데이터", "검증"]
-    for view in ("service", "why", "model", "data", "results"):
+def test_header_contains_only_the_home_link_on_each_route(site_app):
+    footer = next(node.proto.body for node in site_app.get("html") if '<footer class="site-footer">' in node.proto.body)
+    assert "최종 모델 노트북" in footer and "CC BY-NC 4.0" in footer
+    for view in ("start", "service", "diagnose", "coach", "dashboard"):
         site_app.switch_page(f"views/{view}.py").run()
         assert not site_app.exception
-        assert [link.proto.label for link in site_app.get("page_link")][1:6] == menu
-        footer = next(node.proto.body for node in site_app.get("html") if '<footer class="site-footer">' in node.proto.body)
-        assert "최종 모델 노트북" in footer and "CC BY-NC 4.0" in footer
+        links = site_app.get_by_key("site-navigation").get("page_link")
+        assert [link.proto.label for link in links] == ["**킵고** Keep GO"]
+        assert links[0].proto.page == ""
 
 
-def test_service_has_one_phone_and_three_evidence_links(site_app):
+def test_service_has_one_phone_and_three_summary_cards(site_app):
     site_app.switch_page("views/service.py").run()
     assert len([n for n in site_app.get("bidi_component") if n.proto.id.endswith("-_showcase_phone")]) == 1
-    links = [link.proto.label for link in site_app.get("page_link")]
-    assert all(label in links for label in ("검증 자세히 보기 →", "모델 자세히 보기 →", "데이터 자세히 보기 →"))
+    assert len(site_app.get("page_link")) == 1
+    assert len(site_app.get_by_key("proof-grid").get("html")) == 3
 
 
 def test_every_page_is_bright_by_default():
@@ -292,7 +293,7 @@ def test_every_page_is_bright_by_default():
 def test_models_are_called_by_name_not_by_part():
     old = re.compile(r"(?<![A-Za-z])([MD]L(?![A-Za-z])|[md]l_)|파[트]")
     names = ["team_model.py", "chart_facts.json", "../models/meta.json", "components/charts.js", "components/stage.py",
-             "components/evidence_model.py", "views/model.py", "views/dashboard.py", "views/showcase.py"]
+             "views/dashboard.py", "views/showcase.py"]
     assert not [name for name in names if old.search((ROOT / name).read_text(encoding="utf-8"))]
 
 
