@@ -1,12 +1,26 @@
-# <img src="docs/images/keepgo-mascot.png" height="40" align="top" alt="킵고 마스코트" > 킵고 (Keep GO)
+# <img src="docs/images/keepgo-mascot.png" height="40" align="top" alt="킵고 마스코트"> 킵고 (Keep GO)
 
-**포기하기 전에,  [![Keep GO](https://img.shields.io/badge/Keep_GO-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://keepgo.streamlit.app) 가 한 번 더**
+**포기하기 전에, 킵고가 한 번 더.**
 
-학습을 그만둘 것 같은 사용자를 미리 찾아 학습 습관을 코칭하는 서비스입니다.
+학습을 멈추기 전, 그 신호를 미리 알아차릴 수 없을까?
+
+킵고는 듀오링고의 실제 학습 데이터를 기반으로
+학습 중단 위험을 예측하고 개인화 코칭으로 연결하는 머신러닝 서비스입니다.
+
+![Data](https://img.shields.io/badge/Learning_Records-12.85M-64748B?style=flat-square)
+![Users](https://img.shields.io/badge/Users-59%2C792-64748B?style=flat-square)
+![F1](https://img.shields.io/badge/Test_F1-0.778-16A34A?style=flat-square)
+![Recall](https://img.shields.io/badge/Test_Recall-91.7%25-16A34A?style=flat-square)
+
+[![Keep GO](https://img.shields.io/badge/Keep_GO-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://keepgo.streamlit.app)
+
 
 ## 팀 소개
 
 **공통 업무:** 프로젝트 기획, 데이터 분석 및 기초 모델링
+
+
+
 
 | 이름 | GitHub | Role | 주요 담당 업무 |
 |---|---|---|---|
@@ -196,6 +210,7 @@ LightGBM과 F1-score 차이가 0.0018로 작아, 이탈자를 더 많이 탐지�
 
 모델의 예측 위험도와 사용자의 학습 패턴을 결합하여 네 가지 코칭 유형을 제공합니다.
 
+
 | 알림 유형 | 적용 조건 | 코칭 내용 |
 |---|---|---|
 | 🟡 **짧은 복습 추천** | 위험 높음 · 학습 1~2일 | 가벼운 복습 권유 |
@@ -212,6 +227,8 @@ LightGBM과 F1-score 차이가 0.0018로 작아, 이탈자를 더 많이 탐지�
 | 🟠 맞춤 코칭 | 1,250명 (13.9%) | 50.9% |
 | 🔵 학습 패턴 변화 안내 | 326명 (3.6%) | 25.5% |
 | 🟢 알림 없이 앱에서 응원 | 1,584명 (17.7%) | 20.8% |
+
+
 
 위험도가 낮고 4일 이상 학습한 사용자 중,
 24시간 이상 학습 공백이 발생한 집단의 이탈률은 25.5%로
