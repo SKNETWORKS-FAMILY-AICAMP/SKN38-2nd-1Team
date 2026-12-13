@@ -162,6 +162,7 @@
   border-radius: 99px; background: rgb(238 240 239 / 89%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
   font-size: max(16px, calc(16 * var(--unit))); font-weight: 700; line-height: 1.4; text-align: left; letter-spacing: -.025em;
 }
+.hero .pill-copy { flex: 1; text-align: center; }
 .hero .cta {
   flex: none; min-height: 44px; height: calc(var(--unit) * 44); padding: 0 calc(var(--unit) * 22);
   border-radius: 99px; background: var(--green); color: white;
