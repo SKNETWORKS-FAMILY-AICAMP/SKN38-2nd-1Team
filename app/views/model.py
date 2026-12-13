@@ -61,7 +61,7 @@ st.html(f'<dl class="ev-tuning"><div><dt>MLP</dt><dd>검증 손실이 가장 낮
         f'{tuning["xgb_default_gap"]["value"]:.4f}에서 {tuning["xgb_depth3_gap"]["value"]:.4f}까지 감소</dd></div>'
         f'<div><dt>LightGBM</dt><dd>{tuning["optuna_trials"]["value"]}가지 하이퍼파라미터 조합 비교</dd></div></dl>')
 
-section("모델 카드", "모델 식별 정보 · 하이퍼파라미터와 파일 해시")
+section("모델 카드", "모델 식별 정보 · 하이퍼파라미터와 데이터 기간")
 train_val, params = meta["train_val"], model["params"]
 first, reference, end = window()
 group_names = " · ".join(f"{name} {len(features)}개" for name, features in FEATURE_GROUPS.items())
