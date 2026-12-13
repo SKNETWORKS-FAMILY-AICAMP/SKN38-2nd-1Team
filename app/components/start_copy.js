@@ -68,7 +68,7 @@ const FLOW_TEXT = {
   retry: "다시 계산하기",
   restart: "처음부터 다시 하기",
   restartChip: "오늘 다시 시작한다면",
-  why: "이유 보기",
+  why: "위험도 이유 보기",
   weekButton: "일주일 보기",
   compareButton: "비교 보기",
   goal: "목표 정하기",
@@ -78,6 +78,9 @@ const FLOW_TEXT = {
 
   progress: "질문 진행률",
   week: "지난 일주일의 연습 기록",
+  weekCompleted: "학습 완료",
+  weekSkipped: "학습하지 않음",
+  weekAssumed: "학습 가정",
   practiced: "연습했어요",
   missed: "쉬었어요",
   noPractice: "연습 기록이 없어요",
@@ -189,8 +192,9 @@ const flowSay = (() => {
       const change = r.rest > r.prob ? "높아져요." : r.rest < r.prob ? "낮아져요." : "같아요.";
       card = `${tomorrow} 멈출 위험도가 ${change}`;
     } else if (r.rest == null) card = noRest;
-    else card = restarting(s) ? "오늘 다시 시작한다고 가정한 기록이에요." : "지난 일주일의 연습 기록이에요.";
-    return {title, card, right: comparing || r.rest == null ? c.goal : tomorrow + "?"};
+    else card = restarting(s) ? "오늘 다시 학습한다면?" : "지난 일주일의 연습 기록이에요.";
+    const riskLabel = comparing || restarting(s) ? "예상 학습 중단 위험도" : "학습 중단 위험도";
+    return {title, card, riskLabel, right: comparing || r.rest == null ? c.goal : tomorrow + "?"};
   }
 
   return {

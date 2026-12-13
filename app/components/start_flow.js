@@ -185,14 +185,25 @@ function makeFlow(root, ask) {
     caption.textContent=dayName(6); later(()=>land(0),360);
   }
   function weekCard(copy) {
+    const restart = restartCase();
     const circles=[...week,-1].map(k=>{
-      const on=s.slots.includes(k), hypothetical=k===0&&restartCase(), unknown=k<0;
+      const on=s.slots.includes(k), hypothetical=k===0&&restart, unknown=k<0;
       const label=unknown?c.tomorrowDay:weekday(k);
       const meaning=unknown?c.tomorrowDay:hypothetical?c.assumedToday:dayName(k)+" · "+(on?c.practiced:c.missed);
-      return `<span class="week-day ${on?"on":""} ${unknown?"future":""} ${hypothetical?"hypothetical":""}" aria-label="${meaning}"><b aria-hidden="true">${label}</b><i aria-hidden="true">${on?check:""}</i></span>`;
+      return `<span class="week-day ${on?"on":""} ${unknown?"future":""} ${hypothetical?"hypothetical":""}" aria-label="${meaning}">
+        <b aria-hidden="true">${label}</b><i aria-hidden="true">${on?check:""}</i>
+        ${k===0 ? `<small aria-hidden="true">${c.today}</small>` : ""}</span>`;
     }).join("");
     const probability = s.tomorrow && s.result.rest != null ? s.result.rest : s.result.prob;
-    return `<div class="week">${circles}</div><div class="warning">${lines(copy.card)}<br>학습 중단 위험도 ${pct1(probability)}</div>`;
+    return `<div class="week">${circles}</div>
+      <div class="week-legend" aria-hidden="true">
+        <span><span class="week-dot completed"></span>${c.weekCompleted}</span>
+        <span><span class="week-dot"></span>${c.weekSkipped}</span>
+        ${restart ? `<span><span class="week-dot hypothetical"></span>${c.weekAssumed}</span>` : ""}
+      </div>
+      <div class="warning"><p>${lines(copy.card)}</p>
+        <div class="week-risk"><span>${copy.riskLabel}</span><strong>${pct1(probability)}</strong></div>
+      </div>`;
   }
   function explanationScreen(speech, content, actions) {
     return `${header()}<div class="mid question"><div class="question-head"><div class="speaker">
