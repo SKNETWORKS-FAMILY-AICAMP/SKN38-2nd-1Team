@@ -4,7 +4,7 @@ import config
 import core
 from components import evidence_model as evidence
 from components import showcase_charts
-from components.evidence_data import FEATURE_GROUPS, FINAL_NOTEBOOK, PROJECT, plot, reading_style, window
+from components.evidence_data import FINAL_NOTEBOOK, PROJECT, plot, reading_style, window
 from components.site import page_heading, pct, section
 
 
@@ -64,7 +64,6 @@ st.html(f'<dl class="ev-tuning"><div><dt>MLP</dt><dd>검증 손실이 가장 낮
 section("모델 카드", "모델 식별 정보 · 하이퍼파라미터와 데이터 기간")
 train_val, params = meta["train_val"], model["params"]
 first, reference, end = window()
-group_names = " · ".join(f"{name} {len(features)}개" for name, features in FEATURE_GROUPS.items())
 card = [
     ("모델 / 이탈 위험 분류 임계값", f"{model['name']} / {chosen:.2f}"),
     ("ROC-AUC", f"학습 세트 {train_val['train']['roc_auc']:.4f} / 검증 세트 {train_val['val']['roc_auc']:.4f} / "
@@ -74,6 +73,6 @@ card = [
     ("트리와 샘플링", f"트리 개수 {params['n_estimators']} · 서브샘플 비율 {params['subsample']} · 랜덤 시드 {params['random_state']}"),
     ("관찰 기간", f"{first:%Y-%m-%d %H:%M}부터 {reference:%Y-%m-%d %H:%M} UTC까지의 학습 기록"),
     ("이탈 판정", f"예측 시점 이후 {round((end - reference).total_seconds() / 3600)}시간 동안 연습 기록이 없으면 이탈"),
-    (f"입력 피처 {len(meta['features']) + 1}개", group_names),
+    (f"입력 피처 {len(meta['features']) + 1}개", "연습한 날 수 · 마지막 연습 후 시간 · 최근 48시간 연습 횟수 · 정답률 등"),
 ]
 st.table([{"항목": label, "내용": value} for label, value in card], hide_index=True, alt="최종 모델 하이퍼파라미터와 데이터 기간")
