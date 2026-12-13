@@ -24,7 +24,7 @@ st.caption(f"예측 시점 이후에만 기록이 있는 {funnel['post_only_lear
 
 section("이탈은 이렇게 정했어요", f"예측 시점 이후 {hours}시간 동안 연습 기록이 없으면 이탈이에요.")
 evidence.timeline(first, reference, end)
-st.caption("한국 시간 기준이에요. 예측 시점 전에 남긴 기록으로 입력을 만들고, 이후 기록은 이탈 여부를 확인할 때만 썼어요. "
+st.caption("시각은 UTC 기준이에요. 예측 시점 전에 남긴 기록으로 입력을 만들고, 이후 기록은 이탈 여부를 확인할 때만 썼어요. "
            f"[데이터 전처리 노트북]({evidence.PREPROCESSING})")
 
 days = cohort["days"]
