@@ -3,6 +3,7 @@ from functools import lru_cache
 
 import core
 from components.reminder import LIGHT_MAX_DAYS, PREVENT_MIN_DAYS, PREVENT_MIN_HOURS, push_reminder
+from components.service_result import display_risk
 from components.showcase_charts import alert_levels
 
 
@@ -34,9 +35,7 @@ def tier_status(row, prob, threshold):
     _, level = push_reminder(row, prob, threshold)
     high = prob >= threshold
     cutoff = round(100 * float(threshold), 1)
-    risk = round(100 * float(prob), 1)
-    if not high:
-        risk = min(risk, round(cutoff - 0.1, 1))
+    risk = display_risk(prob, threshold, percent=True)
 
     days = int(row["n_active_days"])
     hours = float(row["hours_since_last"])

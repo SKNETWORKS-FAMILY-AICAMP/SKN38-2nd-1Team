@@ -31,13 +31,13 @@ def test_full_table_and_portable_group_means(monkeypatch):
 
 @pytest.mark.parametrize(("answers", "steps", "me_text", "action"), [
     (([3], 1, 1), [([0, 3], 1, 1), ([3], 1, 2), ([3], 2, 1)],
-     ["1일", "8.2개", "1회"], "오늘 연습하면 학습한 날이 2일이 되고,"),
+     ["1일", "7~8개", "1회"], "오늘 연습하면 학습한 날이 2일이 되고,"),
     (([1, 2], 3, 2), [([0, 1, 2], 3, 2), ([1, 2], 5, 2)],
-     ["2일", "9.1개", "3회"], "오늘 연습하면 학습한 날이 3일이 되고,"),
+     ["2일", "9개쯤", "3회"], "오늘 연습하면 학습한 날이 3일이 되고,"),
     (([0, 1, 2], 1, 2), [([0, 1, 2], 2, 2)],
-     ["3일", "9.1개", "1회"], "하루 공부 횟수를 1회에서 2회로 늘리면"),
+     ["3일", "9개쯤", "1회"], "하루 공부 횟수를 1회에서 2회로 늘리면"),
     (([0], 3, 3), [([0], 5, 3)],
-     ["1일", "9.8개", "3회"], "하루 공부 횟수를 3회에서 4회 이상으로 늘리면"),
+     ["1일", "거의 다", "3회"], "하루 공부 횟수를 3회에서 4회 이상으로 늘리면"),
 ])
 def test_largest_risk_drop_and_phone_rescore(answers, steps, me_text, action):
     current = _answer_row(*answers)[0]
@@ -98,7 +98,7 @@ def test_raw_risk_breaks_a_displayed_tie(monkeypatch):
     monkeypatch.setattr(core, "predict", predict)
     card = compare_status(current.iloc[0], 0.5, 0.38, slots=[3], per_day=1, band=1,
                           answer_row=_answer_row, per_day_options=PER_DAY)
-    assert card["tip"] == "10문제 중 정답을 8.2개에서 9.1개로 늘리면 위험도가 50.0%에서 40.0%로 내려가요."
+    assert card["tip"] == "10문제 중 9개쯤 맞히면 위험도가 50.0%에서 40.0%로 내려가요."
 
 
 def test_fallback_includes_a_shortfall_without_an_available_step(monkeypatch):

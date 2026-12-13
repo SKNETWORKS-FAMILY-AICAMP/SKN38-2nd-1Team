@@ -11,7 +11,7 @@ import streamlit as st
 import config
 import core
 from components.compare_status import compare_status
-from components.service_result import service_result
+from components.service_result import display_risk, service_result
 from components.tier_status import tier_status
 
 HERE = Path(__file__).parent
@@ -154,13 +154,13 @@ def flow_result(slots: list[int], per_day: int, band: int, *, today_index=None, 
         later = [*range(days), *(slot + days for slot in slots if slot + days < 8)]
         rows.append(_answer_row(later, per_day, band)[0])
     predictions = core.predict(pd.concat([row for row in rows if row is not None], ignore_index=True))
+    threshold = core.load_meta()["threshold"]
     values = iter(predictions)
-    prob, tomorrow, *goals = [None if row is None else round(float(next(values)), 3) for row in rows]
+    prob, tomorrow, *goals = [None if row is None else display_risk(next(values), threshold) for row in rows]
 
     # 학습셋 중앙값으로 채운 열은 본인의 답에서 나온 이유로 보여주지 않아요.
     ranked = core.explain(current, top=len(core.features()))
     reasons = [r for r in ranked if r["feature"] in made][:3]
-    threshold = core.load_meta()["threshold"]
     rules = core.answer_rules() if config.DATA_CSV.is_file() else _portable_rules()
     service = service_result(
         current.iloc[0], predictions[0], threshold, slots=slots, per_day=per_day, band=band,

@@ -47,7 +47,8 @@ function makeFlow(root, ask) {
       const compatible = saved.revision === revision || (saved.revision === revisionBeforeSince && !saved.since);
       if (compatible && typeof saved.name === "string" && [...saved.name].length <= 10 &&
           Number.isInteger(saved.step) && screens[saved.step] && (!saved.step || Number.isFinite(base?.getTime())) &&
-          (screens[saved.step] !== "tier" || saved.result?.tier) &&
+          (screens[saved.step] !== "tier" || (Array.isArray(saved.result?.tier?.tiers) &&
+            (saved.result.compare == null || Array.isArray(saved.result.compare.habits)))) &&
           (saved.step < 6 || saved.result?.ok) && Array.isArray(saved.slots) && saved.slots.every(k => days.includes(k)) &&
           Array.isArray(saved.servicePath) && saved.day && typeof saved.day === "object") {
         const state = {...saved, base, revision, answered: saved.answered ?? {},
@@ -190,7 +191,8 @@ function makeFlow(root, ask) {
       const meaning=unknown?c.tomorrowDay:hypothetical?c.assumedToday:dayName(k)+" · "+(on?c.practiced:c.missed);
       return `<span class="week-day ${on?"on":""} ${unknown?"future":""} ${hypothetical?"hypothetical":""}" aria-label="${meaning}"><b aria-hidden="true">${label}</b><i aria-hidden="true">${on?check:""}</i></span>`;
     }).join("");
-    return `<div class="week">${circles}</div><div class="warning">${lines(copy.card)}</div>`;
+    const probability = s.tomorrow && s.result.rest != null ? s.result.rest : s.result.prob;
+    return `<div class="week">${circles}</div><div class="warning">${lines(copy.card)}<br>학습 중단 위험도 ${pct1(probability)}</div>`;
   }
   function explanationScreen(speech, content, actions) {
     return `${header()}<div class="mid question"><div class="question-head"><div class="speaker">
@@ -324,7 +326,7 @@ function makeFlow(root, ask) {
         <li>${quest("book", c.answerQuestions(questions), answered, questions)}</li>
         <li data-widget-weekly></li>
       </ul></section>
-      <section data-widget-risk="${record.send}"><h3>${c.todayInsight}</h3>
+      <section data-widget-risk="${ctx.risky}"><h3>${c.todayInsight}</h3>
         <strong class="sv-insight-value">${c.riskPercent(record.risk)}</strong>
         <p>${c.riskLabel(record, data.threshold)}</p></section>`;
     phone.append(aside);
@@ -408,7 +410,7 @@ function makeFlow(root, ask) {
     const record = s.day.next ?? {...service.today,
       send: service.today.send ?? service.history?.[0]?.send ?? (service.alarm?.days === 0)};
     const ctx = {
-      reminderOffset, record,
+      reminderOffset, record, risky: Number.isFinite(record.risk) && record.risk >= service.threshold,
       week: {days: record.week, todayIndex, done: record.done_days ?? record.week.filter(Boolean).length,
         start: date(todayIndex - reminderOffset)},
       data: screenData, day: s.day, get name() { return s.name; }, rename, since: s.since, reduced: still.matches,

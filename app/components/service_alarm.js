@@ -1,6 +1,7 @@
 const SV_ALARM = {
   today: "오늘 저녁이 위험해요",
   later: (days, weekday) => `${days}일 뒤 ${weekday} 저녁이 위험해요`,
+  prevent: when => `${when} 저녁에 다시 연습할 시간이에요`,
   clear: "이번 주는 위험한 날이 없어요. 위험해지면 그날 저녁에 알려 드릴게요.",
   pending: "위험해지면 그날 저녁에 알려 드릴게요.",
   time: "알림 받을 시간",
@@ -11,7 +12,8 @@ const SV_ALARM = {
 
 function serviceAlarm(root, ctx) {
   const {alarm} = ctx.data;
-  const days = alarm?.days;
+  const offset = typeof alarm?.days === "string" && alarm.days.trim() ? Number(alarm.days) : alarm?.days;
+  const days = Number.isFinite(offset) ? offset : null;
   const date = new Date(ctx.day.alarmDate ?? Date.now());
   if (ctx.day.alarmDate == null) {
     date.setDate(date.getDate() + (days ?? 0));
@@ -20,7 +22,11 @@ function serviceAlarm(root, ctx) {
   let title = alarm ? SV_ALARM.clear : SV_ALARM.pending;
   if (days != null) {
     const weekday = date.toLocaleDateString("ko-KR", {weekday: "long"});
-    title = days === 0 ? SV_ALARM.today : SV_ALARM.later(days, weekday);
+    if (alarm.level === "prevent") {
+      title = SV_ALARM.prevent(days === 0 ? "오늘" : `${days}일 뒤 ${weekday}`);
+    } else {
+      title = days === 0 ? SV_ALARM.today : SV_ALARM.later(days, weekday);
+    }
   }
 
   const saved = ctx.day.alarm?.time;

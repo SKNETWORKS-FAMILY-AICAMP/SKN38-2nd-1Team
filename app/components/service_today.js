@@ -19,7 +19,7 @@ function serviceToday(root, ctx) {
   const words = FLOW_TEXT.wordQuestions(practice.items.length);
   let mission = words;
   if (today.week[today.today_index]) mission = text.continueStreak(today.streak);
-  else if (today.send && today.streak >= 1) mission = text.protect(today.streak);
+  else if (ctx.risky && today.streak >= 1) mission = text.protect(today.streak);
   const week = today.week.map((done, index) => {
     const day = text.weekdays[index];
     const label = day + "요일, " + (done ? FLOW_TEXT.practiced : FLOW_TEXT.noPractice);
@@ -38,7 +38,7 @@ function serviceToday(root, ctx) {
         <span>${text.goal(ctx.day.goal_days)}</span></div>
       <ul class="sv-today-dots">${week}</ul>
     </section>
-    <p class="sv-today-insight" data-risk="${today.send}"><b>${FLOW_TEXT.todayInsight}</b>
+    <p class="sv-today-insight" data-risk="${ctx.risky}"><b>${FLOW_TEXT.todayInsight}</b>
       <strong class="sv-insight-value">${FLOW_TEXT.riskPercent(today.risk)}</strong>
       <span>${FLOW_TEXT.riskLabel(today, threshold)}</span></p>
     </div>

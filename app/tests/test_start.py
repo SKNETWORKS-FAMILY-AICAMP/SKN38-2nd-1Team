@@ -224,14 +224,14 @@ def test_monday_morning_includes_the_finished_week(today_index, monday_path, oth
         assert "previous_week" not in default
 
 
-def test_alarm_uses_first_raw_crossing_and_compares_the_same_following_morning():
+def test_first_reminder_and_practice_compare_the_same_following_morning():
     slots = [0, 1, 2]
     result = start.flow_result(slots, 2, 2, today_index=6)
     service = result["service"]
     rows = [core.features_from_answers([s + day for s in slots], counts, accuracy_band=2)[0]
             for day, counts in enumerate(([4, 2, 0], [2, 4, 0], [0, 4, 2], [0, 2, 4]))]
     risks = [round(float(p) * 100, 1) for p in core.predict(pd.concat(rows))]
-    assert service["alarm"] == {"days": 1, "risk": risks[1], "curve": [*risks[1:], *([risks[-1]] * 4)]}
+    assert service["alarm"] == {"days": 1, "level": "coach", "risk": risks[1], "curve": [*risks[1:], *([None] * 4)]}
     evening = rows[1].iloc[0]
     threshold = core.load_meta()["threshold"]
     message, level = push_reminder(evening, core.predict(rows[1])[0], threshold, minutes=1)
@@ -250,10 +250,11 @@ def test_alarm_uses_first_raw_crossing_and_compares_the_same_following_morning()
                                    accuracy=(morning.accuracy * morning.n_attempts + correct) / (morning.n_attempts + 5))
         probability = float(core.predict(with_quiz)[0])
         expected = round(probability * 100, 1)
+        _, expected_level = push_reminder(with_quiz.iloc[0], probability, threshold, minutes=1)
         for goal in range(1, 8):
             path = result["next_by_goal"][str(goal)][str(correct)]
             assert path["risk"] == path["with_practice"] == expected
-            assert path["send"] is (probability >= threshold)
+            assert path["level"] == expected_level and path["send"] is (expected_level != "none")
             assert path["without_practice"] == risks[2]
             assert path["streak"] == 4
             assert path["goal_days"] == goal and path["practice_index"] == 0
@@ -266,7 +267,7 @@ def test_alarm_uses_first_raw_crossing_and_compares_the_same_following_morning()
     assert service["practice"]["after"] != service["practice"]["after_today"]
     assert service["today"]["if_practice"] == service["practice"]["after_today"][expected_score]
     near = start.flow_result([0, 2, 6], 2, 2, today_index=0)["service"]
-    assert near["today"]["risk"] == near["threshold"] and near["alarm"]["days"] == 1
+    assert near["today"]["risk"] == 37.9 < near["threshold"] and near["alarm"]["days"] == 1
     assert [row["send"] for row in near["history"]] == [False, True]
 
 
@@ -278,7 +279,7 @@ def test_next_send_uses_the_raw_home_probability_at_the_displayed_threshold(slot
     result = start.flow_result(slots, per_day, 2, today_index=6)
     for goal in result["next_today_by_goal"].values():
         morning = goal[str(correct)]
-        assert morning["risk"] == result["service"]["threshold"] == 38.0
+        assert morning["risk"] == (38.0 if expected_send else 37.9)
         assert morning["send"] is expected_send
 
 
@@ -292,14 +293,16 @@ def test_alarm_today_no_crossing_and_expired_observations(monkeypatch):
         result = start.flow_result(slots, 1, 1, today_index=4)
         service = result["service"]
         pct = round(100 * probability, 1)
-        assert service["alarm"] == {"days": expected_day, "risk": pct, "curve": [pct] * 7}
+        assert service["alarm"] == {"days": expected_day, "level": "light" if expected_day == 0 else None,
+                                    "risk": pct, "curve": [None] * 7}
         assert service["evening"]["risk"] == pct
         assert service["evening"]["send"] == (expected_day is not None)
-        assert result["next_by_goal"]["7"]["skip"]["send"] is (expected_day is not None)
+        for choices in result["next_by_goal"].values():
+            assert choices["skip"]["send"] is False and choices["skip"]["risk"] is None
+            assert all(path["without_practice"] is None for path in choices.values())
         if expected_day is None:
             assert service["history"] == [
-                {"offset": day, "risk": pct, "send": False, "level": "none", "title": "", "body": ""}
-                for day in range(7)
+                {"offset": 0, "risk": pct, "send": False, "level": "none", "title": "", "body": ""}
             ]
             assert service["evening"]["level"] == "none" and not service["evening"]["title"]
         else:
@@ -308,14 +311,15 @@ def test_alarm_today_no_crossing_and_expired_observations(monkeypatch):
                 {"offset": 0, "risk": pct, "send": True, "level": level, "title": service["evening"]["title"],
                  "body": body}
             ]
-        assert service["next"]["without_practice"] == pct
+        assert service["next"]["without_practice"] is None
+        assert service["next"]["risk"] == service["next"]["with_practice"] == 61.2
 
 
 def test_notification_history_tracks_each_idle_day_when_no_alarm_is_planned(monkeypatch):
     meta = core.load_meta()
     monkeypatch.setattr(core, "load_meta", lambda: {**meta, "threshold": 1.0})
-    service = start.flow_result([0, 1, 2, 3], 2, 2, today_index=0)["service"]
-    risks = [service["today"]["risk"], *service["alarm"]["curve"][:6]]
+    service = start.flow_result([0, 1, 2], 2, 2, today_index=0)["service"]
+    risks = [service["today"]["risk"], *service["alarm"]["curve"][:3]]
     assert service["alarm"]["days"] is None and risks[0] != risks[1]
     assert service["history"] == [
         {"offset": day, "risk": risk, "send": False, "level": "none", "title": "", "body": ""}
@@ -323,30 +327,38 @@ def test_notification_history_tracks_each_idle_day_when_no_alarm_is_planned(monk
     ]
 
 
-def test_late_alarm_carries_the_last_supported_rest_score_into_the_paired_morning():
+def test_four_days_of_practice_can_trigger_a_preventive_reminder_below_the_cutoff(monkeypatch):
+    meta = core.load_meta()
+    monkeypatch.setattr(core, "load_meta", lambda: {**meta, "threshold": 1.0})
+    service = start.flow_result([0, 1, 2, 3], 2, 2, today_index=0)["service"]
+    assert service["alarm"]["days"] == 1 and service["alarm"]["level"] == "prevent"
+    assert [row["send"] for row in service["history"]] == [False, True]
+
+
+def test_saturday_forecast_uses_sundays_preventive_reminder_and_practice_week():
     result = start.flow_result(list(range(7)), 5, 3, today_index=5)
-    alarm = result["service"]["alarm"]
-    last_row = core.features_from_answers([3, 4, 5, 6, 7], [0, 5, 20], accuracy_band=3)[0]
-    last_risk = round(float(core.predict(last_row)[0]) * 100, 1)
-    assert alarm["days"] == 3 and alarm["risk"] == last_risk
-    assert alarm["curve"][2:] == [last_risk] * 5
     service = result["service"]
-    assert "마지막 연습 후 84.0시간이 지났어요. 최근 일주일 중 4일 연습했어요." in service["evening"]["body"]
+    alarm = service["alarm"]
+    assert alarm == {"days": 1, "level": "prevent", "risk": 14.6,
+                     "curve": [14.6, 36.3, 47.7, None, None, None, None]}
+    assert service["evening"]["body"] == "마지막 연습 후 36.0시간이 지났어요. 꾸준히 이어 온 학습을 다시 시작해 볼까요?"
     assert service["history"][-1]["body"] == service["evening"]["body"]
-    assert service["next"]["send"] is False
-    assert service["today"]["streak"] == 7 and service["next"]["streak"] == 1
-    assert [row["offset"] for row in service["history"]] == [0, 1, 2, 3]
-    assert [row["risk"] for row in service["history"]] == [service["today"]["risk"], *alarm["curve"][:3]]
-    assert [row["send"] for row in service["history"]] == [False, False, False, True]
+    assert [row["offset"] for row in service["history"]] == [0, 1]
+    assert [row["risk"] for row in service["history"]] == [service["today"]["risk"], 14.6]
+    assert [row["send"] for row in service["history"]] == [False, True]
+    assert service["next"]["send"] is True
+    assert service["today"]["streak"] == 7 and service["next"]["streak"] == 8
     options = result["next_by_goal"]["6"]
-    assert options["skip"]["send"] is True
-    assert options["5"]["send"] is False
-    assert options["0"]["streak"] == options["5"]["streak"] == 1
+    assert options["5"]["send"] is options["skip"]["send"] is True
+    assert options["5"]["level"] == options["skip"]["level"] == "prevent"
+    assert options["0"]["streak"] == options["5"]["streak"] == 8
     assert options["skip"]["streak"] == 0 and result["next_today_by_goal"]["6"]["5"]["streak"] == 7
-    assert options["skip"]["week"] == [False] * 7
-    assert options["5"]["week"] == [False, True, False, False, False, False, False]
-    assert options["5"]["without_practice"] == options["skip"]["risk"] == last_risk
-    assert options["5"]["risk"] == options["5"]["with_practice"]
+    assert options["skip"]["week"] == [True] * 6 + [False]
+    assert options["5"]["week"] == [True] * 7
+    assert options["5"]["previous_week"] == {"done_days": 7, "goal_days": 6}
+    assert options["skip"]["previous_week"] == {"done_days": 6, "goal_days": 6}
+    assert options["5"]["without_practice"] == options["skip"]["risk"] == 36.3
+    assert options["5"]["risk"] == options["5"]["with_practice"] == 17.3
 
 
 def test_warmup_is_shared_but_a_new_visitor_starts_without_a_result(monkeypatch):
@@ -431,7 +443,9 @@ def test_all_calendar_answers_and_their_future_windows_match_the_model(per_day, 
             rows.append(row)
             made.update(columns)
     raw = dict(zip(masks, core.predict(pd.concat(rows)), strict=True))
-    expected = {mask: round(float(prob), 3) for mask, prob in raw.items()}
+    threshold = core.load_meta()["threshold"]
+    expected = {mask: min(round(float(prob), 3), round(threshold - 0.001, 3)) if prob < threshold
+                else round(float(prob), 3) for mask, prob in raw.items()}
     assert len(expected) == 240
     for mask in range(1, 128):
         slots = [day for day in range(7) if mask & (1 << day)]

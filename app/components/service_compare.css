@@ -38,7 +38,7 @@
 .compare-card .compare-track {height: 7px; border-radius: 6px; overflow: hidden; background: var(--track)}
 .compare-card .compare-track i {display: block; height: 100%; border-radius: inherit; background: var(--k-arrow)}
 .compare-card .compare-value {text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums}
-.compare-card .compare-kept i {background: color-mix(in srgb, var(--k-go) 48%, var(--line))}
+.compare-card .compare-kept i {background: #508764}
 .compare-card .compare-me {background: color-mix(in srgb, var(--k-go) 8%, white); color: var(--k-go-edge); font-weight: 800}
 .compare-card .compare-me i {background: var(--go)}
 .compare-card .compare-tip {
@@ -47,6 +47,6 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--k-go) 8%, white);
 }
-.compare-card .compare-tip h3 {color: var(--k-go-edge); font-size: 14px}
+.compare-card .compare-tip h3 {color: var(--k-go-edge); font-size: 16px}
 .compare-card .compare-tip p {margin: 4px 0 0; font-size: 15px; line-height: 1.45}
 .compare-card .compare-source {margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45}

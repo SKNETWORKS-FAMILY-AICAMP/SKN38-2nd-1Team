@@ -56,11 +56,11 @@ function serviceNext(root, ctx) {
           <button type="button" class="sv-next-lower">${text.lower}</button>
           <button type="button" class="sv-next-keep">${text.keep}</button>
         </div></section>` : ""}
-      ${[next.with_practice, next.without_practice].every(Number.isFinite) ? `<section class="sv-next-review">
+      <section class="sv-next-review">
         <h3>${text.compare}</h3>
-        <dl class="sv-next-compare"><div><dt>${alreadyPracticed ? text.practicedAgain : text.practiced}</dt><dd>${next.with_practice.toFixed(1)}%</dd></div>
-        <div><dt>${alreadyPracticed ? text.unchanged : text.skipped}</dt><dd>${next.without_practice.toFixed(1)}%</dd></div></dl>
-        <p class="sv-next-note">${text.morningNote}</p></section>` : ""}
+        <dl class="sv-next-compare"><div><dt>${alreadyPracticed ? text.practicedAgain : text.practiced}</dt><dd>${FLOW_TEXT.riskPercent(next.with_practice)}</dd></div>
+        <div><dt>${alreadyPracticed ? text.unchanged : text.skipped}</dt><dd>${FLOW_TEXT.riskPercent(next.without_practice)}</dd></div></dl>
+        ${Number.isFinite(next.without_practice) ? `<p class="sv-next-note">${text.morningNote}</p>` : ""}</section>
       <p class="sv-next-alarm"></p>
     </div>
     <footer class="sv-next-footer">

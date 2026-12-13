@@ -64,8 +64,16 @@ def _project(history, per_day, band, rules, *, offset, correct, planned_days=0):
     return core._complete_answer_row(made, medians)
 
 
-def _percent(probability):
-    return round(float(probability) * 100, 1)
+def display_risk(probability, threshold, *, percent=False):
+    scale, digits = (100, 1) if percent else (1, 3)
+    value = round(float(probability) * scale, digits)
+    if probability < threshold and value >= threshold * scale:
+        value = round(value - 10 ** -digits, digits)
+    return value
+
+
+def _percent(probability, threshold):
+    return None if probability is None else display_risk(probability, threshold, percent=True)
 
 
 def _idle_forecast(current, probability, slots, per_day, band, rules):
@@ -78,21 +86,19 @@ def _idle_forecast(current, probability, slots, per_day, band, rules):
     risks = [float(probability)]
     if len(rows) > 1:
         risks.extend(core.predict(pd.DataFrame(rows[1:])))
-    risks.extend([risks[-1]] * (WEEK + 2 - len(risks)))
-    return rows, risks
+    return list(zip(rows, risks, strict=True))
 
 
-def _notifications(rows, risks, threshold, alarm_day, recorded_days):
-    count = WEEK if alarm_day is None else alarm_day + 1
+def _notifications(forecast, threshold, recorded_days):
     notifications = []
-    for offset in range(count):
-        send = offset == alarm_day
-        body, level = "", "none"
+    for offset, (row, risk) in enumerate(forecast[:WEEK + 1]):
+        week_days = sum(age + offset < WEEK for age in recorded_days)
+        body, level = push_reminder(row, risk, threshold, minutes=1, week_days=week_days)
+        send = level != "none"
+        notifications.append({"risk": _percent(risk, threshold), "send": send, "level": level,
+                              "title": REMINDER_TITLES[level], "body": body if send else ""})
         if send:
-            week_days = sum(age + offset < WEEK for age in recorded_days)
-            body, level = push_reminder(rows[offset], risks[offset], threshold, minutes=1, week_days=week_days)
-        notifications.append({"risk": _percent(risks[offset]), "send": send, "level": level,
-                              "title": REMINDER_TITLES[level], "body": body})
+            break
     return notifications
 
 
@@ -103,8 +109,9 @@ def _streak_through_yesterday(recorded_days):
     return count
 
 
-def _day_outcomes(slots, week, day_index, per_day, band, rules, goals, threshold, without_practice, expected_score,
+def _day_outcomes(slots, week, day_index, per_day, band, rules, goals, threshold, idle_morning, expected_score,
                   *, prior_streak):
+    idle_row, without_practice = idle_morning
     practiced_week = week.copy()
     practiced_week[day_index] = True
     scores = range(len(VOCAB_LESSONS) + 1)
@@ -129,26 +136,29 @@ def _day_outcomes(slots, week, day_index, per_day, band, rules, goals, threshold
         done = sum(next_week)
         streak = prior_streak + 1 if next_week[day_index] else 0
         with_practice = predictions[expected_score if correct is None else correct, "next"]
-        tomorrow = without_practice if correct is None else with_practice
-        send = bool(tomorrow >= threshold)
+        row, tomorrow = (idle_row, without_practice) if correct is None else (rows[correct, "next"], with_practice)
+        level = push_reminder(row, tomorrow, threshold, minutes=1)[1] if row is not None else "none"
+        risky = tomorrow is not None and tomorrow >= threshold
+        risk = _percent(tomorrow, threshold)
         for goal in weekly_goals:
             suggest = None
-            if send:
+            if risky:
                 for lower in reversed(goals):
                     projected = predictions.get((correct, lower))
-                    if lower < goal and projected is not None and _percent(projected) < _percent(tomorrow):
-                        suggest = {"goal_days": lower, "risk": _percent(projected)}
+                    if lower < goal and projected is not None and _percent(projected, threshold) < risk:
+                        suggest = {"goal_days": lower, "risk": _percent(projected, threshold)}
                         break
             morning = {
-                "risk": _percent(tomorrow), "send": send, "with_practice": _percent(with_practice),
-                "without_practice": _percent(without_practice), "streak": streak,
+                "risk": risk, "send": level != "none", "level": level, "title": REMINDER_TITLES[level],
+                "with_practice": _percent(with_practice, threshold),
+                "without_practice": _percent(without_practice, threshold), "streak": streak,
                 "week": next_week, "practice_index": day_index,
                 "goal_days": goal, "done_days": done, "left_days": max(0, goal - done), "suggest": suggest,
             }
             if day_index == WEEK - 1:
                 morning["previous_week"] = {"done_days": done, "goal_days": goal}
             next_by_goal[str(goal)]["skip" if correct is None else str(correct)] = morning
-    after = [_percent(predictions[k, "practice"]) for k in scores]
+    after = [_percent(predictions[k, "practice"], threshold) for k in scores]
     return after, next_by_goal
 
 
@@ -158,31 +168,35 @@ def service_result(current, probability, threshold, *, slots, per_day, band, rul
     recorded_days = set(slots) - ({0} if assumed_today else set())
     week = [today_index - day in recorded_days for day in range(WEEK)]
     prior_streak = _streak_through_yesterday(recorded_days)
-    idle_rows, idle = _idle_forecast(current, probability, slots, per_day, band, rules)
-    alarm_day = next((day for day in range(WEEK + 1) if idle[day] >= threshold), None)
+    forecast = _idle_forecast(current, probability, slots, per_day, band, rules)
+    notifications = _notifications(forecast, threshold, recorded_days)
+    alarm_day = len(notifications) - 1 if notifications[-1]["send"] else None
     evening_day = alarm_day or 0
-    notifications = _notifications(idle_rows, idle, threshold, alarm_day, recorded_days)
     evening = notifications[evening_day]
+    curve = [_percent(risk, threshold) for _, risk in forecast[1:WEEK + 1]]
+    curve.extend([None] * (WEEK - len(curve)))
+    forecast.append((None, None))
     items = _items()
     expected_score = round(len(items) * current["accuracy"])
     after_today, next_today_by_goal = _day_outcomes(slots, week, today_index, per_day, band, rules, goals,
-                                                    threshold, idle[1], expected_score, prior_streak=prior_streak)
+                                                    threshold, forecast[1], expected_score, prior_streak=prior_streak)
     if evening_day:
         day_index = (today_index + evening_day) % WEEK
         observed = {slot + evening_day for slot in recorded_days}
         evening_week = [day_index - day in observed for day in range(WEEK)]
         shifted = [slot + evening_day for slot in slots]
         after, next_by_goal = _day_outcomes(shifted, evening_week, day_index, per_day, band, rules, goals,
-                                            threshold, idle[evening_day + 1], expected_score,
+                                            threshold, forecast[evening_day + 1], expected_score,
                                             prior_streak=_streak_through_yesterday(observed))
     else:
         after, next_by_goal = after_today, next_today_by_goal
     default_goal = min(goals, key=lambda days: abs(days - len(recorded_days)))
     service = {
-        "threshold": _percent(threshold),
-        "today": {"risk": _percent(probability), "if_practice": after_today[expected_score],
+        "threshold": _percent(threshold, threshold),
+        "today": {"risk": _percent(probability, threshold), "if_practice": after_today[expected_score],
                   "week": week, "today_index": today_index, "streak": prior_streak + int(0 in recorded_days)},
-        "alarm": {"days": alarm_day, "risk": evening["risk"], "curve": [_percent(risk) for risk in idle[1:WEEK + 1]]},
+        "alarm": {"days": alarm_day, "level": evening["level"] if alarm_day is not None else None,
+                  "risk": evening["risk"], "curve": curve},
         "evening": {"time": "20:30", **evening},
         "history": [{"offset": offset, **notice} for offset, notice in enumerate(notifications)],
         "practice": {"items": items, "after": after, "after_today": after_today},
