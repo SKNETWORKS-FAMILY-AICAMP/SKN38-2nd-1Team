@@ -5,13 +5,16 @@
 학습을 그만둘 것 같은 사용자를 미리 찾아 학습 습관을 코칭하는 서비스입니다.
 
 ## 팀 소개
-| 이름 | GitHub | 맡은 일 |
-|---|---|---|
-| 최&#8288;재&#8288;헌 | [@andrewitsme](https://github.com/andrewitsme) | 팀장, 일정 조율, 데이터 전처리, 보고서 작성 |
-| 이&#8288;지&#8288;우 | [@jivvoow](https://github.com/jivvoow) | PM, 레포 설계, 산출물 검수·통합, MLP·XGBoost·LightGBM 전처리·모델링, 모델 비교·성능 분석 |
-| 백&#8288;은&#8288;규 | [@baegeungyu](https://github.com/baegeungyu) | Logistic Regression·Decision Tree·Random Forest·Gradient Boosting·KNN 모델링, 모델 비교·성능 분석 |
-| 정&#8288;흥&#8288;기 | [@wjdgmdrl1997](https://github.com/wjdgmdrl1997) | 데이터 품질 점검 및 분류 모델 실험 지원 |
-| 고&#8288;재&#8288;윤 | [@jjygo](https://github.com/jjygo) | Streamlit 서비스 구현, 학습 모델 적재·추론 연동 |
+
+**공통 업무:** 프로젝트 기획, 데이터 분석 및 기초 모델링
+
+| 이름 | GitHub | Role | 주요 담당 업무 |
+|---|---|---|---|
+| 최&#8288;재&#8288;헌 | [@andrewitsme](https://github.com/andrewitsme) | Team Leader | 일정 조율, 데이터 전처리, 보고서 작성 |
+| 이&#8288;지&#8288;우 | [@jivvoow](https://github.com/jivvoow) | PM · Modeling Lead | 산출물 검수·통합, ML·DL 모델링 및 성능 분석, 발표 |
+| 고&#8288;재&#8288;윤 | [@jjygo](https://github.com/jjygo) | Service Lead | Streamlit 구현, 모델 연동, 산출물 검수·통합 |
+| 백&#8288;은&#8288;규 | [@baegeungyu](https://github.com/baegeungyu) | ML Engineer | 모델링, 하이퍼파라미터 튜닝, 성능 분석 |
+| 정&#8288;흥&#8288;기 | [@wjdgmdrl1997](https://github.com/wjdgmdrl1997) | Data Analyst | 데이터 품질 점검, 모델링 실험 지원 |
 
 ## 프로젝트 소개
 
