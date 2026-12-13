@@ -77,5 +77,3 @@ card = [
     (f"입력 피처 {len(meta['features']) + 1}개", group_names),
 ]
 st.table([{"항목": label, "내용": value} for label, value in card], hide_index=True, alt="최종 모델 하이퍼파라미터와 데이터 기간")
-st.caption(f"모델 파일 [{config.MODEL_FILE.name}]({PROJECT}/models/{config.MODEL_FILE.name}) · "
-           f"SHA-256 `{evidence.model_digest()}` · [최종 모델 노트북]({FINAL_NOTEBOOK})")

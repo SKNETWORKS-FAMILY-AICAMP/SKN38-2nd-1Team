@@ -23,7 +23,7 @@ def test_model_page_shows_threshold_costs_and_the_published_comparison():
     text, app = page_text("model")
     for value in ("0.7774", "92.0%", "413명", "2,308건", "0.7715", "83.5%", "850명", "1,706건",
                   "437명", "602건", "<h2>모델 9종 비교</h2>", "0.7308", "0.7792",
-                  "신경망(MLP) 0.7765 vs 최종 GB 0.7774 · 재현율 89.4% vs 92.0%", model.model_digest()):
+                  "신경망(MLP) 0.7765 vs 최종 GB 0.7774 · 재현율 89.4% vs 92.0%"):
         assert value in text
     candidates = model.comparison_models()
     assert candidates["모델"].tolist() == [
