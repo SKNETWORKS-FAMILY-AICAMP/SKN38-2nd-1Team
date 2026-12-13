@@ -15,7 +15,7 @@ sweep = showcase_charts.threshold_frame()
 rows = evidence.comparison_models()
 reading_style()
 page_heading("모델", f"모델 선정과 분류 임계값 {chosen:.2f}",
-             f"검증 세트 기준 모델 {len(rows)}개 · 이탈 위험 분류 임계값 {len(sweep)}개 비교")
+             f"검증 세트 기준 모델 {len(rows)}개 · 이탈 위험 분류 임계값 {sweep['기준'].min():.2f}~{sweep['기준'].max():.2f} 비교")
 
 section(f"이탈 위험 분류 임계값 {chosen:.2f}", "놓치는 이탈자 수를 줄이기 위한 기준")
 evidence.threshold_comparison(sweep, chosen)
@@ -24,7 +24,7 @@ st.caption(f"검증 세트 {meta['confusion']['val']['n']:,}명의 예측 확률
            "저녁 알림은 이탈 위험 판정, 연습한 날 수, 마지막 연습 후 경과 시간을 반영")
 
 best = sweep.loc[sweep["F1"].idxmax()]
-section(f"이탈 위험 분류 임계값 {len(sweep)}개 비교",
+section(f"이탈 위험 분류 임계값 {sweep['기준'].min():.2f}~{sweep['기준'].max():.2f} 비교 (0.01 간격)",
         f"F1이 가장 높은 임계값 {best['기준']:.2f} · 해당 기준의 재현율 {pct(best['재현율'])}")
 plot(evidence.threshold_chart(sweep, chosen), 295, "이탈 위험 분류 임계값별 F1, 재현율, 정밀도와 선택 기준·기본값의 위치")
 no_positive = sweep.loc[sweep["정밀도"].isna(), "기준"]
