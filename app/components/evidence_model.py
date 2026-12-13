@@ -35,13 +35,13 @@ def threshold_comparison(frame, chosen):
     for (threshold, score), tag in zip(selected.iterrows(), ("선택", "기본값"), strict=True):
         values = (("F1", f"{score['F1']:.4f}"), ("재현율", pct(score["재현율"])),
                   ("놓친 이탈자", f"{score['FN']:,.0f}명"),
-                  ("유지 학습자에게 보낸 헛경보", f"{score['FP']:,.0f}건"))
+                  ("유지 학습자 오탐", f"{score['FP']:,.0f}건"))
         items = "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in values)
         cards.append(f'<div><h3>이탈 위험 분류 임계값 {threshold:.2f} <small>{tag}</small></h3><dl>{items}</dl></div>')
     st.html('<div class="ev-thresholds">' + "".join(cards) + "</div>")
     picked, usual = selected.iloc[0], selected.iloc[1]
     st.markdown(f"**{chosen:.2f} 선택 시 놓친 이탈자 {usual.FN - picked.FN:,.0f}명 감소 · "
-                f"헛경보 {picked.FP - usual.FP:,.0f}건 증가**")
+                f"오탐 {picked.FP - usual.FP:,.0f}건 증가**")
 
 
 def threshold_chart(frame, chosen):

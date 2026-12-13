@@ -20,7 +20,7 @@ page_heading("모델", f"모델 선정과 분류 임계값 {chosen:.2f}",
 section(f"이탈 위험 분류 임계값 {chosen:.2f}", "놓치는 이탈자 수를 줄이기 위한 기준")
 evidence.threshold_comparison(sweep, chosen)
 st.caption(f"검증 세트 {meta['confusion']['val']['n']:,}명의 예측 확률 기준. "
-           f"{chosen:.2f} 이상은 이탈 위험으로 판정. 헛경보는 실제 유지 학습자를 이탈 위험으로 판정한 경우. "
+           f"{chosen:.2f} 이상은 이탈 위험으로 판정. 오탐은 실제 유지 학습자를 이탈 위험으로 판정한 경우. "
            "저녁 알림은 이탈 위험 판정, 연습한 날 수, 마지막 연습 후 경과 시간을 반영")
 
 best = sweep.loc[sweep["F1"].idxmax()]

@@ -40,7 +40,7 @@ with st.container(key="site-proof"):
          f"시험 데이터 {positive:,}명 중 {caught:,}명을 찾았어요.", None),
         ("model", f"{threshold:.2f}", "놓치는 이탈자를 줄이는 기준값",
          f"0.50보다 놓친 이탈자가 {standard['missed'] - chosen['missed']:,}명 줄고, "
-         f"헛경보는 {chosen['false_alarm'] - standard['false_alarm']:,}건 늘어요.", "모델 자세히 보기"),
+         f"오탐은 {chosen['false_alarm'] - standard['false_alarm']:,}건 늘어요.", "모델 자세히 보기"),
         ("learners", f"{funnel['cohort_learners']:,}명", "실제 학습 기록으로 배웠어요",
          f"학습 기록 약 {funnel['raw_rows'] / 10000:,.0f}만 행에서 골랐어요.", None),
     )
