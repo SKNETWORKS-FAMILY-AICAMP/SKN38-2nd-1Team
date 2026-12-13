@@ -85,7 +85,6 @@ const FLOW_TEXT = {
   missed: "쉬었어요",
   noPractice: "연습 기록이 없어요",
   assumedToday: "오늘 다시 시작한다고 가정해요",
-  tomorrowDay: "내일",
   leapEnd: "앞으로 4일은 어떨까요?",
   loading: "계산하고 있어요",
   mission: n => `학습자 ${n.toLocaleString("ko-KR")}명의 기록으로 만든 모델이 앞으로 4일을 보고 있어요.`,

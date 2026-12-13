@@ -186,12 +186,11 @@ function makeFlow(root, ask) {
   }
   function weekCard(copy) {
     const restart = restartCase();
-    const circles=[...week,-1].map(k=>{
-      const on=s.slots.includes(k), hypothetical=k===0&&restart, unknown=k<0;
-      const label=unknown?c.tomorrowDay:weekday(k);
-      const meaning=unknown?c.tomorrowDay:hypothetical?c.assumedToday:dayName(k)+" · "+(on?c.practiced:c.missed);
-      return `<span class="week-day ${on?"on":""} ${unknown?"future":""} ${hypothetical?"hypothetical":""}" aria-label="${meaning}">
-        <b aria-hidden="true">${label}</b><i aria-hidden="true">${on?check:""}</i>
+    const circles=week.map(k=>{
+      const on=s.slots.includes(k), hypothetical=k===0&&restart;
+      const meaning=hypothetical?c.assumedToday:dayName(k)+" · "+(on?c.practiced:c.missed);
+      return `<span class="week-day ${on?"on":""} ${hypothetical?"hypothetical":""}" aria-label="${meaning}">
+        <b aria-hidden="true">${weekday(k)}</b><i aria-hidden="true">${on?check:""}</i>
         ${k===0 ? `<small aria-hidden="true">${c.today}</small>` : ""}</span>`;
     }).join("");
     const probability = s.tomorrow && s.result.rest != null ? s.result.rest : s.result.prob;

@@ -212,8 +212,7 @@
 .flow .week-day i {display:grid;place-items:center;width:calc(32 * var(--u));aspect-ratio:1;background:var(--track);border-radius:50%}
 .flow .week-day.on i {background:var(--k-pick-on)}
 .flow .week-day.on b {color:var(--k-pick-ink)}
-.flow .week-day.future i,.flow .week-day.hypothetical i {background:white;border:2px dashed #9aa7a0}
-.flow .week-day.hypothetical i {border-color:var(--k-pick-on)}
+.flow .week-day.hypothetical i {background:white;border:2px dashed var(--k-pick-on)}
 .flow .week-day svg {fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;width:65%}
 .flow .week-legend {display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding-top:4px;font-size:13px;color:var(--muted)}
 .flow .week-legend > span {display:inline-flex;align-items:center;gap:5px}
