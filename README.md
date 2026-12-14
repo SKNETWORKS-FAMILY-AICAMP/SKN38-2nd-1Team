@@ -21,6 +21,13 @@
 
 [![Keep GO](https://img.shields.io/badge/Keep_GO-Live_Demo-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://keepgo.streamlit.app)
 
+<br>
+### 🎬 킵고 DEMO VIDEO
+
+https://github.com/user-attachments/assets/604edf85-dfe1-49ef-8646-32eeb26d95cb
+
+<br>
+
 <sub>SK Networks Family AI Camp · SKN38 · 1Team</sub>
 
 </div>
